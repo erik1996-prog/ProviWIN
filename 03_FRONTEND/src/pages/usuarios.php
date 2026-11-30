@@ -175,6 +175,10 @@ $editaPerfiles = Auth::esCuentaPrincipal($miId);
           <div class="usr-zonas mb-3" id="zonas"></div>
         </div>
 
+        <div class="usr-section">Empresas que supervisa</div>
+        <p class="small text-muted mb-2">Las empresas cuyas supervisiones puede registrar y ver (por defecto, WIN).</p>
+        <div class="usr-zonas mb-3" id="empresas"></div>
+
         <div class="alert alert-warning small d-none" id="sinAccesoAviso">La persona queda registrada <strong>sin acceso</strong> al sistema: solo se guardan sus datos.</div>
         <div id="wrapAcceso">
         <div class="usr-section">Acceso</div>

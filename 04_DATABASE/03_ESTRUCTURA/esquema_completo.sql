@@ -1,8 +1,21 @@
 -- 04_DATABASE/03_ESTRUCTURA/esquema_completo.sql
--- Estructura de SGS: 33 tablas en orden de dependencias, sin datos ni DROP.
--- Generado por 07_SCRIPTS/generar_instalacion.php el 2026-11-11. No editar a mano: los cambios van como migración en 02_CAMBIOS.
+-- Estructura de SGS: 37 tablas en orden de dependencias, sin datos ni DROP.
+-- Generado por 07_SCRIPTS/generar_instalacion.php el 2026-11-26. No editar a mano: los cambios van como migración en 02_CAMBIOS.
 
 SET NAMES utf8mb4;
+
+-- Tabla `catalogo_trabajos`: Listas de trabajos de Supervisiones: Postventa y solución aplicada / cierre técnico (Avería, Reiterada, Garantía)
+CREATE TABLE IF NOT EXISTS `catalogo_trabajos` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `lista` varchar(30) NOT NULL COMMENT 'postventa | cierre_tecnico',
+  `nombre` varchar(150) NOT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  `orden` int(11) NOT NULL DEFAULT 0,
+  `fecha_creacion` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_catalogo_trabajos_lista_nombre` (`lista`,`nombre`),
+  KEY `idx_catalogo_trabajos_lista_activo_orden` (`lista`,`activo`,`orden`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Listas de trabajos de Supervisiones: Postventa y solución aplicada / cierre técnico (Avería, Reiterada, Garantía)';
 
 -- Tabla `categorias_observacion`: Categorías de observación
 CREATE TABLE IF NOT EXISTS `categorias_observacion` (
@@ -10,6 +23,16 @@ CREATE TABLE IF NOT EXISTS `categorias_observacion` (
   `nombre_categoria` varchar(100) NOT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Categorías de observación';
+
+-- Tabla `empresas`: Empresas que se supervisan (WIN, Ultra, Perú Fibra); WIN = 1
+CREATE TABLE IF NOT EXISTS `empresas` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(60) NOT NULL,
+  `estado` tinyint(1) NOT NULL DEFAULT 1,
+  `orden` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_empresas_nombre` (`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Empresas que se supervisan (WIN, Ultra, Perú Fibra); WIN = 1';
 
 -- Tabla `login_attempts`: Intentos de ingreso (bloqueo a los 3 fallidos)
 CREATE TABLE IF NOT EXISTS `login_attempts` (
@@ -95,6 +118,16 @@ CREATE TABLE IF NOT EXISTS `vehiculos` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_vehiculos_placa` (`placa`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Vehículos de las cuadrillas';
+
+-- Tabla `partner_empresas`: Empresas para las que trabaja cada contrata (muchos a muchos) (depende de: empresas, partners)
+CREATE TABLE IF NOT EXISTS `partner_empresas` (
+  `partner_id` int(11) NOT NULL,
+  `empresa_id` int(11) NOT NULL,
+  PRIMARY KEY (`partner_id`,`empresa_id`),
+  KEY `idx_partner_empresas_empresa_id` (`empresa_id`),
+  CONSTRAINT `fk_partner_empresas_empresa_id` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_partner_empresas_partner_id` FOREIGN KEY (`partner_id`) REFERENCES `partners` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Empresas para las que trabaja cada contrata (muchos a muchos)';
 
 -- Tabla `perfil_asignables`: Perfiles que puede asignar quien tiene el perfil (depende de: perfiles)
 CREATE TABLE IF NOT EXISTS `perfil_asignables` (
@@ -335,6 +368,16 @@ CREATE TABLE IF NOT EXISTS `usuario_departamentos_acceso` (
   CONSTRAINT `fk_usuario_departamentos_acceso_usuario_id` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Zonas adicionales que puede ver cada usuario';
 
+-- Tabla `usuario_empresas`: Empresas que puede supervisar cada usuario (por defecto WIN) (depende de: empresas, usuarios)
+CREATE TABLE IF NOT EXISTS `usuario_empresas` (
+  `usuario_id` int(11) NOT NULL,
+  `empresa_id` int(11) NOT NULL,
+  PRIMARY KEY (`usuario_id`,`empresa_id`),
+  KEY `idx_usuario_empresas_empresa_id` (`empresa_id`),
+  CONSTRAINT `fk_usuario_empresas_empresa_id` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_usuario_empresas_usuario_id` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Empresas que puede supervisar cada usuario (por defecto WIN)';
+
 -- Tabla `asistencia_eventos`: Pausas dentro del turno (almuerzo, reunión, capacitación) (depende de: asistencia_supervisores)
 CREATE TABLE IF NOT EXISTS `asistencia_eventos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -400,7 +443,7 @@ CREATE TABLE IF NOT EXISTS `examen_enlaces` (
   CONSTRAINT `fk_examen_enlaces_tecnico_id` FOREIGN KEY (`tecnico_id`) REFERENCES `tecnicos` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Links de examen enviados a los técnicos';
 
--- Tabla `supervisiones`: Supervisiones de campo y órdenes pendientes asignadas (depende de: usuarios, partners, tecnicos, tipificaciones_cancelacion, vehiculos)
+-- Tabla `supervisiones`: Supervisiones de campo y órdenes pendientes asignadas (depende de: usuarios, empresas, partners, tecnicos, tipificaciones_cancelacion, vehiculos)
 CREATE TABLE IF NOT EXISTS `supervisiones` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `codigo_supervision` varchar(30) NOT NULL,
@@ -419,13 +462,16 @@ CREATE TABLE IF NOT EXISTS `supervisiones` (
   `departamento` varchar(100) NOT NULL,
   `provincia` varchar(100) NOT NULL,
   `distrito` varchar(100) NOT NULL,
-  `direccion` varchar(255) DEFAULT NULL COMMENT 'Dirección del cliente (carga de cancelaciones por Excel)',
+  `direccion` varchar(255) DEFAULT NULL COMMENT 'Dirección del cliente (carga de cancelaciones o Phoenix)',
   `cliente_nombre` varchar(200) DEFAULT NULL,
   `cliente_dni` varchar(12) DEFAULT NULL,
   `ticket_codigo` varchar(50) DEFAULT NULL,
+  `pedido_codigo` varchar(50) DEFAULT NULL,
+  `numero_orden` varchar(30) DEFAULT NULL,
   `fecha_cancelacion` date DEFAULT NULL,
   `tipo_supervision_inicial` enum('En caliente','En frío','Remota') NOT NULL,
   `partner_id` int(11) DEFAULT NULL,
+  `empresa_id` int(11) NOT NULL DEFAULT 1,
   `tecnico1_nombre` varchar(200) DEFAULT NULL,
   `tecnico1_dni` varchar(8) DEFAULT NULL,
   `tecnico2_nombre` varchar(200) DEFAULT NULL,
@@ -487,7 +533,11 @@ CREATE TABLE IF NOT EXISTS `supervisiones` (
   KEY `idx_supervisiones_origen_importacion_fecha_carga` (`origen_importacion`,`fecha_carga`),
   KEY `idx_supervisiones_rescate_estado_supervisor_id` (`rescate_estado`,`supervisor_id`),
   KEY `fk_supervisiones_rescate_responsable_id` (`rescate_responsable_id`),
+  KEY `idx_supervisiones_numero_orden` (`numero_orden`),
+  KEY `idx_supervisiones_empresa_id` (`empresa_id`),
+  KEY `idx_supervisiones_pedido_codigo` (`pedido_codigo`),
   CONSTRAINT `fk_supervisiones_asignado_por` FOREIGN KEY (`asignado_por`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_supervisiones_empresa_id` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
   CONSTRAINT `fk_supervisiones_partner_id` FOREIGN KEY (`partner_id`) REFERENCES `partners` (`id`),
   CONSTRAINT `fk_supervisiones_rescate_responsable_id` FOREIGN KEY (`rescate_responsable_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_supervisiones_supervisor_id` FOREIGN KEY (`supervisor_id`) REFERENCES `usuarios` (`id`),

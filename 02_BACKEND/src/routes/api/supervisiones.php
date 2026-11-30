@@ -9,6 +9,7 @@ require_once __DIR__ . '/../../config/uploads.php';
 require_once __DIR__ . '/../../config/notifications.php';
 require_once __DIR__ . '/../../config/supervision_personal.php';
 require_once __DIR__ . '/../../config/territorial.php';
+require_once __DIR__ . '/../../config/empresas.php';
 
 Auth::requireLogin();
 $user = Auth::getLoggedInUser();
@@ -105,14 +106,25 @@ function canAccessSupervision(array $user, array $supervision, bool $allowPendin
     return false;
 }
 
+/** Supervisiones en curso (Iniciada o En proceso) que un supervisor puede tener a la vez (2026-11-25, pedido del usuario: antes 1). */
+const SGS_MAX_EN_CURSO = 2;
+/** Días que puede abarcar el filtro de fechas de la lista (2026-11-26; el administrador, sin límite). */
+const SGS_RANGO_MAX_DIAS = 31;
+
 /**
  * Supervisión sin cuadrilla en campo: modalidad En frío o Remota, o un tipo sin cuadrilla (incidencia, visita al partner).
  * El Checklist siempre la lleva (2026-10-28): el formulario muestra técnico y vehículo en cualquier modalidad y son
  * obligatorios; antes se descartaban en En frío / Remota y se podía cerrar sin técnico.
  */
 function sgsSinCuadrilla(?string $modalidad, ?string $tipo): bool {
+    // 2026-11-26 (pedido del usuario): En frío y Remota SÍ llevan cuadrilla (T1 obligatorio, T2 opcional); solo no llevan vehículo.
+    return in_array($tipo, ['Incidencia / Casos atípicos', 'Visita partner por capacitación'], true);
+}
+
+/** Sin vehículo, placa ni SOAT: sin cuadrilla, o modalidad En frío / Remota (no se está en campo). El Checklist siempre lo lleva. */
+function sgsSinVehiculo(?string $modalidad, ?string $tipo): bool {
     if ($tipo === 'Checklist') return false;
-    return in_array($modalidad, ['En frío', 'Remota'], true) || in_array($tipo, ['Incidencia / Casos atípicos', 'Visita partner por capacitación'], true);
+    return sgsSinCuadrilla($modalidad, $tipo) || in_array($modalidad, ['En frío', 'Remota'], true);
 }
 
 /**
@@ -456,7 +468,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
     // Guardado automático de una supervisión ya creada: lo que aún no se eligió en la sección 1 conserva lo guardado.
     if ($esGuardadoParcial && $targetRecord) {
         $desdeRegistro = ['tipo_supervision' => 'clasificacion_supervision', 'derivacion_orden' => 'derivacion_orden', 'tipo_servicio' => 'tipo_servicio',
-            'tipo_supervision_inicial' => 'tipo_supervision_inicial', 'departamento' => 'departamento', 'provincia' => 'provincia', 'distrito' => 'distrito'];
+            'tipo_supervision_inicial' => 'tipo_supervision_inicial', 'departamento' => 'departamento', 'provincia' => 'provincia', 'distrito' => 'distrito',
+            'numero_orden' => 'numero_orden'];
         // Orden cargada por Excel: su ticket y su partner no cambian.
         if (!empty($targetRecord['es_cancelacion']) && !empty($targetRecord['origen_importacion'])) $desdeRegistro += ['ticket_codigo' => 'ticket_codigo', 'partner_id' => 'partner_id'];
         foreach ($desdeRegistro as $campo => $columna) {
@@ -522,10 +535,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
     $clienteNombre = trim($input['cliente_nombre'] ?? '');
     $clienteDni = trim($input['cliente_dni'] ?? '');
     $ticketCodigo = trim($input['ticket_codigo'] ?? '');
+    // 2026-11-26: código de pedido aparte del ticket; una edición sin el campo conserva el que tenía.
+    $pedidoCodigo = mb_substr(trim((string)($input['pedido_codigo'] ?? '')), 0, 50);
+    if (!array_key_exists('pedido_codigo', $input) && !empty($targetRecord)) $pedidoCodigo = (string)($targetRecord['pedido_codigo'] ?? '');
+    // Dirección del cliente (2026-11-26): a mano o desde Phoenix; una edición sin el campo conserva la que tenía.
+    $direccionCliente = mb_substr(trim((string)($input['direccion'] ?? '')), 0, 255);
+    if (!array_key_exists('direccion', $input) && !empty($targetRecord)) $direccionCliente = (string)($targetRecord['direccion'] ?? '');
+    // Número de orden (2026-11-26, pedido del usuario): aparte del código de pedido o ticket; obligatorio en las nuevas.
+    $numeroOrden = mb_substr(preg_replace('/\s+/u', '', (string)($input['numero_orden'] ?? '')), 0, 30);
+    if (!array_key_exists('numero_orden', $input) && !empty($targetRecord)) $numeroOrden = (string)($targetRecord['numero_orden'] ?? ''); // una edición sin el campo lo conserva
     $editId = intval($input['supervision_id_edit'] ?? $input['supervision_id'] ?? 0);
     $tipoSolicitado = $input['tipo_supervision'] ?? $input['clasificacion_supervision'] ?? 'Instalación';
     $tiposSinPedido = ['Incidencia / Casos atípicos', 'Proyecto de ordenamiento', 'Visita partner por capacitación', 'Conjunta PEXT', 'Checklist'];
     $tiposSinPartner = ['Incidencia / Casos atípicos'];
+    // Tipos según el área (2026-11-26): quien tiene área solo registra los de su área (VT no registra Instalación; Instalaciones no
+    // registra Avería, Postventa ni Reiterada). Sin área (provincia) registra todos. Una orden que ya tenía ese tipo se respeta.
+    if (!sgsAreaPermite((int)$user['id'], $tipoSolicitado) && ($targetRecord['clasificacion_supervision'] ?? null) !== $tipoSolicitado) {
+        echo json_encode(['status' => 'error', 'message' => "Tu área de trabajo no registra supervisiones de tipo {$tipoSolicitado}."]);
+        exit;
+    }
     $tiposConSubtipo = ['Postventa', 'Avería', 'Reiterada', 'Garantía'];
     $isImportedCancellationEdit = $requestedEditId > 0
         && !empty($targetRecord['es_cancelacion'])
@@ -558,15 +586,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         exit;
     }
 
-    if (!$esGuardadoParcial && !in_array($tipoSolicitado, $tiposSinPedido, true) && empty($ticketCodigo)) {
+    // Las nuevas que llevan pedido exigen el número de orden (las órdenes cargadas por Excel no lo traen).
+    if (!$esGuardadoParcial && !in_array($tipoSolicitado, $tiposSinPedido, true) && $numeroOrden === '' && empty($targetRecord['origen_importacion'])
+        && (empty($targetRecord) || in_array($targetRecord['estado_supervision'] ?? '', ['Iniciada', 'En proceso', 'Pendiente'], true))) { // las ya finalizadas (antiguas) no lo exigen
+        echo json_encode(['status' => 'error', 'message' => 'Coloque el número de orden para finalizar la supervisión.']);
+        exit;
+    }
+    if (!$esGuardadoParcial && !in_array($tipoSolicitado, $tiposSinPedido, true) && empty($ticketCodigo) && $pedidoCodigo === '') {
         echo json_encode([
             'status' => 'error',
-            'message' => 'Coloque el número de pedido o ticket para iniciar la supervisión.'
+            'message' => 'Coloque el ticket o el código de pedido para iniciar la supervisión.'
         ]);
         exit;
     }
     if (in_array($tipoSolicitado, $tiposSinPedido, true)) {
         $ticketCodigo = null;
+        $pedidoCodigo = '';
+        $numeroOrden = '';
         $clienteNombre = null;
         $clienteDni = null;
     }
@@ -631,7 +667,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         $stmtP = $pdo->query("SELECT id FROM partners WHERE estado = 1 ORDER BY id ASC LIMIT 1");
         $partnerId = intval($stmtP->fetchColumn() ?: 1);
     }
+    // Empresa (2026-11-26, multiempresa): una de las que el usuario supervisa; una edición sin el campo conserva la suya.
+    $empresasPermitidas = array_column(sgsEmpresasDelUsuario($user), 'id');
+    $empresaGuardada = !empty($targetRecord) ? (int)($targetRecord['empresa_id'] ?? SGS_EMPRESA_WIN) : 0;
+    $empresaId = array_key_exists('empresa_id', $input) ? (int)$input['empresa_id'] : ($empresaGuardada ?: ($empresasPermitidas[0] ?? SGS_EMPRESA_WIN));
+    if ($empresaId !== $empresaGuardada && !in_array($empresaId, $empresasPermitidas, true)) {
+        echo json_encode(['status' => 'error', 'message' => 'No tiene asignada esa empresa: elija una de las que supervisa.']);
+        exit;
+    }
+    // El partner debe trabajar para esa empresa (no se revisa si ni el partner ni la empresa cambiaron).
+    $sinCambioPartnerEmpresa = !empty($targetRecord) && $empresaId === $empresaGuardada && (int)($targetRecord['partner_id'] ?? 0) === (int)$partnerId;
+    if ($partnerId !== null && !$esGuardadoParcial && !$sinCambioPartnerEmpresa && !sgsPartnerTrabajaPara((int)$partnerId, $empresaId)) {
+        echo json_encode(['status' => 'error', 'message' => 'El partner elegido no trabaja para ' . sgsEmpresaNombre($empresaId) . '. Elija otro partner o cambie la empresa.']);
+        exit;
+    }
     $sinCuadrilla = sgsSinCuadrilla($tipoSupervisionInicial, $tipoSolicitado);
+    $sinVehiculo = sgsSinVehiculo($tipoSupervisionInicial, $tipoSolicitado);
     $tecnico1Nombre = !$sinCuadrilla && !empty($input['tecnico1_nombre']) ? $input['tecnico1_nombre'] : null;
     $tecnico1Dni = !$sinCuadrilla && !empty($input['tecnico1_dni']) ? $input['tecnico1_dni'] : null;
     $tecnico2Nombre = !$sinCuadrilla ? ($input['tecnico2_nombre'] ?? null) : null;
@@ -646,11 +697,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         }
     }
     $brevetePoseedor = $input['brevete_poseedor'] ?? 'Tecnico 1';
-    $unidadTipo = !$sinCuadrilla ? ($input['unidad_tipo'] ?? null) : null;
-    $unidadPlaca = !$sinCuadrilla && !empty($input['unidad_placa']) ? strtoupper(trim($input['unidad_placa'])) : null;
-    $unidadSoat = !$sinCuadrilla ? ($input['unidad_soat'] ?? null) : null;
-    $unidadRevisionTecnica = !$sinCuadrilla ? ($input['unidad_revision_tecnica'] ?? null) : null;
-    $unidadEstado = !$sinCuadrilla ? ($input['unidad_estado_conservacion'] ?? null) : null;
+    $unidadTipo = !$sinVehiculo ? ($input['unidad_tipo'] ?? null) : null;
+    $unidadPlaca = !$sinVehiculo && !empty($input['unidad_placa']) ? strtoupper(trim($input['unidad_placa'])) : null;
+    $unidadSoat = !$sinVehiculo ? ($input['unidad_soat'] ?? null) : null;
+    $unidadRevisionTecnica = !$sinVehiculo ? ($input['unidad_revision_tecnica'] ?? null) : null;
+    $unidadEstado = !$sinVehiculo ? ($input['unidad_estado_conservacion'] ?? null) : null;
 
     // PASO 4: Servicio y Observaciones
     $rawTipoSup = $tipoSolicitado;
@@ -761,9 +812,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         }
         // Con cuadrilla (2026-10-28): técnico líder y vehículo siempre obligatorios; solo el T2 es opcional.
         $esRemota = $tipoSupervisionInicial === 'Remota';
-        if (!$sinCuadrilla && (
-            trim((string)$tecnico1Nombre) === ''
-            || !preg_match('/^\d{8}$/', trim((string)$tecnico1Dni))
+        // 2026-11-26: En frío / Remota piden el técnico líder (su DNI si ya lo tiene; si no, queda para una supervisión en caliente)
+        // y no piden vehículo. En campo: técnico líder con DNI y vehículo.
+        // La pendiente cargada no lo pide: su técnico líder ya viene de la columna CUADRILLA del Excel (se conserva más abajo).
+        $esPendienteCargada = !empty($targetRecord['origen_importacion']) && !empty($targetRecord['es_cancelacion']);
+        if (!$sinCuadrilla && !$esPendienteCargada && trim((string)$tecnico1Nombre) === '') {
+            echo json_encode(['status' => 'error', 'message' => 'Seleccione el técnico líder (T1) antes de finalizar; el técnico de apoyo es opcional.']);
+            exit;
+        }
+        if (!$sinVehiculo && (
+            !preg_match('/^\d{8}$/', trim((string)$tecnico1Dni))
             || trim((string)$unidadTipo) === '' || trim((string)$unidadPlaca) === '' || trim((string)$unidadEstado) === ''
         )) {
             echo json_encode(['status' => 'error', 'message' => 'Complete los datos del técnico líder y del vehículo antes de finalizar (solo el técnico de apoyo es opcional).']);
@@ -885,26 +943,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 && $existingSupervision['estado_supervision'] === 'Pendiente'
                 && in_array($estadoSupervision, ['Iniciada', 'En proceso'], true)
                 && $resultadoCancelacion !== 'En proceso de rescate') { // pasar a rescate no ocupa la supervisión en proceso
+                // 2026-11-25 (pedido del usuario): hasta SGS_MAX_EN_CURSO supervisiones en curso a la vez (antes 1).
                 $stmtOtraActiva = $pdo->prepare("
                     SELECT codigo_supervision, ticket_codigo
                     FROM supervisiones
                     WHERE supervisor_id = :supervisor_id
                       AND id <> :supervision_id
                       AND estado_supervision IN ('Iniciada', 'En proceso')
-                    LIMIT 1
                     FOR UPDATE
                 ");
                 $stmtOtraActiva->execute([
                     ':supervisor_id' => $user['id'],
                     ':supervision_id' => $editId
                 ]);
-                $otraActiva = $stmtOtraActiva->fetch();
-                if ($otraActiva) {
+                $otrasActivas = $stmtOtraActiva->fetchAll();
+                if (count($otrasActivas) >= SGS_MAX_EN_CURSO) {
                     $pdo->rollBack();
-                    $codigoActivo = $otraActiva['ticket_codigo'] ?: $otraActiva['codigo_supervision'];
+                    $codigos = implode(' y ', array_map(static fn($o) => $o['ticket_codigo'] ?: $o['codigo_supervision'], $otrasActivas));
                     echo json_encode([
                         'status' => 'error',
-                        'message' => "Ya tiene la supervisión {$codigoActivo} Iniciada o En proceso. Debe finalizarla antes de iniciar otra."
+                        'message' => "Ya tiene " . SGS_MAX_EN_CURSO . " supervisiones en curso ({$codigos}). Finalice una antes de iniciar otra."
                     ]);
                     exit;
                 }
@@ -988,24 +1046,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         }
         $esCancelacionImportada = $editId > 0 && !empty($existingSupervision['origen_importacion']) && !empty($existingSupervision['es_cancelacion']);
         $sinCuadrilla = sgsSinCuadrilla($tipoSupervisionInicial, $clasificacion) && !$esCancelacionImportada;
-        if ($sinCuadrilla) {
-            // Retain historical technician snapshots when viewing an already imported cold record.
-            $conservarHistorico = $editId > 0 && ($existingSupervision['tipo_supervision_inicial'] ?? '') === 'En frío';
-            $tecnico1Nombre = $conservarHistorico ? $existingSupervision['tecnico1_nombre'] : null;
-            $tecnico1Dni = $conservarHistorico ? $existingSupervision['tecnico1_dni'] : null;
-            $tecnico2Nombre = $conservarHistorico ? $existingSupervision['tecnico2_nombre'] : null;
-            $tecnico2Dni = $conservarHistorico ? $existingSupervision['tecnico2_dni'] : null;
-            $unidadTipo = $conservarHistorico ? $existingSupervision['unidad_tipo'] : null;
-            $unidadPlaca = $conservarHistorico ? $existingSupervision['unidad_placa'] : null;
-            $unidadSoat = $conservarHistorico ? $existingSupervision['unidad_soat'] : null;
-            $unidadRevisionTecnica = $conservarHistorico ? $existingSupervision['unidad_revision_tecnica'] : null;
-            $unidadEstado = $conservarHistorico ? $existingSupervision['unidad_estado_conservacion'] : null;
-            $brevetePoseedor = $conservarHistorico ? $existingSupervision['brevete_poseedor'] : 'Ninguno';
+        $sinVehiculo = sgsSinVehiculo($tipoSupervisionInicial, $clasificacion) && !$esCancelacionImportada;
+        if ($sinVehiculo && !$sinCuadrilla) {
+            $unidadTipo = $unidadPlaca = $unidadSoat = $unidadRevisionTecnica = $unidadEstado = null;
+            $brevetePoseedor = 'Ninguno';
+        }
+        if ($sinCuadrilla) {   // incidencia o visita al partner: sin técnicos ni vehículo
+            $tecnico1Nombre = $tecnico1Dni = $tecnico2Nombre = $tecnico2Dni = null;
+            $unidadTipo = $unidadPlaca = $unidadSoat = $unidadRevisionTecnica = $unidadEstado = null;
+            $brevetePoseedor = 'Ninguno';
         }
 
         // Campos que el formulario de trabajo no envía (SOAT y revisión técnica): se conservan al guardar
         // avance. Antes se escribían como NULL y el dato registrado se perdía.
-        if ($editId > 0 && !$sinCuadrilla && !empty($existingSupervision)) {
+        if ($editId > 0 && !$sinVehiculo && !empty($existingSupervision)) {
             if (!array_key_exists('unidad_soat', $input)) $unidadSoat = $existingSupervision['unidad_soat'] ?? null;
             if (!array_key_exists('unidad_revision_tecnica', $input)) $unidadRevisionTecnica = $existingSupervision['unidad_revision_tecnica'] ?? null;
         }
@@ -1021,8 +1075,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         $previa = $editId > 0 && !empty($existingSupervision) ? $existingSupervision : [];
         $unidadSoat = $deLista($unidadSoat, ['Vigente', 'No vigente'], $previa['unidad_soat'] ?? null);
         $unidadRevisionTecnica = $deLista($unidadRevisionTecnica, ['Vigente', 'No vigente'], $previa['unidad_revision_tecnica'] ?? null);
-        $unidadTipo = $deLista($unidadTipo, ['Minivan', 'Auto', 'Moto', 'Otro'], $sinCuadrilla ? null : ($previa['unidad_tipo'] ?? null));
-        $unidadEstado = $deLista($unidadEstado, ['Mal estado', 'Regular', 'Buen estado'], $sinCuadrilla ? null : ($previa['unidad_estado_conservacion'] ?? null));
+        $unidadTipo = $deLista($unidadTipo, ['Minivan', 'Auto', 'Moto', 'Otro'], $sinVehiculo ? null : ($previa['unidad_tipo'] ?? null));
+        $unidadEstado = $deLista($unidadEstado, ['Mal estado', 'Regular', 'Buen estado'], $sinVehiculo ? null : ($previa['unidad_estado_conservacion'] ?? null));
         $brevetePoseedor = $deLista($brevetePoseedor, ['Tecnico 1', 'Tecnico 2', 'Ninguno'], $previa['brevete_poseedor'] ?? null) ?? 'Ninguno';
 
         if ($editId > 0) {
@@ -1035,7 +1089,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                     supervisor_id = :sup_actualiza,
                     $updateFechaRegistro
                     derivacion_orden = :deriv, tipo_servicio = :tipo_serv, departamento = :dep, provincia = :prov, distrito = :dist,
-                    cliente_nombre = :cli_nom, cliente_dni = :cli_dni, ticket_codigo = :ticket,
+                    cliente_nombre = :cli_nom, cliente_dni = :cli_dni, ticket_codigo = :ticket, pedido_codigo = :pedido, direccion = :direccion_cli, numero_orden = :orden, empresa_id = :empresa,
                     tipo_supervision_inicial = :tipo_sup,
                     partner_id = :part_id, tecnico1_nombre = :t1_nom, tecnico1_dni = :t1_dni,
                     tecnico2_nombre = :t2_nom, tecnico2_dni = :t2_dni, brevete_poseedor = :brevete, unidad_tipo = :u_tipo,
@@ -1083,6 +1137,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 ':cli_nom' => $clienteNombre,
                 ':cli_dni' => $clienteDni,
                 ':ticket' => $ticketCodigo,
+                ':pedido' => $pedidoCodigo !== '' ? $pedidoCodigo : null,
+                ':direccion_cli' => $direccionCliente !== '' ? $direccionCliente : null,
+                ':orden' => $numeroOrden !== '' ? $numeroOrden : null,
+                ':empresa' => $empresaId,
                 ':tipo_sup' => $tipoSupervisionInicial,
                 ':part_id' => $partnerId,
                 ':t1_nom' => $tecnico1Nombre,
@@ -1121,8 +1179,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 INSERT INTO supervisiones (
                     codigo_supervision, fecha_registro, supervisor_id,
                     derivacion_orden, tipo_servicio, departamento, provincia, distrito,
-                    cliente_nombre, cliente_dni, ticket_codigo,
-                    tipo_supervision_inicial, partner_id, tecnico1_nombre, tecnico1_dni,
+                    cliente_nombre, cliente_dni, ticket_codigo, pedido_codigo, direccion, numero_orden,
+                    tipo_supervision_inicial, partner_id, empresa_id, tecnico1_nombre, tecnico1_dni,
                     tecnico2_nombre, tecnico2_dni, brevete_poseedor, unidad_tipo, unidad_placa,
                     unidad_soat, unidad_revision_tecnica, unidad_estado_conservacion, clasificacion_supervision, area_servicio,
                     sub_tipo_atencion, observacion_servicio, estado_servicio_caliente,
@@ -1132,8 +1190,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 ) VALUES (
                     :cod, NOW(), :sup_id,
                     :deriv, :tipo_serv, :dep, :prov, :dist,
-                    :cli_nom, :cli_dni, :ticket,
-                    :tipo_sup, :part_id, :t1_nom, :t1_dni,
+                    :cli_nom, :cli_dni, :ticket, :pedido, :direccion_cli, :orden,
+                    :tipo_sup, :part_id, :empresa, :t1_nom, :t1_dni,
                     :t2_nom, :t2_dni, :brevete, :u_tipo, :u_placa,
                     :u_soat, :u_revision, :u_estado, :clasif, :area,
                     :sub_tipo, :obs_serv, :est_cal,
@@ -1154,6 +1212,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 ':cli_nom' => $clienteNombre,
                 ':cli_dni' => $clienteDni,
                 ':ticket' => $ticketCodigo,
+                ':pedido' => $pedidoCodigo !== '' ? $pedidoCodigo : null,
+                ':direccion_cli' => $direccionCliente !== '' ? $direccionCliente : null,
+                ':orden' => $numeroOrden !== '' ? $numeroOrden : null,
+                ':empresa' => $empresaId,
                 ':tipo_sup' => $tipoSupervisionInicial,
                 ':part_id' => $partnerId,
                 ':t1_nom' => $tecnico1Nombre,
@@ -1200,8 +1262,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
             ], ['placa'=>$unidadPlaca, 'tipo'=>$unidadTipo, 'estado'=>$unidadEstado, 'soat'=>$unidadSoat, 'revision'=>$unidadRevisionTecnica],
                 // La ficha del líder (T2, vehículo y su estado) se actualiza sola al CERRAR la supervisión (2026-10-16: sin casilla):
                 // si cambió, queda lo nuevo; si es lo mismo, no cambia nada. Corregir una ya finalizada no toca la cuadrilla actual.
-                $esCierreDefinitivo && empty($esCorreccionAdmin));
-        } elseif (empty($conservarHistorico)) {
+                $esCierreDefinitivo && empty($esCorreccionAdmin), $sinVehiculo);
+        } else {
             $pdo->prepare('UPDATE supervisiones SET tecnico1_id=NULL,tecnico2_id=NULL,vehiculo_id=NULL WHERE id=:id')->execute([':id'=>$supervisionId]);
         }
 
@@ -1509,6 +1571,14 @@ function supervisionListVisibility(array $user, ?string $fechaInicio = null, ?st
         $where[] = "s.supervisor_id = :filter_sup_id";
         $params[':filter_sup_id'] = $supervisorIdFilter;
     }
+    // Multiempresa (2026-11-26): el personal de WIN ve solo las empresas que tiene marcadas; el administrador y el lado
+    // partner (que ya ve solo lo de su partner), todas. Los ids salen de la base como enteros.
+    if (($user['rol'] ?? '') !== Auth::ROLE_ADMINISTRADOR && !(empty($user['is_win_directo']) && !empty($user['partner_id']))) {
+        $userEmpresas = sgsUserEmpresas((int)$user['id']);
+        if (!empty($userEmpresas)) {
+            $where[] = '(s.empresa_id IN (' . implode(',', array_map('intval', $userEmpresas)) . ') OR s.empresa_id IS NULL OR s.empresa_id = 0)';
+        }
+    }
 
     return [$where ?: ['1=1'], $params];
 }
@@ -1520,6 +1590,11 @@ if ($action === 'list') {
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaInicio)) $fechaInicio = '2000-01-01';
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechaFin)) $fechaFin = date('Y-m-d');
     if ($fechaInicio > $fechaFin) [$fechaInicio, $fechaFin] = [$fechaFin, $fechaInicio];
+    // 2026-11-26 (pedido del usuario, sistema liviano): el rango elegido no pasa de 31 días, salvo para el administrador.
+    if (isset($_GET['fecha_inicio'], $_GET['fecha_fin']) && ($user['rol'] ?? '') !== Auth::ROLE_ADMINISTRADOR) {
+        $tope = date('Y-m-d', strtotime($fechaFin . ' -' . (SGS_RANGO_MAX_DIAS - 1) . ' days'));
+        if ($fechaInicio < $tope) $fechaInicio = $tope;
+    }
 
     $page = max(1, (int)($_GET['page_number'] ?? 1));
     $limit = min(100, max(20, (int)($_GET['limit'] ?? 50)));
@@ -1547,13 +1622,32 @@ if ($action === 'list') {
         $filteredWhere[] = 's.departamento=:list_departamento';
         $filteredParams[':list_departamento'] = $departamentoFilter;
     }
-    // Búsqueda por código de pedido o ticket (mismo campo) y por código de supervisión (2026-10-12).
+    // Partner y cuadrilla (técnico líder), 2026-11-26: filtros de presentación dentro del alcance de arriba.
+    $empresaFilter = max(0, (int)($_GET['empresa_id'] ?? 0));
+    if ($empresaFilter === SGS_EMPRESA_WIN) {
+        $filteredWhere[] = '(s.empresa_id=:list_empresa OR s.empresa_id IS NULL OR s.empresa_id = 0)';
+        $filteredParams[':list_empresa'] = $empresaFilter;
+    } elseif ($empresaFilter > 0) {
+        $filteredWhere[] = 's.empresa_id=:list_empresa';
+        $filteredParams[':list_empresa'] = $empresaFilter;
+    }
+    $partnerFilter = max(0, (int)($_GET['partner_id'] ?? 0));
+    if ($partnerFilter > 0) { $filteredWhere[] = 's.partner_id=:list_partner'; $filteredParams[':list_partner'] = $partnerFilter; }
+    $cuadrillaFilter = max(0, (int)($_GET['tecnico1_id'] ?? 0));
+    if ($cuadrillaFilter > 0) { $filteredWhere[] = 's.tecnico1_id=:list_t1'; $filteredParams[':list_t1'] = $cuadrillaFilter; }
+    // Búsqueda (2026-11-26): «Buscar por» número de orden o por código de pedido o ticket (este también busca el código SUP-…).
     $codigoFilter = mb_substr(trim((string)($_GET['codigo'] ?? '')), 0, 60);
     if ($codigoFilter !== '') {
         $codigoLike = '%' . addcslashes($codigoFilter, '%_\\') . '%';
-        $filteredWhere[] = '(s.ticket_codigo LIKE :list_codigo_ticket OR s.codigo_supervision LIKE :list_codigo_sup)';
-        $filteredParams[':list_codigo_ticket'] = $codigoLike;
-        $filteredParams[':list_codigo_sup'] = $codigoLike;
+        if (($_GET['buscar_por'] ?? '') === 'orden') {
+            $filteredWhere[] = 's.numero_orden LIKE :list_codigo_orden';
+            $filteredParams[':list_codigo_orden'] = $codigoLike;
+        } else {
+            $filteredWhere[] = '(s.ticket_codigo LIKE :list_codigo_ticket OR s.pedido_codigo LIKE :list_codigo_pedido OR s.codigo_supervision LIKE :list_codigo_sup)';
+            $filteredParams[':list_codigo_ticket'] = $codigoLike;
+            $filteredParams[':list_codigo_pedido'] = $codigoLike;
+            $filteredParams[':list_codigo_sup'] = $codigoLike;
+        }
     }
 
     $countWhere = $filteredWhere;
@@ -1802,11 +1896,13 @@ $sgsBorrarArchivo = static function (?string $ruta): void {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'iniciar_nueva') {
     if ($motivo = $sgsPuedeTrabajar()) { http_response_code(403); echo json_encode(['status' => 'error', 'message' => $motivo], JSON_UNESCAPED_UNICODE); exit; }
-    $st = $pdo->prepare("SELECT id, codigo_supervision, ticket_codigo FROM supervisiones WHERE supervisor_id = :s AND estado_supervision IN ('Iniciada', 'En proceso') ORDER BY id DESC LIMIT 1");
+    $st = $pdo->prepare("SELECT id, codigo_supervision, ticket_codigo FROM supervisiones WHERE supervisor_id = :s AND estado_supervision IN ('Iniciada', 'En proceso') ORDER BY id DESC");
     $st->execute([':s' => (int)$user['id']]);
-    if ($activa = $st->fetch(PDO::FETCH_ASSOC)) {
+    $activas = $st->fetchAll(PDO::FETCH_ASSOC);
+    if (count($activas) >= SGS_MAX_EN_CURSO) {     // 2026-11-25: hasta 2 en curso; con 2, se abre la más reciente
+        $activa = $activas[0];
         echo json_encode(['status' => 'activa', 'id' => (int)$activa['id'], 'codigo' => $activa['codigo_supervision'],
-            'message' => 'Ya tienes una supervisión en proceso (' . ($activa['ticket_codigo'] ?: $activa['codigo_supervision']) . '): se abre para continuar.'], JSON_UNESCAPED_UNICODE);
+            'message' => 'Ya tienes ' . SGS_MAX_EN_CURSO . ' supervisiones en curso: termina una para iniciar otra. Se abre ' . ($activa['ticket_codigo'] ?: $activa['codigo_supervision']) . '.'], JSON_UNESCAPED_UNICODE);
         exit;
     }
     $zonas = sgsUserZones((int)$user['id']);
@@ -2083,6 +2179,8 @@ if ($action === 'indicadores_dashboard') {
     $fechaInicio = $_GET['fecha_inicio'] ?? date('Y-m-01');
     $fechaFin = $_GET['fecha_fin'] ?? date('Y-m-d');
     $supervisorId = intval($_GET['supervisor_id'] ?? 0);
+    // 2026-11-26 (pedido del usuario): el supervisor ve solo SUS indicadores, aunque pida otro supervisor o no elija ninguno.
+    if (($user['rol'] ?? '') === Auth::ROLE_SUPERVISOR) $supervisorId = (int)$user['id'];
     $departamento = trim($_GET['departamento'] ?? '');
     $provincia = trim($_GET['provincia'] ?? '');
 
@@ -2208,9 +2306,10 @@ if ($action === 'indicadores_dashboard') {
     $stmtPoints = $pdo->prepare("
         SELECT s.id, s.codigo_supervision, s.fecha_registro, s.distrito, s.provincia, s.departamento,
                s.cliente_nombre, s.ticket_codigo, s.tecnico1_nombre, s.latitud, s.longitud,
-               p.nombre_partner
+               p.nombre_partner, s.supervisor_id, us.nombre_completo AS supervisor_nombre
         FROM supervisiones s
         LEFT JOIN partners p ON s.partner_id = p.id
+        LEFT JOIN usuarios us ON us.id = s.supervisor_id
         WHERE {$whereSql}
         ORDER BY s.fecha_registro DESC
         LIMIT 200
@@ -2245,6 +2344,8 @@ if ($action === 'indicadores_dashboard') {
             'cliente' => $pt['cliente_nombre'],
             'partner' => $pt['nombre_partner'] ?? 'WIN',
             'tecnico' => $pt['tecnico1_nombre'] ?: null, // sin técnico: la fila no se muestra (antes decía "Técnico: Técnico")
+            'supervisor_id' => (int)$pt['supervisor_id'],
+            'supervisor' => $pt['supervisor_nombre'] ?? null,
             'lat' => round($lat, 6),
             'lng' => round($lng, 6)
         ];

@@ -87,10 +87,13 @@ if (!Auth::can(Auth::PERM_DASHBOARD_VIEW, $user)) { // 2026-11-10: según Permis
                         <h6 class="fw-bold text-dark mb-0">
                             <i class="bi bi-geo-alt-fill text-danger me-1"></i> Mapa de calor de supervisiones
                         </h6>
-                        <span class="badge bg-danger text-white small"><i class="bi bi-fire me-1"></i> Puntos de supervisión</span>
+                        <div class="form-check form-switch mb-0 small">
+                            <input class="form-check-input" type="checkbox" role="switch" id="mapaAreas">
+                            <label class="form-check-label" for="mapaAreas">Áreas por supervisor</label>
+                        </div>
                     </div>
-                    <p class="text-secondary small mb-2">Use el mouse o la pantalla táctil para <strong>acercar (+)</strong>, <strong>alejar (-)</strong> y consultar cada punto de supervisión.</p>
-                    <div id="leaflet-heatmap" style="height: 380px; width: 100%; border-radius: 10px; border: 1px solid var(--sgs-border-strong); z-index: 1;"></div>
+                    <p class="text-secondary small mb-2">Cada supervisor tiene su color. En la leyenda, pulsa un nombre para ver solo sus puntos.</p>
+                    <div id="leaflet-heatmap" class="sgs-mapa-dash"></div>
                 </div>
             </div>
 

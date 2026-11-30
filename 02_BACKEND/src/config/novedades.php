@@ -58,6 +58,21 @@ function sgsNovedades(): array {
         ['id' => 18, 'fecha' => '2026-11-25', 'icono' => 'bi-slash-circle', 'titulo' => 'Anular observaciones y penalidades',
          'texto' => 'Ahora puedes anular una observación o penalidad desde Observaciones: abre su detalle, pulsa Anular y escribe el motivo. Desaparece de tu bandeja y de la del partner.',
          'url' => 'index.php?page=registro_observaciones', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_OBSERVATION_VOID, $u)],
+        ['id' => 19, 'fecha' => '2026-11-26', 'icono' => 'bi-funnel', 'titulo' => 'Supervisiones: número de orden y filtros nuevos',
+         'texto' => 'Ahora registras el número de orden aparte del código de pedido; en las supervisiones En frío y Remota eliges la cuadrilla (sin vehículo); puedes tener hasta 2 supervisiones en curso, y filtrar por partner, cuadrilla y un rango de fechas de hasta 31 días.',
+         'url' => 'index.php?page=supervision_lista', 'puede' => static fn(array $u): bool => Auth::can(Auth::PERM_SUPERVISION_VIEW, $u)],
+        ['id' => 20, 'fecha' => '2026-11-26', 'icono' => 'bi-printer', 'titulo' => 'Observaciones: hora de cada foto y PDF para imprimir',
+         'texto' => 'Arriba de cada foto de evidencia ves cuándo se cargó. El botón PDF abre una página lista para imprimir o guardar como PDF.',
+         'url' => 'index.php?page=registro_observaciones', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_OBSERVATION_VIEW, $u)],
+        ['id' => 21, 'fecha' => '2026-11-26', 'icono' => 'bi-map', 'titulo' => 'Mapa del Dashboard por supervisor',
+         'texto' => 'Cada supervisor tiene su color en el mapa. En la leyenda, pulsa un nombre para ver solo sus puntos; también puedes ver el área que cubre cada uno.',
+         'url' => 'index.php?page=admin_dashboard', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_DASHBOARD_VIEW, $u)],
+        ['id' => 22, 'fecha' => '2026-11-26', 'icono' => 'bi-radar', 'titulo' => 'Órdenes cercanas: mapa y KMZ',
+         'texto' => 'Busca en un radio de hasta 5 km, mira las órdenes en un mapa y descárgalas en KMZ para Google Earth. Puedes escanear una vez cada 10 minutos.',
+         'url' => 'index.php?page=supervision_lista', 'puede' => static fn(array $u): bool => Auth::puedeOrdenesCercanas($u)],
+        ['id' => 23, 'fecha' => '2026-11-26', 'icono' => 'bi-buildings', 'titulo' => 'Varias empresas: WIN, Ultra y Perú Fibra',
+         'texto' => 'Cada partner indica para qué empresas trabaja y cada usuario, qué empresas supervisa. Al registrar una supervisión eliges la empresa y solo salen sus partners.',
+         'url' => 'index.php?page=partners', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_PARTNERS_EDIT, $u) || Auth::puede(Auth::PERM_USERS_MANAGE, $u)],
     ];
 }
 

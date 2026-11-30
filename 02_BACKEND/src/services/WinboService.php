@@ -53,17 +53,15 @@ class WinboService {
      */
     public static function gruposDe(array $u): array {
         if (in_array($u['rol'] ?? '', [Auth::ROLE_ADMINISTRADOR, Auth::ROLE_GERENTE, Auth::ROLE_COORDINADOR], true)) return self::GRUPOS;
-        $zonas = sgsUserZones((int)($u['id'] ?? 0));      // null = todas las provincias
-        $lima = ['LIMA', 'CALLAO', 'HUACHO', 'NORTE CHICO'];
-        $empresas = ($zonas === null || array_diff($zonas, $lima)) ? ['GP'] : [];
-        if ($zonas !== null && array_intersect($zonas, $lima)) {
-            $area = mb_strtolower(sgsUserArea((int)$u['id']), 'UTF-8');
-            $instalaciones = str_contains($area, 'instal');
-            $vt = (bool)preg_match('/\bvt\b|visita|aver/u', $area);
-            if ($instalaciones || !$vt) $empresas[] = 'SGI';
-            if ($vt || !$instalaciones) $empresas[] = 'SGA';
-        }
-        return $empresas ?: ['GP'];
+        // 2026-11-26 (pedido del usuario): un solo grupo según a dónde pertenece. Provincia → GP. Lima (con Callao y Norte Chico)
+        // → por su área: Instalaciones = SGI, VT = SGA; solo si su área tiene las dos (o no tiene), ve ambas.
+        if (sgsGrupoMeta((int)($u['id'] ?? 0)) !== 'Lima') return ['GP'];
+        $area = mb_strtolower((string)sgsUserArea((int)$u['id']), 'UTF-8');
+        $instalaciones = str_contains($area, 'instal');
+        $vt = (bool)preg_match('/\bvt\b|visita|aver/u', $area);
+        if ($instalaciones && !$vt) return ['SGI'];
+        if ($vt && !$instalaciones) return ['SGA'];
+        return ['SGI', 'SGA'];
     }
 
     /** ¿Hay sesión de Phoenix para leer? (la inicia el programa de la laptop). */
@@ -167,6 +165,61 @@ class WinboService {
     public const CASAS_POR_PEDIDO = 6;
     public const TAREA_CASA ='/FACHADA|FOTO\s+(DEL\s+)?DOMICILIO/i';
     private const CASA_REINTENTO = 1800;
+
+    /**
+     * Una orden por su número (columna «Nº» de Phoenix; 2026-11-26, ventana de Nueva supervisión). Solo por OrdenId, sin fecha
+     * ni estado. Devuelve ticket (Código de seguimiento) y pedido (Código de seguimiento cliente), o null si no existe.
+     */
+    public function buscarOrden(string $numero): ?array {
+        $id = ltrim((string)preg_replace('/\D/', '', $numero), '0');
+        if ($id === '' || strlen($id) > 10) return null;
+        if (!is_file($this->cookie)) $this->conectar();
+        $p = $this->consulta('', '', 1, ['OrdenId' => $id, 'fechaVisiDesde' => '', 'fechaVisiHasta' => '']);
+        if (empty($p['html']) && (string)($p['registros'] ?? '') !== '0') $this->conectar(); // sin respuesta: la sesión pudo caer (lo confirma y avisa)
+        $tabla = self::tablaPrincipal((string)($p['html'] ?? '')) ?? [];
+        if (count($tabla) < 2 || !$tabla[0]['th']) return null;
+        $cab = array_map([self::class, 'norm'], $tabla[0]['celdas']);
+        foreach (array_slice($tabla, 1) as $f) {
+            if ((string)$f['id'] !== $id) continue;
+            $v = static function (string $nombre) use ($cab, $f): string { $i = array_search($nombre, $cab, true); return $i === false ? '' : trim((string)($f['celdas'][$i] ?? '')); };
+            return ['numero' => $id, 'ticket' => $v('codigo de seguimiento'), 'pedido' => $v('codigo de seguimiento cliente'),
+                'direccion' => trim(explode('||', $v('direccion'))[0]), 'estado' => $v('estado ot'), 'cuadrilla' => $v('cuadrilla')];
+        }
+        return null;
+    }
+
+    /**
+     * Último cambio de estado de cada orden (2026-11-26, Órdenes cercanas): ['id' => ['estado' => 'Iniciada', 'desde' =>
+     * 'dd/mm/aaaa hh:mm:ss']]. Lee el historial de estados de Phoenix (el mismo del bot) solo de esas pocas órdenes.
+     */
+    public function ultimosEstados(array $ids): array {
+        $ids = array_slice(array_values(array_unique(array_filter(array_map('strval', $ids), static fn($i) => preg_match('/^\d{5,10}$/', $i)))), 0, self::CASAS_POR_PEDIDO);
+        if (!$ids || !self::conectado()) return [];
+        $res = [];
+        $pets = array_map(static fn($id) => ['/Paginas/OrdenTrabajo/Formulario.aspx/CargarHistoEstaGrilla', ['OrdenId' => $id, 'IdPage' => '_Formu']], $ids);
+        foreach ($this->multi($pets, self::BASE . '/Paginas/OrdenTrabajo/grilla.aspx') as $i => $t) {
+            if ($t === false) continue;
+            // Phoenix lo muestra del más nuevo al más viejo: la primera fila con fecha es el último cambio.
+            foreach (self::tablaPrincipal((string)(self::decodificar((string)$t)['html'] ?? '')) ?? [] as $fila) {
+                $c = $fila['celdas'];
+                $at = count($c) >= 2 ? self::fechaHistorial(trim($c[0])) : null;
+                if ($at) { $res[$ids[$i]] = ['estado' => trim($c[1]), 'desde' => $at]; break; }
+            }
+        }
+        return $res;
+    }
+
+    /** '11/19/2026 8:03:05 AM' o '19/11/2026 08:03:05' → '19/11/2026 08:03:05'. */
+    public static function fechaHistorial(string $s): ?string {
+        if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{1,2}):(\d{1,2}) ?([AP])\.? ?M\.?$/i', $s, $m)) {
+            $h = (int)$m[4] % 12 + (strtoupper($m[7]) === 'P' ? 12 : 0);
+            if ((int)$m[4] < 1 || (int)$m[4] > 12) return null;
+            return sprintf('%02d/%02d/%04d %02d:%02d:%02d', $m[2], $m[1], $m[3], $h, $m[5], $m[6]);
+        }
+        if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{1,2}):(\d{1,2})$/', $s, $m))
+            return sprintf('%02d/%02d/%04d %02d:%02d:%02d', $m[1], $m[2], $m[3], $m[4], $m[5], $m[6]);
+        return null;
+    }
 
     /** Coordenadas de la foto de la fachada de cada orden: [id => ['lat' => …, 'lon' => …] o null (usar las de la orden)]. */
     public function casas(array $ids): array {
@@ -394,13 +447,13 @@ class WinboService {
         throw new RuntimeException('Winbo no devolvió los estados de orden.');
     }
 
-    private function consulta(string $estado, string $fecha, int $pagina): array {
-        $p = ['tipoOrden' => 1, 'tipoTraba' => '', 'estado' => $estado, 'OrdenId' => '', 'NumeDocu' => '', 'Nombre' => '', 'suscrip' => '',
+    private function consulta(string $estado, string $fecha, int $pagina, array $extra = []): array {
+        $p = array_replace(['tipoOrden' => 1, 'tipoTraba' => '', 'estado' => $estado, 'OrdenId' => '', 'NumeDocu' => '', 'Nombre' => '', 'suscrip' => '',
               'fechaEstaDesde' => '', 'fechaEstaHasta' => '', 'fechaVisiDesde' => $fecha, 'fechaVisiHasta' => $fecha, 'fechaSoliDesde' => '', 'fechaSoliHasta' => '',
               'conexion' => '0', 'cuadrilla' => null, 'provincia' => null, 'localidad' => null, 'region' => null, 'zona' => null, 'tipoProduc' => null, 'producto' => null,
               'Empresa' => null, 'Pais' => null, 'Oportunidad' => '', 'ubi' => '', 'tipoUbi' => '', 'CodiSeguiClien' => '', 'CodiSegui' => '', 'ClienteFinal' => '', 'Link' => '',
               'EstaCapi' => '0', 'EstaConta' => '0', 'Usuasign' => '0', 'CodiTipoInpu' => '', 'Motivo' => null, 'MotivosReproId' => null, 'IdProyec' => '', 'NumeDanfe' => '', 'EstaDanfe' => '',
-              'pagiActu' => $pagina, 'idPage' => 5];
+              'pagiActu' => $pagina, 'idPage' => 5], $extra);
         // La primera página abre antes la pantalla de la grilla (Phoenix la exige para responder)
         $pasos = $pagina === 1 ? [['ruta' => self::URL_GRILLA, 'json' => null]] : [];
         $pasos[] = ['ruta' => '/Paginas/OrdenTrabajo/Grilla.aspx/cargarGrilla', 'json' => $p];

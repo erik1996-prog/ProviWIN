@@ -11,7 +11,6 @@ Scripts de mantenimiento. Reglas: solo CLI (empiezan con `if (PHP_SAPI !== 'cli'
 | `cerrar_turnos.php` | Cierra turnos olvidados a las 23:59 (programar a diario a esa hora) |
 | `restablecer_contrasena.php` | Restablece la contraseña de un usuario |
 | `crear_usuario_prueba.php` | Crea un usuario temporal para pruebas |
-| `render_observaciones_lista.py` | Lo llama `api/observaciones_export.php` para la relación de observaciones en PDF |
 | `crear_administrador.php` | Crea el primer administrador en una base nueva (solo si no hay ninguno activo) |
 | `generar_instalacion.php` | Regenera `04_DATABASE/01_INSTALACION` (base + un script por tabla en orden) desde la base actual; solo lee la BD |
 | `limpiar_ingresos.sql` | **Borra** supervisiones, observaciones, checklists, notificaciones e inicios de turno; conserva usuarios, técnicos y catálogos. Respaldar antes |

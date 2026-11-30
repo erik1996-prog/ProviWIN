@@ -227,3 +227,13 @@ function fetchObservationRecordsPage(PDO $pdo, array $user, array $filters, int 
         'has_more'=>$offset + count($keys) < $total,
     ];
 }
+
+/**
+ * Hora de carga de una foto de evidencia (2026-11-25, pedido del usuario: «arriba de la foto, cargada a tal hora»). Las fotos se
+ * suben en el mismo envío que guarda la observación o el checklist (su fecha_registro) y las del levantamiento con la respuesta
+ * del partner (fecha_respuesta_partner): esa es su hora de carga, sin columnas nuevas.
+ */
+function sgsFotoCargada(?string $fecha): string {
+    $t = $fecha ? strtotime($fecha) : false;
+    return $t ? 'Cargada el ' . date('d/m/Y', $t) . ' a las ' . date('H:i', $t) : '';
+}

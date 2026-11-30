@@ -59,13 +59,19 @@ if ($faltaConfig) {
 }
 if ($faltaAcceso) {
     if ($estado -eq 'contrasena') { Write-Host '  Wincore no aceptó la contraseña guardada: escríbela de nuevo.' -ForegroundColor Yellow }
-    $usuario = ([string](Read-Host '  Usuario de Wincore')).Trim()
+    # 2026-11-26: vacío = este equipo es solo para Phoenix y el bot de Telegram (sin Wincore ni VPN).
+    $usuario = ([string](Read-Host '  Usuario de Wincore (déjalo vacío si este equipo es solo para Phoenix y el bot)')).Trim()
+    if (-not $usuario) {
+        [IO.File]::WriteAllText($acceso, (@{ solo_phoenix = $true } | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
+        Write-Host '  Este equipo queda solo para Phoenix y el bot de Telegram (sin Wincore).' -ForegroundColor DarkGray
+    } else {
     $segura = Read-Host '  Contraseña de Wincore' -AsSecureString
-    if (-not $usuario -or -not $segura -or $segura.Length -eq 0) { Write-Host '  Faltan el usuario o la contraseña.' -ForegroundColor Red; Salir 1 }
+    if (-not $segura -or $segura.Length -eq 0) { Write-Host '  Falta la contraseña.' -ForegroundColor Red; Salir 1 }
     # Cifrado de Windows (DPAPI) del usuario actual: el texto guardado no sirve en otra laptop ni con otro usuario de Windows.
     [IO.File]::WriteAllText($acceso, (@{ usuario = $usuario; contrasena = (ConvertFrom-SecureString $segura) } | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
     $segura.Dispose()
     Write-Host '  Contraseña guardada cifrada en esta laptop: el programa volverá a entrar solo si Wincore cierra la sesión.' -ForegroundColor DarkGray
+    }
 }
 
 # Phoenix en el mismo programa (2026-11-20): se pregunta una vez si también se conecta Phoenix solo (de 05:55 a 21:00). Su usuario

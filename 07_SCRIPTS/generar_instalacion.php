@@ -23,13 +23,17 @@ $tablasSgs = [
     'perfil_asignables' => 'datos',
     'usuarios' => 'datos',
     'usuario_departamentos_acceso' => 'datos',
+    'empresas' => 'datos',                 // 2026-11-26: multiempresa (WIN, Ultra, Perú Fibra)
+    'usuario_empresas' => 'datos',
     'login_attempts' => 'vacia',
     // Catálogos y maestros
     'partners' => 'datos',
+    'partner_empresas' => 'datos',
     'ubigeo' => 'datos',
     'categorias_observacion' => 'datos',
     'subopciones_observacion' => 'datos',
     'tipificaciones_cancelacion' => 'datos',
+    'catalogo_trabajos' => 'datos',            // 2026-11-25: listas de Postventa y cierre técnico
     'vehiculos' => 'datos',
     'tecnicos' => 'datos',
     // Ingresos de la operación: se instalan vacíos
@@ -58,6 +62,7 @@ $tablasSgs = [
 $filtroFilas = [
     'tecnicos' => "nombre_tecnico NOT LIKE 'T_CNICO%DEMO%'",
     'usuarios' => "dni NOT LIKE '999999%'",
+    'usuario_empresas' => "usuario_id IN (SELECT id FROM usuarios WHERE dni NOT LIKE '999999%')",
 ];
 
 $st = $pdo->prepare("SELECT TABLE_NAME, TABLE_COMMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA = :db AND TABLE_TYPE = 'BASE TABLE'");

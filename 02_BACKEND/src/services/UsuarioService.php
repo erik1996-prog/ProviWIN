@@ -21,6 +21,7 @@
 require_once BACKEND_PATH . '/validators/UsuarioValidator.php';
 require_once BACKEND_PATH . '/repositories/UsuarioRepository.php';
 require_once BACKEND_PATH . '/services/PerfilService.php';
+require_once BACKEND_PATH . '/config/empresas.php';
 
 final class UsuarioService
 {
@@ -85,6 +86,8 @@ final class UsuarioService
             'permisos' => $eq ? [] : self::catalogoSgs(),
             'areas' => $eq && isset(SGS_AREAS_TRABAJO[$eq['area']]) ? [$eq['area']] : UsuarioValidator::AREAS,
             'procesos' => UsuarioValidator::PROCESOS,
+            // Multiempresa (2026-11-26): las que se pueden marcar; el líder, solo las suyas.
+            'empresas' => $eq ? array_values(array_filter(sgsEmpresas(), static fn($e) => in_array($e['id'], sgsUserEmpresas((int)$actor['id']), true))) : sgsEmpresas(),
         ];
     }
 
@@ -288,6 +291,7 @@ final class UsuarioService
             'procesos' => array_values(array_filter(array_map('trim', explode(',', (string)($u['procesos_copiados'] ?? ''))))),
             'modalidad' => $u['modalidad'], 'turno' => $u['turno'], 'activo' => (int)$u['activo'],
             'zonas' => $this->zonasDe($u), 'todas_zonas' => $this->esTodasZonas($u),
+            'empresas' => sgsUserEmpresas((int)$u['id']),
         ];
     }
 
@@ -324,6 +328,14 @@ final class UsuarioService
             throw new ValidationException('Un perfil de tipo Partner es solo para personal de un partner.', 'perfil_id');
         }
 
+        // Empresas que puede supervisar (2026-11-26, multiempresa): al menos una; el líder solo asigna las suyas.
+        // Sin el campo (scripts y pruebas): un usuario nuevo queda con WIN y uno existente conserva las suyas.
+        $empresas = array_key_exists('empresas', $in) ? sgsEmpresasValidas($in['empresas']) : ($id > 0 ? sgsUserEmpresas($id) : [SGS_EMPRESA_WIN]);
+        if ($eq) $empresas = array_values(array_intersect($empresas, sgsUserEmpresas($actorId)));
+        if (!$empresas) throw new ValidationException('Marque al menos una empresa que el usuario puede supervisar.', 'empresas');
+        // Las empresas que el líder no ve se conservan (no las puede quitar).
+        if ($eq && $id > 0) $empresas = array_values(array_unique(array_merge($empresas, array_diff(sgsUserEmpresas($id), sgsUserEmpresas($actorId)))));
+
         $completaAcceso = false;
         $previo = $id > 0 ? $this->usuarios->obtener($id) : null;
         $d['area_trabajo'] = UsuarioValidator::deLista($d['area_trabajo'], UsuarioValidator::AREAS, $previo['area_trabajo'] ?? null, 'area_trabajo', 'área de trabajo');
@@ -359,6 +371,7 @@ final class UsuarioService
                 if ($d['pedir_cambio']) $this->usuarios->cambiarPassword($id, $hash, true);
             }
             $this->usuarios->guardarZonas($id, $operativo ? $zonasAdicionales : [], $actorId);
+            sgsGuardarEmpresas($this->pdo, 'usuario_empresas', $id, $empresas);
             $this->pdo->commit();
         } catch (Throwable $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();

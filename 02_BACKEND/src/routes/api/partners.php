@@ -5,11 +5,13 @@
 // - Un partner inactivo deja de salir en las listas para elegir, pero conserva su historial.
 // - Eliminar solo si no tiene técnicos, usuarios ni supervisiones (para corregir uno creado por error).
 // - WIN DIRECTO es el personal propio: no se renombra, desactiva ni elimina.
+// - Empresas (2026-11-26, multiempresa): para cuáles trabaja (WIN, Ultra, Perú Fibra); al menos una.
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/auth.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../config/empresas.php';
 
 Auth::requireLogin();
 Auth::requireCsrf();
@@ -40,10 +42,12 @@ try {
                 (SELECT COUNT(*) FROM tecnicos t WHERE t.partner_id = p.id AND t.tipo_tecnico = 2) AS apoyos,
                 (SELECT COUNT(*) FROM usuarios u WHERE u.partner_id = p.id AND u.activo = 1) AS usuarios,
                 (SELECT COUNT(*) FROM supervisiones s WHERE s.partner_id = p.id) AS supervisiones,
-                (SELECT COUNT(*) FROM tecnicos t WHERE t.partner_id = p.id) + (SELECT COUNT(*) FROM usuarios u WHERE u.partner_id = p.id) AS referencias_extra
+                (SELECT COUNT(*) FROM tecnicos t WHERE t.partner_id = p.id) + (SELECT COUNT(*) FROM usuarios u WHERE u.partner_id = p.id) AS referencias_extra,
+                (SELECT GROUP_CONCAT(pe.empresa_id) FROM partner_empresas pe WHERE pe.partner_id = p.id) AS empresas
             FROM partners p ORDER BY p.estado DESC, (UPPER(p.nombre_partner) IN ('WIN','WIN DIRECTO')), p.nombre_partner")->fetchAll(PDO::FETCH_ASSOC);
         foreach ($filas as &$f) {
             $f['protegido'] = $esWinDirecto($f['nombre_partner']);
+            $f['empresas'] = array_map('intval', array_filter(explode(',', (string)$f['empresas'])));
             $f['puede_eliminar'] = !$f['protegido'] && (int)$f['referencias_extra'] === 0 && (int)$f['supervisiones'] === 0;
             unset($f['referencias_extra']);
         }
@@ -61,6 +65,8 @@ try {
         $id = (int)($in['id'] ?? 0);
         $nombre = mb_strtoupper(trim(preg_replace('/\s+/u', ' ', (string)($in['nombre_partner'] ?? ''))), 'UTF-8');
         $ruc = preg_replace('/\D/', '', (string)($in['ruc'] ?? ''));
+        $empresas = sgsEmpresasValidas($in['empresas'] ?? []);
+        if (!$empresas) $responder(['status' => 'error', 'field' => 'empresas', 'message' => 'Marque al menos una empresa para la que trabaja el partner.'], 422);
         if (mb_strlen($nombre) < 2 || mb_strlen($nombre) > 150 || !preg_match('/^[\p{L}\d .&\'-]+$/u', $nombre)) {
             $responder(['status' => 'error', 'field' => 'nombre_partner', 'message' => 'Escriba el nombre del partner (de 2 a 150 caracteres: letras, números, espacios, punto, & o guion).'], 422);
         }
@@ -82,12 +88,18 @@ try {
             if ($otro = $dupRuc->fetchColumn()) $responder(['status' => 'error', 'field' => 'ruc', 'message' => "Ese RUC ya está registrado para {$otro}."], 422);
         }
         if ($previo) {
+            $pdo->beginTransaction();
             $pdo->prepare('UPDATE partners SET nombre_partner = :n, ruc = :r WHERE id = :id')->execute([':n' => $nombre, ':r' => $ruc ?: null, ':id' => $id]);
+            sgsGuardarEmpresas($pdo, 'partner_empresas', $id, $empresas);
+            $pdo->commit();
             win_log_error('audit_partner_updated', "Partner actualizado: {$nombre}", ['target_id' => $id, 'actor_id' => (int)$user['id']]);
             $responder(['status' => 'success', 'message' => "Partner {$nombre} actualizado.", 'id' => $id]);
         }
+        $pdo->beginTransaction();
         $pdo->prepare('INSERT INTO partners (nombre_partner, ruc, estado, fecha_registro) VALUES (:n, :r, 1, NOW())')->execute([':n' => $nombre, ':r' => $ruc ?: null]);
         $nuevo = (int)$pdo->lastInsertId();
+        sgsGuardarEmpresas($pdo, 'partner_empresas', $nuevo, $empresas);
+        $pdo->commit();
         win_log_error('audit_partner_created', "Partner registrado: {$nombre}", ['target_id' => $nuevo, 'actor_id' => (int)$user['id']]);
         $responder(['status' => 'success', 'message' => "Partner {$nombre} registrado.", 'id' => $nuevo]);
     }
@@ -116,6 +128,7 @@ try {
 
     $responder(['status' => 'error', 'message' => 'Acción no válida.'], 400);
 } catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
     win_log_error('partners_error', $e->getMessage());
     $responder(['status' => 'error', 'message' => 'No se pudo completar la acción. Código: ' . sgs_error_code()], 500);
 }

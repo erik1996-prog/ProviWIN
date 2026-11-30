@@ -11,7 +11,7 @@ final class UsuarioController
     /** Perfiles (2026-10-31): solo la cuenta principal (administrador general) los crea, edita y elimina. */
     private const PERFILES = ['perfil_guardar', 'perfil_permisos', 'perfil_eliminar'];
     /** De esas, las que también hace un líder con su equipo (PERM_USERS_TEAM, 2026-10-27; el servicio pone los límites). */
-    private const EQUIPO = ['catalogos', 'detalle', 'guardar', 'estado'];
+    private const EQUIPO = ['catalogos', 'detalle', 'guardar', 'estado', 'desbloquear']; // 2026-11-26: el líder desbloquea a su equipo
     /** Ver la lista de personal: PERM_USERS_VIEW, PERM_STAFF_MANAGE o PERM_USERS_MANAGE (cada uno con su alcance). */
     private const CONSULTA = ['listar', 'ficha', 'zonas_propias'];
     /** Agregar y editar solo datos personales: PERM_STAFF_MANAGE (o PERM_USERS_MANAGE). */
@@ -107,6 +107,7 @@ final class UsuarioController
                     win_log_error('audit_password_reset', 'Contraseña restablecida por el administrador', ['target_id' => (int)($in['id'] ?? 0), 'actor_id' => $actor]);
                     return ['status' => 'success', 'message' => 'Contraseña restablecida.', 'password' => empty($in['password']) ? $temporal : null];
                 case 'desbloquear':
+                    $this->service->verificarEquipo((int)($in['id'] ?? 0), $this->user); // el líder, solo a su equipo
                     Auth::unlockAccount((int)($in['id'] ?? 0));
                     win_log_error('audit_account_unlocked', 'Usuario desbloqueado por el administrador', ['target_id' => (int)($in['id'] ?? 0), 'actor_id' => $actor]);
                     return ['status' => 'success', 'message' => 'Usuario desbloqueado. Ya puede volver a ingresar.'];

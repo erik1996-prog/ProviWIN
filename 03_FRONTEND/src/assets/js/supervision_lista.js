@@ -6,6 +6,7 @@
   let currentFilter = 'todos';
   let currentZoneFilter = '';
   let currentCodeFilter = '';
+  let currentBuscarPor = 'pedido', currentPartnerFilter = '', currentCuadrillaFilter = '', currentEmpresaFilter = ''; // 2026-11-26
   let currentSupervisorFilter = '';
   let currentDateFromFilter = '';
   let currentDateToFilter = '';
@@ -71,6 +72,9 @@
   const newChkChecklist = document.getElementById('new_chk_checklist');
   const newSecCodigoPedido = document.getElementById('new_sec_codigo_pedido');
   const newTicketCodigo = document.getElementById('new_ticket_codigo');
+  const newNumeroOrden = document.getElementById('new_numero_orden'); // 2026-11-26: obligatorio en las nuevas (no en las cargadas por Excel)
+ // 2026-11-26: obligatorio en las nuevas (no en las cargadas por Excel)
+  let ordenCargadaPorExcel = false;
   const newFieldEstadoServicio = document.getElementById('new_field_estado_servicio');
   const newEstadoServicio = document.getElementById('new_estado_servicio');
 
@@ -93,123 +97,54 @@
   const modalEditarTecnicoEl = document.getElementById('modalEditarTecnico');
   const formEditarTecnico = document.getElementById('form-editar-tecnico');
 
-  const partnersData = SGS_SUPERVISION.partners;
-  const tipificacionesCancelacion = SGS_SUPERVISION.tipificaciones;
+  const sgsConfig = (typeof window !== 'undefined' && window.SGS_SUPERVISION) || {};
+  const partnersData = sgsConfig.partners || [];
+  const tipificacionesCancelacion = sgsConfig.tipificaciones || [];
 
-  const currentUserRole = SGS_SUPERVISION.rol;
-  const currentUserDepartment = SGS_SUPERVISION.departamento; // zona de trabajo
-  const currentUserZoneDepartment = SGS_SUPERVISION.departamentoZona; // departamento oficial de esa zona (NORTE CHICO → LIMA)
+  const currentUserRole = sgsConfig.rol || '';
+  const currentUserDepartment = sgsConfig.departamento || ''; // zona de trabajo
+  const currentUserZoneDepartment = sgsConfig.departamentoZona || ''; // departamento oficial de esa zona (NORTE CHICO → LIMA)
   // 2026-11-11: antes "solo el Administrador"; ahora según Permisos (Corregir supervisiones · Rescates de otros)
-  const puedeCorregir = !!SGS_SUPERVISION.puedeCorregir;
-  const gestionaRescates = !!SGS_SUPERVISION.gestionaRescates;
-  const currentUserId = SGS_SUPERVISION.usuarioId;
-  const esSupervisorWinDirecto = currentUserRole === 'Supervisor' && SGS_SUPERVISION.winDirecto;
-  const esSupervisorPartnerActual = SGS_SUPERVISION.supervisorPartner;
+  const puedeCorregir = !!sgsConfig.puedeCorregir;
+  const gestionaRescates = !!sgsConfig.gestionaRescates;
+  const currentUserId = sgsConfig.usuarioId || 0;
+  const esSupervisorWinDirecto = currentUserRole === 'Supervisor' && sgsConfig.winDirecto;
+  const esSupervisorPartnerActual = sgsConfig.supervisorPartner;
   // Prioridad alta (2026-10-28): la ven los supervisores directos y quien la marca (quien carga las cancelaciones).
-  const vePrioridad = (currentUserRole === 'Supervisor' && SGS_SUPERVISION.winDirecto) || SGS_SUPERVISION.corregirPendientes;
-  const esJefeOperacionesActual = SGS_SUPERVISION.jefeOperaciones;   // solo consulta
-  const canUseFindingsForm = SGS_SUPERVISION.formHallazgos;
-  const canUseChecklistForm = SGS_SUPERVISION.formChecklist;
-  const puedeAsignarPartner = SGS_SUPERVISION.puedeAsignar; // permiso "Asignar pendientes" (2026-11-01; antes, por rol)
-  const puedeEliminar = SGS_SUPERVISION.puedeEliminar;       // permiso "Eliminar" de Supervisiones (2026-11-01)
+  const vePrioridad = (currentUserRole === 'Supervisor' && sgsConfig.winDirecto) || sgsConfig.corregirPendientes;
+  const esJefeOperacionesActual = sgsConfig.jefeOperaciones;   // solo consulta
+  const canUseFindingsForm = sgsConfig.formHallazgos;
+  const canUseChecklistForm = sgsConfig.formChecklist;
+  const puedeAsignarPartner = sgsConfig.puedeAsignar; // permiso "Asignar pendientes" (2026-11-01; antes, por rol)
+  const puedeEliminar = sgsConfig.puedeEliminar;       // permiso "Eliminar" de Supervisiones (2026-11-01)
 
-  var LISTA_TRABAJOS_POSTVENTA = [
-    'CABLEADO 02 MESH - POSTVENTA',
-    'CABLEADO 02 MESH + ENTREGA Y CONFIG 1 MESH - POSTVENTA',
-    'CABLEADO 03 MESH - POSTVENTA',
-    'CABLEADO MESH - POSTVENTA',
-    'CABLEADO MESH + 1 MESH + CAMBIO DE ONT',
-    'CABLEADO MESH + 1 WIN BOX',
-    'CABLEADO MESH + 2 WIN BOX',
-    'CABLEADO MESH + ENTREGA Y CONFIG 1 MESH-POSTVENTA',
-    'CABLEADO MESH + ENTREGA Y CONFIG 2 MESH - POSTVENTA',
-    'CAMBIO DE ONT - MEJORA TECNOLÓGICA - POSTVENTA',
-    'CAMBIO DE ONT - ONT ROBADA',
-    'CAMBIO DE ONT + 1 WIN BOX',
-    'CAMBIO ONT - POST VENTA',
-    'CONJUNTA FINALIZADA + RECABLEADOS',
-    'ENTREGA + CONFIG 1 APARATO TELEFONICO',
-    'ENTREGA + CONFIG 1 MESH',
-    'ENTREGA + CONFIG 1 MESH + 1 WIN BOX',
-    'ENTREGA + CONFIG 1 WIN BOX',
-    'ENTREGA + CONFIG 2 MESH',
-    'ENTREGA + CONFIG 2 WIN BOX',
-    'INSTALADO',
-    'INSTALADO - CABLE CON CONECTOR - PENDIENTES EVIDENCIAS',
-    'INSTALADO - PENDIENTE FONO WIN',
-    'INSTALADO - PENDIENTE MESH',
-    'INSTALADO - PENDIENTES EVIDENCIAS',
-    'MIGRA GAMER REALIZADO - POSTVENTA',
-    'PATCH CORD - POST VENTA',
-    'RECABLEADO + 1 MESH',
-    'RECABLEADO + CABLEADO MESH - POSTVENTA',
-    'RECABLEADO + CABLEADO MESH + 1 MESH',
-    'RECABLEADO + CAMBIO DE ONT + CABLEADO MESH + 1 MESH',
-    'RECABLEADO + CAMBIO DE ONT POST VENTA',
-    'RECABLEADO + WIN BOX',
-    'REUBICACION CON RESERVA',
-    'REUBICACION SIN RESERVA',
-    'REUBICACION SIN RESERVA / CON RESERVA + CABLEADO MESH - POSTVENTA',
-    'REUBICACION SIN RESERVA / CON RESERVA + CAMBIO DE ONT POST VENTA',
-    'TRASLADO',
-    'TRASLADO + 1 MESH',
-    'TRASLADO + 1 WIN BOX',
-    'TRASLADO + CABLEADO MESH + 01 MESH + 1 APARATO TELEFONICO',
-    'TRASLADO + CABLEADO MESH + 1 MESH',
-    'TRASLADO + CAMBIO DE ONT + 1 MESH',
-    'TRASLADO + CAMBIO DE ONT + CABLEADO MESH + 1 MESH',
-    'TRASLADO + CAMBIO ONT'
-  ];
+  // Hora de carga de una foto de evidencia (2026-11-25): «Cargada el dd/mm/aaaa a las hh:mm» (misma regla que sgsFotoCargada en PHP).
+  // Fecha y hora de este momento como 'aaaa-mm-dd hh:mm' (para la hora de carga de la foto recién elegida).
+  const ahoraIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+  const sgsFotoCargada = (fecha) => { const m = String(fecha || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); return m ? `Cargada el ${m[3]}/${m[2]}/${m[1]} a las ${m[4]}:${m[5]}` : ''; };
 
-  // Solución aplicada o cierre técnico (Avería, Reiterada, Garantía). Única lista: se usa al crear y al editar.
-  var LISTA_CIERRE_TECNICO = [
-    'ACONDICIONAMIENTO DE DROP',
-    'ADAPTADOR ROSETA',
-    'ASISTENCIA DGO',
-    'ASISTENCIA WIN TV',
-    'CANCELADA',
-    'CAMBIO DE CABLE PATCH CORD',
-    'CAMBIO DE CONECTOR CTO/NAP',
-    'CAMBIO DE CONECTOR EN ROSETA',
-    'CAMBIO DE ONT - CARGADOR MALOGRADO',
-    'CAMBIO DE ONT - MEJORA TECNOLÓGICA',
-    'CAMBIO DE ONT - NO SINCRONIZA / NO EMITE SEÑAL',
-    'CAMBIO DE ONT - ONT INOPERATIVA',
-    'CAMBIO DE ONT - PUERTOS AVERIADOS',
-    'CAMBIO DE PHONOWIN',
-    'CAMBIO DE WINBOX',
-    'CAMBIO MESH - PUERTOS AVERIADOS',
-    'CAMBIO MESH - CARGADOR MALOGRADO',
-    'CAMBIO MESH - MESH INOPERATIVO',
-    'CAMBIO MESH - NO SINCRONIZA / NO EMITE SEÑAL',
-    'CARGADOR DE ONT',
-    'CONFIGURACION MESH',
-    'CONFIGURACION ONT',
-    'CONFIGURACION PHONOWIN',
-    'CONFIGURACIÓN WINBOX',
-    'CONJUNTA PEXT AVERÌA',
-    'PRUEBA DE SERVICIO',
-    'PRUEBA DE SERVICIO - CTO CON POTENCIA DEGRADADA',
-    'PRUEBA DE SERVICIO - CTO CON PUERTOS DEGRADADOS',
-    'PRUEBA DE SERVICIO - CTO O NAP CON PROBLEMAS DE POTENCIA EN PUERTOS',
-    'PRUEBA DE SERVICIO - CTO O NAP ROBADA',
-    'PRUEBA DE SERVICIO - CTO SIN POTENCIA',
-    'PRUEBA DE SERVICIO - NAP CON POTENCIA DEGRADADA',
-    'PRUEBA DE SERVICIO - NAP SIN POTENCIA',
-    'PRUEBA DE SERVICIO - VALIDACION CLIENTE',
-    'RECABLEADO - AVERIADO POR CLIENTE',
-    'RECABLEADO - AVERIADO POR TERCEROS',
-    'RECABLEADO - CAMBIO DE POSTE',
-    'RECABLEADO - CLIENTE MIGRA A OTRA CTO',
-    'RECABLEADO - DESCONEXIÓN DEL CLIENTE',
-    'RECABLEADO - NO CUMPLE POLÍTICAS DE INSTALACIÓN',
-    'RECABLEADO - POST VENTA',
-    'RECABLEADO CORTE MUNICIPAL',
-    'RECABLEADO POR CORTE CONCESIONARIA',
-    'RECABLEADO POR MANTENIMIENTO',
-    'SPLITTER',
-    'TRABAJO EN CONJUNTO VT / PEXT'
-  ];
+  // Vehículo de la cuadrilla (2026-11-26): En frío y Remota no lo piden (no se está en campo). prefijo: 'new' o 'edit'.
+  const mostrarVehiculo = (prefijo, visible) => ['brevete', 'u_tipo', 'u_placa', 'u_estado'].forEach(campo => {
+    const el = document.getElementById(`${prefijo}_${campo}`);
+    if (!el) return;
+    const caja = el.closest('.field-bitacora') || el;
+    caja.style.display = visible ? '' : 'none';
+    el.disabled = !visible;
+  });
+
+  // Tipos según el área (2026-11-26): quien tiene área no ve los tipos de la otra (VT sin Instalación; Instalaciones sin Avería,
+  // Postventa ni Reiterada; Garantía es de las dos). Sin área (provincia), todos. El servidor también lo valida al guardar.
+  const tiposFueraDeArea = SGS_SUPERVISION.tiposFueraDeArea || [];
+  const quitarTiposFueraDeArea = (select, conservarElegido) => {
+    if (!select || !tiposFueraDeArea.length) return;
+    [...select.options].forEach(o => { if (tiposFueraDeArea.includes(o.value) && !(conservarElegido && o.selected)) o.remove(); });
+  };
+  quitarTiposFueraDeArea(newTipoSupervision, false);
+
+  // Listas de trabajos (2026-11-25, pedido del usuario): vienen de la base (tabla catalogo_trabajos, config/catalogo_trabajos.php).
+  // Postventa = «Trabajo programado»; cierre técnico = «Solución aplicada / cierre técnico» (Avería, Reiterada, Garantía).
+  var LISTA_TRABAJOS_POSTVENTA = (SGS_SUPERVISION.trabajos && SGS_SUPERVISION.trabajos.postventa) || [];
+  var LISTA_CIERRE_TECNICO = (SGS_SUPERVISION.trabajos && SGS_SUPERVISION.trabajos.cierre_tecnico) || [];
 
   const importCancelModal = document.getElementById('modalImportarCancelaciones');
   document.getElementById('openCancelImportBtn')?.addEventListener('click', () => {
@@ -697,11 +632,30 @@
   };
   const atiende = (lider, clasificacion) => !clasificacion || !(porArea.noAtiende[areaCuadrilla(lider)] || []).includes(clasificacion);
   // Lista de partners del formulario: solo los que trabajan en la zona de la supervisión (el elegido se conserva).
+  // Multiempresa (2026-11-26): un partner sale para elegir solo si trabaja para la empresa elegida.
+  const partnerEnEmpresa = (partnerId, empresa) => !empresa
+    || String(partnersData.find(p => String(p.id) === String(partnerId))?.empresas || '').split(',').includes(String(empresa));
+  const empresaDelFormulario = select => document.getElementById(select.id.startsWith('edit_') ? 'edit_empresa' : 'new_empresa')?.value || '';
   function filtrarPartners(select, departamento, provincia = '') {
     if (!select) return;
-    const zonas = zonasDe(departamento, provincia);
-    [...select.options].forEach(o => { if (!o.value) return; const ve = o.selected || partnerEnZona(o.value, zonas); o.hidden = !ve; o.disabled = !ve; });
+    const zonas = zonasDe(departamento, provincia), empresa = empresaDelFormulario(select);
+    [...select.options].forEach(o => { if (!o.value) return; const ve = o.selected || (partnerEnZona(o.value, zonas) && partnerEnEmpresa(o.value, empresa)); o.hidden = !ve; o.disabled = !ve; });
   }
+  // Al cambiar la empresa, el partner elegido que no trabaja para ella se quita (y con él, su cuadrilla).
+  function cambiarEmpresa(selectPartner, empresa, refiltrar) {
+    if (selectPartner?.value && !partnerEnEmpresa(selectPartner.value, empresa)) { selectPartner.value = ''; selectPartner.dispatchEvent(new Event('change')); }
+    refiltrar();
+  }
+  document.getElementById('new_empresa')?.addEventListener('change', e => cambiarEmpresa(newPartner, e.target.value, () => poblarSelectsTecnicos()));
+  // Opciones de empresa del formulario de edición: las del usuario y, si el registro es de otra, también esa.
+  const opcionesEmpresa = actual => {
+    const lista = [...(SGS_SUPERVISION.empresas || [])];
+    if (actual && !lista.some(e => String(e.id) === String(actual))) {
+      const otra = (SGS_SUPERVISION.empresasTodas || []).find(e => String(e.id) === String(actual));
+      if (otra) lista.push(otra);
+    }
+    return lista.map(e => `<option value="${e.id}" ${String(e.id) === String(actual || 1) ? 'selected' : ''}>${escapeHtml(e.nombre)}</option>`).join('');
+  };
   function lideresDeZona(partnerId, departamento, actual = '', provincia = '', clasificacion = '') {
     const zonas = zonasDe(departamento, provincia);
     return listaTecnicos
@@ -1105,9 +1059,13 @@
     }
     if (newSecCodigoPedido) newSecCodigoPedido.style.display = sinCodigoPedido ? 'none' : 'block';
     if (newTicketCodigo) {
-      newTicketCodigo.disabled = sinCodigoPedido;
-      newTicketCodigo.required = !sinCodigoPedido;
-      if (sinCodigoPedido) newTicketCodigo.value = '';
+      // 2026-11-26: ticket y código de pedido en cajas aparte (basta uno de los dos).
+      ['new_ticket_codigo', 'new_pedido_codigo'].forEach(id => { const el = document.getElementById(id); if (!el) return; el.disabled = sinCodigoPedido; if (sinCodigoPedido) el.value = ''; });
+    }
+    if (newNumeroOrden) {
+      newNumeroOrden.disabled = sinCodigoPedido;
+      newNumeroOrden.required = !sinCodigoPedido && !ordenCargadaPorExcel;
+      if (sinCodigoPedido) newNumeroOrden.value = '';
     }
     if (newFieldPartner) newFieldPartner.style.display = sinPartner ? 'none' : '';
     if (newPartner) {
@@ -1163,11 +1121,14 @@
     [newTec1Nom, newTec1Dni, document.getElementById('new_u_tipo'), document.getElementById('new_u_placa')]
       .forEach(el => { if (el) el.required = incluyeChecklist; });
     if (newSecCuadrilla) {
-      const mostrarPersonal = !sinCuadrilla && !esEnFrio && newTipoSupModalidad?.value !== 'Remota'; // remota: solo el partner
+      // 2026-11-26 (pedido del usuario): En frío y Remota SÍ llevan la cuadrilla (T1 obligatorio, T2 opcional), sin vehículo.
+      const mostrarPersonal = !sinCuadrilla;
+      const sinVehiculo = tipoActual !== 'Checklist' && (esEnFrio || newTipoSupModalidad?.value === 'Remota');
       newSecCuadrilla.style.display = sinPartner ? 'none' : '';
       const personal = document.getElementById('new_personal_vehiculo');
       personal.style.display = mostrarPersonal ? '' : 'none';
       personal.querySelectorAll('input,select,textarea,button').forEach(el => el.disabled = !mostrarPersonal);
+      mostrarVehiculo('new', mostrarPersonal && !sinVehiculo);
       bloquearT2('new');
     }
     const motivoBoxActual = document.getElementById('box_motivo_cancelacion_new');
@@ -1205,6 +1166,7 @@
               <img src="${e.target.result}" style="max-height:110px; border-radius:6px; border:1px solid var(--win-border); cursor:pointer; object-fit:cover;" onclick="abrirFotoModal('${e.target.result}', 'Vista previa')" title="Haz clic para ampliar">
               <button type="button" style="position:absolute; top:-6px; right:-6px; background:var(--sgs-danger); color:#fff; border:none; border-radius:50%; width:20px; height:20px; font-size:11px; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="limpiarFotoInput('${inputId}', '${previewBoxId}')"><i class="bi bi-x"></i></button>
               <div style="font-size:11px; color:var(--sgs-success-dark); font-weight:600; margin-top:4px;"><i class="bi bi-check-circle me-1"></i>Foto cargada lista para guardar</div>
+              <small class="sgs-foto-hora d-block">${escapeHtml(sgsFotoCargada(ahoraIso()))}</small>
             </div>`;
         };
         reader.readAsDataURL(file);
@@ -1563,7 +1525,7 @@
       rescate_estado: item.rescate_estado || '', rescate_inicio: item.rescate_inicio || '', rescate_fin: item.rescate_fin || '',
       prioridad_alta: Number(item.prioridad_alta || 0),
       rescate_responsable_id: String(item.rescate_responsable_id || ''), partner_cancelacion_incorrecta: Number(item.partner_cancelacion_incorrecta || 0),
-      cliente_nombre: item.cliente_nombre || '', cliente_dni: item.cliente_dni || '', ticket_codigo: item.ticket_codigo || '',
+      cliente_nombre: item.cliente_nombre || '', cliente_dni: item.cliente_dni || '', ticket_codigo: item.ticket_codigo || '', pedido_codigo: item.pedido_codigo || '', numero_orden: item.numero_orden || '',
       tecnico1_nombre: item.tecnico1_nombre || '', tecnico1_dni: item.tecnico1_dni || '', tecnico2_nombre: item.tecnico2_nombre || '',
       tecnico2_dni: item.tecnico2_dni || '', brevete_poseedor: item.brevete_poseedor || '', unidad_tipo: item.unidad_tipo || '',
       unidad_placa: item.unidad_placa || '', unidad_soat: item.unidad_soat || '', unidad_revision_tecnica: item.unidad_revision_tecnica || '',
@@ -1587,17 +1549,20 @@
     if (recordsRequest) recordsRequest.abort();
     recordsRequest = new AbortController();
     const params = new URLSearchParams({action:'list', page_number:String(requestedPage), limit:'50', estado:currentFilter});
-    if (!append && initialHighlightId && currentFilter === 'todos' && !currentZoneFilter && !currentSupervisorFilter && !currentDateFromFilter && !currentDateToFilter && !currentCodeFilter) {
+    if (!append && initialHighlightId && currentFilter === 'todos' && !currentZoneFilter && !currentSupervisorFilter && !currentDateFromFilter && !currentDateToFilter && !currentCodeFilter && !currentPartnerFilter) {
       params.set('highlight', String(initialHighlightId));
     }
     if (currentZoneFilter) params.set('departamento', currentZoneFilter);
-    if (currentCodeFilter) params.set('codigo', currentCodeFilter);
+    if (currentCodeFilter) { params.set('codigo', currentCodeFilter); params.set('buscar_por', currentBuscarPor); }
+    if (currentPartnerFilter) params.set('partner_id', currentPartnerFilter);
+    if (currentEmpresaFilter) params.set('empresa_id', currentEmpresaFilter);
+    if (currentCuadrillaFilter) params.set('tecnico1_id', currentCuadrillaFilter);
     if (currentSupervisorFilter) params.set('supervisor_id', currentSupervisorFilter);
     if (currentDateFromFilter) params.set('fecha_inicio', currentDateFromFilter);
     if (currentDateToFilter) params.set('fecha_fin', currentDateToFilter);
     const moreButton = document.getElementById('loadMoreSupervisions');
     try {
-      if (!append) headerMeta.textContent = 'Cargando datos...';
+      if (!append && headerMeta) headerMeta.textContent = 'Cargando datos...';
       if (moreButton) { moreButton.disabled = true; moreButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Cargando…'; }
       const res = await fetch(`api/supervisiones.php?${params}`, {signal:recordsRequest.signal});
       const data = await res.json();
@@ -1631,7 +1596,7 @@
         listHasMore = false;
         listCounts = {todos:0,iniciada:0,finalizada:0,pendiente:0};
       }
-      showToast('No se pudo cargar el listado de supervisiones.');
+      showToast(e.message || 'No se pudo cargar el listado de supervisiones.');
     } finally {
       if (moreButton) { moreButton.disabled = false; moreButton.innerHTML = '<i class="bi bi-arrow-down-circle me-1"></i>Cargar más registros'; }
     }
@@ -1723,9 +1688,11 @@
       if (target) target.textContent = value;
     });
 
-    headerMeta.textContent = listTotal > baseRecords.length
-      ? `Mostrando ${baseRecords.length} de ${listTotal} registros`
-      : `${listTotal} registro${listTotal===1?'':'s'} en bitácora`;
+    if (headerMeta) {
+      headerMeta.textContent = listTotal > baseRecords.length
+        ? `Mostrando ${baseRecords.length} de ${listTotal} registros`
+        : `${listTotal} registro${listTotal===1?'':'s'} en bitácora`;
+    }
     const routesButton = document.getElementById('viewPendingRoutesBtn');
     if (routesButton) {
       const pendingRouteCount = Number(window.pendingMapTotal || 0);
@@ -1791,7 +1758,7 @@
         if (!activeCols.includes(col.id)) return;
         switch (col.id) {
           case 'codigo':
-            rowHtml += `<td class="folio-bitacora">${escapeHtml(codigoDisplay)}</td>`;
+            rowHtml += `<td class="folio-bitacora">${escapeHtml(codigoDisplay)}${rec.numero_orden ? `<small class="d-block text-muted">Orden ${escapeHtml(rec.numero_orden)}</small>` : ''}</td>`;
             break;
           case 'clasificacion':
             rowHtml += `<td>${escapeHtml(rec.clasificacion || rec.area_servicio || 'Instalación')}${rec.sub_tipo_atencion ? `<br><small class="text-muted">${escapeHtml(rec.sub_tipo_atencion)}</small>` : ''}</td>`;
@@ -1838,7 +1805,7 @@
         card.innerHTML = `
           <div class="mobile-card-header">
             <div class="mobile-card-title-group">
-              <span class="mobile-card-folio">${escapeHtml(codigoDisplay)}</span>
+              <span class="mobile-card-folio">${escapeHtml(codigoDisplay)}${rec.numero_orden ? ` · Orden ${escapeHtml(rec.numero_orden)}` : ''}</span>
               ${prioridadHtml}
               <span class="badge-exec ${rec.estado}">${labelEstado}</span>
             </div>
@@ -2136,8 +2103,75 @@
 
   document.getElementById('adminFilterZona')?.addEventListener('change', e => { currentZoneFilter = e.target.value; loadRecords(); });
   document.getElementById('adminFilterSupervisor')?.addEventListener('change', e => { currentSupervisorFilter = e.target.value; loadRecords(); });
-  document.getElementById('adminFilterFechaDesde')?.addEventListener('change', e => { currentDateFromFilter = e.target.value; loadRecords(); });
-  document.getElementById('adminFilterFechaHasta')?.addEventListener('change', e => { currentDateToFilter = e.target.value; loadRecords(); });
+  // Fechas en un solo campo (2026-11-26, pedido del usuario): se marca el primer y el último día en el calendario. Hasta 31 días,
+  // salvo el administrador (el servidor también lo limita). Librería flatpickr solo en esta pantalla.
+  const RANGO_MAX_DIAS = 31;
+  const esAdministrador = currentUserRole === 'Administrador';
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  let calendarioFechas = null;
+  function initCalendarioFechas() {
+    const elFechas = document.getElementById('filterFechas');
+    if (!elFechas || calendarioFechas) return;
+    if (window.flatpickr) {
+      calendarioFechas = window.flatpickr('#filterFechas', {
+        mode: 'range', locale: (window.flatpickr.l10ns && window.flatpickr.l10ns.es) || 'default', dateFormat: 'd/m/Y', maxDate: 'today', disableMobile: true,
+        onChange(fechas, _texto, cal) {
+          if (fechas.length !== 2) return;
+          const dias = Math.round((fechas[1] - fechas[0]) / 86400000) + 1;
+          if (!esAdministrador && dias > RANGO_MAX_DIAS) {
+            showToast(`Elige un rango de hasta ${RANGO_MAX_DIAS} días.`, 'error');
+            cal.clear();
+            return;
+          }
+          currentDateFromFilter = iso(fechas[0]); currentDateToFilter = iso(fechas[1]);
+          loadRecords();
+        }
+      });
+    }
+  }
+  initCalendarioFechas();
+  if (!calendarioFechas) {
+    window.addEventListener('load', initCalendarioFechas, { once: true });
+  }
+  // Partner → cuadrilla (2026-11-26): el supervisor solo ve los partners con cuadrillas en sus zonas; el resto, todos.
+  const filtroPartner = document.getElementById('filterPartner');
+  const filtroCuadrilla = document.getElementById('filterCuadrilla');
+  const zonasDelUsuario = SGS_SUPERVISION.rol === 'Supervisor' && Array.isArray(SGS_SUPERVISION.zonasSupervisor) ? SGS_SUPERVISION.zonasSupervisor.map(normalizarZona) : null;
+  const lideresEnAlcance = tecnicos => tecnicos.filter(t => Number(t.tipo_tecnico || 1) === 1 && (!zonasDelUsuario || zonasDelUsuario.includes(normalizarZona(t.departamento))));
+  if (filtroPartner) {
+    // Sistema liviano: sin zonas (gestión) salen todos de inmediato; con zonas, la lista de técnicos se pide al abrir el filtro.
+    const llenarPartners = (tecnicos) => {
+      const conCuadrilla = tecnicos ? new Set(lideresEnAlcance(tecnicos).map(t => String(t.partner_id))) : null;
+      (SGS_SUPERVISION.partners || []).filter(p => !conCuadrilla || conCuadrilla.has(String(p.id)))
+        .forEach(p => filtroPartner.add(new Option(p.nombre_partner, p.id)));
+    };
+    if (!zonasDelUsuario) llenarPartners(null);
+    else filtroPartner.addEventListener('focus', async () => llenarPartners(await cargarListaTecnicos() || []), { once: true });
+    filtroPartner.addEventListener('change', async () => {
+      currentPartnerFilter = filtroPartner.value; currentCuadrillaFilter = '';
+      filtroCuadrilla.innerHTML = `<option value="">${currentPartnerFilter ? 'Todas las cuadrillas' : 'Elige un partner'}</option>`;
+      filtroCuadrilla.disabled = !currentPartnerFilter;
+      if (currentPartnerFilter) lideresEnAlcance(await cargarListaTecnicos() || []).filter(t => String(t.partner_id) === currentPartnerFilter)
+        .sort((a, b) => String(a.nombre_tecnico).localeCompare(String(b.nombre_tecnico), 'es'))
+        .forEach(t => filtroCuadrilla.add(new Option(t.nombre_tecnico, t.id)));
+      loadRecords();
+    });
+    filtroCuadrilla?.addEventListener('change', () => { currentCuadrillaFilter = filtroCuadrilla.value; loadRecords(); });
+  }
+  document.getElementById('filterEmpresa')?.addEventListener('change', e => { currentEmpresaFilter = e.target.value; loadRecords(); });
+  document.getElementById('filterBuscarPor')?.addEventListener('change', e => {
+    currentBuscarPor = e.target.value === 'orden' ? 'orden' : 'pedido';
+    document.getElementById('filterCodigoSup').placeholder = currentBuscarPor === 'orden' ? 'Escribe el número de orden' : 'Escribe el código de pedido o ticket';
+    if (currentCodeFilter) loadRecords();
+  });
+  // Quita todos los filtros (botón Limpiar y al guardar una supervisión).
+  const limpiarFiltrosSup = () => {
+    ['filterCodigoSup','adminFilterZona','adminFilterSupervisor','filterPartner','filterEmpresa'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    if (filtroCuadrilla) { filtroCuadrilla.innerHTML = '<option value="">Elige un partner</option>'; filtroCuadrilla.disabled = true; }
+    calendarioFechas?.clear();
+    currentZoneFilter = ''; currentSupervisorFilter = ''; currentDateFromFilter = ''; currentDateToFilter = ''; currentCodeFilter = '';
+    currentPartnerFilter = ''; currentCuadrillaFilter = ''; currentEmpresaFilter = '';
+  };
   // Búsqueda por pedido o ticket: espera a que se deje de escribir para no consultar por cada tecla
   let codeFilterTimer = null;
   document.getElementById('filterCodigoSup')?.addEventListener('input', e => {
@@ -2149,11 +2183,7 @@
       loadRecords();
     }, 350);
   });
-  document.getElementById('btnLimpiarFiltrosSup')?.addEventListener('click', () => {
-    ['filterCodigoSup','adminFilterZona','adminFilterSupervisor','adminFilterFechaDesde','adminFilterFechaHasta'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    currentZoneFilter = ''; currentSupervisorFilter = ''; currentDateFromFilter = ''; currentDateToFilter = ''; currentCodeFilter = '';
-    loadRecords();
-  });
+  document.getElementById('btnLimpiarFiltrosSup')?.addEventListener('click', () => { limpiarFiltrosSup(); loadRecords(); });
 
   // Manejador de Pestañas de Filtro
   if (filterTabs) {
@@ -2514,7 +2544,7 @@
       ? `${escapeHtml(rec.latitud)}, ${escapeHtml(rec.longitud)} <a class="sgs-dato-enlace" href="https://maps.google.com/?q=${encodeURIComponent(rec.latitud + ',' + rec.longitud)}" target="_blank" rel="noopener"><i class="bi bi-geo-alt"></i>Ver en mapa</a>` : '';
 
     const general = section('Información registrada', [
-      dato('Código de pedido o ticket', rec.ticket_codigo), dato('Gestión o actividad supervisada', rec.clasificacion),
+      dato('Número de orden', rec.numero_orden), dato('Ticket', rec.ticket_codigo), dato('Código de pedido', rec.pedido_codigo), dato('Gestión o actividad supervisada', rec.clasificacion),
       dato('Modalidad', rec.tipo_supervision_inicial === 'Remota' ? 'Remota (videollamada)' : rec.tipo_supervision_inicial),
       dato('Derivación de orden', rec.derivacion), dato('Tipo de servicio', rec.tipo_servicio),
       dato('Departamento', rec.departamento), dato('Provincia', rec.provincia), dato('Distrito', rec.distrito),
@@ -2522,9 +2552,9 @@
     ]);
     const recursos = section('Partner, personal técnico y vehículo', [
       dato('Partner o contrata responsable', rec.partner_nombre),
-      ...(enFrio ? [] : [
-        dato('Técnico líder', rec.tecnico1_nombre), dato('DNI del técnico líder', rec.tecnico1_dni),
-        dato('Técnico de apoyo', rec.tecnico2_nombre), dato('DNI del técnico de apoyo', rec.tecnico2_dni),
+      dato('Técnico líder', rec.tecnico1_nombre), dato('DNI del técnico líder', rec.tecnico1_dni),
+      dato('Técnico de apoyo', rec.tecnico2_nombre), dato('DNI del técnico de apoyo', rec.tecnico2_dni),
+      ...(enFrio ? [] : [   // En frío / Remota: sin vehículo (2026-11-26)
         dato('Conductor con brevete', rec.brevete_poseedor), dato('Tipo de vehículo', rec.unidad_tipo), dato('Placa', rec.unidad_placa),
         dato('SOAT', rec.unidad_soat), dato('Revisión técnica', rec.unidad_revision_tecnica), dato('Estado del vehículo', rec.unidad_estado)
       ])
@@ -2621,6 +2651,7 @@
           if (f) {
             fotosHtml += `
               <div class="photo-item" onclick="abrirFotoModal('${f}', 'Evidencia Fotográfica ${fIdx+1}')">
+                ${obs.fecha_registro ? `<small class="sgs-foto-hora">${escapeHtml(sgsFotoCargada(obs.fecha_registro))}</small>` : ''}
                 <img src="${f}" alt="Evidencia ${fIdx+1}" onload="this.classList.add('loaded')">
               </div>`;
           }
@@ -2683,11 +2714,13 @@
           <div class="field-bitacora"><label>Departamento</label><input id="edit_departamento_visible" type="text" value="${escapeHtml(rec.departamento)}" ${puedeCorregir ? '' : 'disabled'}></div>
           <div class="field-bitacora"><label>Provincia</label><input id="edit_provincia_visible" type="text" value="${escapeHtml(rec.provincia)}" ${puedeCorregir ? '' : 'disabled'}></div>
           <div class="field-bitacora"><label>Distrito</label><input id="edit_distrito_visible" type="text" value="${escapeHtml(rec.distrito)}" ${puedeCorregir ? '' : 'disabled'}></div>
-          ${rec.direccion ? `<div class="field-bitacora full"><label>Dirección</label><input type="text" value="${escapeHtml(rec.direccion)}" disabled></div>` : ''}
         </div>
 
         <div class="grid-bitacora mb-3">
-          
+          <div class="field-bitacora${(SGS_SUPERVISION.empresas || []).length > 1 || Number(rec.empresa_id || 1) !== 1 ? '' : ' d-none'}">
+            <label for="edit_empresa">Empresa *</label>
+            <select id="edit_empresa" name="empresa_id">${opcionesEmpresa(rec.empresa_id)}</select>
+          </div>
           <div class="field-bitacora">
             <label for="edit_tipo_supervision">Gestión o actividad supervisada *</label>
             <select id="edit_tipo_supervision" name="tipo_supervision">
@@ -2740,11 +2773,15 @@
 
         <input id="edit_cliente" name="cliente_nombre" type="hidden" value="${escapeHtml(rec.cliente_nombre)}">
         <input id="edit_dni" name="cliente_dni" type="hidden" value="${escapeHtml(rec.cliente_dni)}">
-        <p class="section-subtitle-bitacora">2. Código de Pedido o Ticket</p>
+        <p class="section-subtitle-bitacora">2. Ticket y código de pedido</p>
         <div class="grid-bitacora mb-3">
           <div class="field-bitacora">
-            <label for="edit_ticket">Código de Pedido o Ticket *</label>
-            <input id="edit_ticket" name="ticket_codigo" type="text" value="${escapeHtml(rec.ticket_codigo)}" placeholder="12345" required>
+            <label for="edit_ticket">Ticket (código de seguimiento)</label>
+            <input id="edit_ticket" name="ticket_codigo" type="text" maxlength="50" value="${escapeHtml(rec.ticket_codigo)}" placeholder="Ej. VTEXT-50185793">
+          </div>
+          <div class="field-bitacora">
+            <label for="edit_pedido">Código de pedido (código de seguimiento cliente)</label>
+            <input id="edit_pedido" name="pedido_codigo" type="text" maxlength="50" value="${escapeHtml(rec.pedido_codigo || '')}" placeholder="Ej. 2501991">
           </div>
         </div>
 
@@ -2835,6 +2872,10 @@
         <p class="section-subtitle-bitacora">4. Geolocalización GPS & Observaciones del Servicio</p>
 
         <div class="grid-bitacora mb-3">
+          <div class="field-bitacora full">
+            <label for="edit_direccion">Dirección del cliente</label>
+            <input id="edit_direccion" name="direccion" type="text" maxlength="255" value="${escapeHtml(rec.direccion || '')}" placeholder="Dirección del cliente">
+          </div>
           <div class="field-bitacora">
             <label for="edit_latitud">Latitud GPS</label>
             <input id="edit_latitud" name="latitud" type="text" value="${escapeHtml(rec.latitud)}">
@@ -3110,6 +3151,7 @@
     const editTipoSupModalidad = document.getElementById('edit_tipo_sup');
     const editSecCuadrilla = document.getElementById('edit_sec_cuadrilla');
     const editTipoSupervision = document.getElementById('edit_tipo_supervision');
+    quitarTiposFueraDeArea(editTipoSupervision, true); // 2026-11-26: solo los tipos de su área (se conserva el que ya tenía)
     const editSubtipo = document.getElementById('edit_sub_tipo_atencion');
     const editFieldSubtipo = document.getElementById('edit_field_subtipo');
     const editResultadoTecnico = document.getElementById('edit_resultado_tecnico');
@@ -3126,6 +3168,8 @@
     activarBuscadorTecnico(editTec2Nom, 2);
     prepararVencimientosChecklist('edit', rec.id);
     filtrarPartners(document.getElementById('edit_partner'), rec.departamento, rec.provincia);
+    document.getElementById('edit_empresa')?.addEventListener('change', e => cambiarEmpresa(document.getElementById('edit_partner'), e.target.value,
+      () => filtrarPartners(document.getElementById('edit_partner'), rec.departamento, rec.provincia)));
     document.getElementById('edit_partner')?.addEventListener('change', function() {
       [editTec1Nom,editTec2Nom].forEach((select,index) => {
         if (!select) return;
@@ -3184,7 +3228,7 @@
       const ticket = document.getElementById('edit_ticket');
       if (ticket) {
         ticket.disabled = sinPedido;
-        ticket.required = !sinPedido;
+        const pedidoEd = document.getElementById('edit_pedido'); if (pedidoEd) pedidoEd.disabled = sinPedido;
         ticket.closest('.grid-bitacora').style.display = sinPedido ? 'none' : '';
       }
       const sinPartner = tipo === 'Incidencia / Casos atípicos';
@@ -3251,11 +3295,14 @@
       const sinCuadrilla = ['Incidencia / Casos atípicos', 'Visita partner por capacitación'].includes(tipo);
       if (editSecCuadrilla) {
         // remota: solo el partner. El Checklist siempre lleva cuadrilla (2026-10-28), como en el formulario nuevo.
-        const mostrar = tipo === 'Checklist' || (!sinCuadrilla && !['En frío', 'Remota'].includes(editTipoSupModalidad?.value));
+        // 2026-11-26: En frío / Remota también llevan la cuadrilla, salvo la pendiente cargada: su cuadrilla ya viene del Excel.
+        const mostrar = tipo === 'Checklist' || (!sinCuadrilla && !esCancelacionImportadaEdicion);
+        const sinVehiculo = tipo !== 'Checklist' && ['En frío', 'Remota'].includes(editTipoSupModalidad?.value);
         editSecCuadrilla.style.display = tipo === 'Incidencia / Casos atípicos' ? 'none' : '';
         const personal = document.getElementById('edit_personal_vehiculo');
         personal.style.display = mostrar ? '' : 'none';
         personal.querySelectorAll('input,select,textarea,button').forEach(el => el.disabled = !mostrar);
+        mostrarVehiculo('edit', mostrar && !sinVehiculo);
         bloquearT2('edit');
       }
     }
@@ -3289,7 +3336,7 @@
       // Cancelación cargada ya iniciada (2026-10-16): los datos de la orden (vienen del Excel) siguen bloqueados. No se
       // desactivan (un campo desactivado no se envía al guardar): solo no se pueden tocar.
       if (rec.estado !== 'finalizada' && esCancelacionImportadaEdicion && !esCancelacionPendiente && formDetalle) {
-        ['edit_tipo_supervision', 'edit_derivacion', 'edit_tipo_servicio', 'edit_ticket', 'edit_partner'].forEach(id => {
+        ['edit_empresa', 'edit_tipo_supervision', 'edit_derivacion', 'edit_tipo_servicio', 'edit_ticket', 'edit_partner'].forEach(id => {
           const campo = document.getElementById(id);
           if (!campo) return;
           campo.classList.add('sgs-campo-bloqueado');
@@ -3524,7 +3571,9 @@
       ['derivacion_orden','edit_derivacion'],
       ['tipo_servicio','edit_tipo_servicio'],
       ['partner_id','edit_partner'],
+      ['empresa_id','edit_empresa'],
       ['ticket_codigo','edit_ticket'],
+      ['pedido_codigo','edit_pedido'],
       ['departamento','edit_departamento_visible'],
       ['provincia','edit_provincia_visible'],
       ['distrito','edit_distrito_visible']
@@ -3592,14 +3641,18 @@
     const visibleHabilitado = campoVisible;
     const marcarFaltante = (el, mensaje) => { lista.push({ el, texto: mensaje }); return false; };
     const remotaEdicion = esModalidadRemota('edit_tipo_sup');
-    const noAplicaEnRemota = ['edit_tec1_nom','edit_tec1_dni','edit_brevete','edit_u_tipo','edit_u_placa','edit_u_estado','edit_latitud','edit_longitud'];
+    const noAplicaEnRemota = ['edit_brevete','edit_u_tipo','edit_u_placa','edit_u_estado','edit_latitud','edit_longitud'];
     const obligatoriosVisibles = [
       'edit_tipo_supervision','edit_sub_tipo_atencion','edit_derivacion','edit_tipo_servicio',
       'edit_tipo_sup','edit_partner','edit_ticket','edit_tec1_nom','edit_tec1_dni',
       'edit_brevete','edit_u_tipo','edit_u_placa','edit_u_estado','edit_latitud','edit_longitud',
       'edit_resultado_tecnico','edit_estado_servicio','edit_motivo_cancelacion'
       ,'edit_estado_cancelacion'
-    ].filter(id => !(remotaEdicion && noAplicaEnRemota.includes(id))).map(id => document.getElementById(id));
+    ].filter(id => !(remotaEdicion && noAplicaEnRemota.includes(id)))
+      // 2026-11-26: sin vehículo (En frío / Remota) el DNI del T1 es opcional; si lo escriben, igual debe tener 8 dígitos (más abajo)
+      .filter(id => !(id === 'edit_tec1_dni' && !visibleHabilitado(document.getElementById('edit_u_placa'))))
+      .filter(id => !(id === 'edit_ticket' && valor('edit_pedido'))) // 2026-11-26: basta el ticket o el código de pedido
+      .map(id => document.getElementById(id));
     obligatoriosVisibles.filter(el => visibleHabilitado(el) && !String(el.value || '').trim())
       .forEach(el => marcarFaltante(el, etiquetaCampo(el)));
 
@@ -3676,14 +3729,17 @@
     const tiposSinPedido = ['Incidencia / Casos atípicos','Proyecto de ordenamiento','Visita partner por capacitación','Conjunta PEXT','Checklist'];
     const tiposSinPartner = ['Incidencia / Casos atípicos'];
     const modalidad = newTipoSupModalidad?.value || '';
-    if (!tiposSinPedido.includes(tipo) && vacio(newTicketCodigo)) agregar(newTicketCodigo);
+    if (!tiposSinPedido.includes(tipo) && vacio(newTicketCodigo) && !document.getElementById('new_pedido_codigo')?.value.trim()) agregar(newTicketCodigo, 'Ticket o código de pedido');
+    if (!tiposSinPedido.includes(tipo) && !ordenCargadaPorExcel && vacio(newNumeroOrden)) agregar(newNumeroOrden);
     if (!tiposSinPartner.includes(tipo) && vacio(newPartner)) agregar(newPartner);
     const remota = modalidad === 'Remota';
     // Cuadrilla (2026-10-28): si el formulario la muestra, todo es obligatorio salvo el T2. Antes se eximía por modalidad
     // (En frío / Remota) aunque se mostrara, como en el Checklist, y no se pedía el brevete.
     if (campoVisible(newTec1Nom)) {
+      const dniT1 = newTec1Dni?.value.trim() || '';
+      const dniOpcional = !campoVisible(document.getElementById('new_u_placa')); // En frío / Remota: se completa en una en caliente
       if (vacio(newTec1Nom)) agregar(newTec1Nom);
-      else if (!/^\d{8}$/.test(newTec1Dni?.value.trim() || '')) agregar(newTec1Dni, 'DNI del técnico líder (8 dígitos)');
+      else if ((dniT1 !== '' || !dniOpcional) && !/^\d{8}$/.test(dniT1)) agregar(newTec1Dni, 'DNI del técnico líder (8 dígitos)');
       if (newTec2Nom?.value && !/^\d{8}$/.test(newTec2Dni?.value.trim() || '')) agregar(newTec2Dni, 'DNI del técnico de apoyo (T2), 8 dígitos');
       ['new_brevete','new_u_tipo','new_u_placa','new_u_estado'].map(id => document.getElementById(id)).filter(f => campoVisible(f) && vacio(f)).forEach(f => agregar(f));
     }
@@ -4060,6 +4116,11 @@
     setValue('new_cliente_nombre', rec.cliente_nombre);
     setValue('new_cliente_dni', rec.cliente_dni);
     setValue('new_ticket_codigo', rec.ticket_codigo);
+    setValue('new_numero_orden', rec.numero_orden);
+    setValue('new_pedido_codigo', rec.pedido_codigo);
+    setValue('new_direccion', rec.direccion);
+    ordenCargadaPorExcel = rec.es_cancelacion == 1 && rec.origen_importacion == 1;
+    setValue('new_empresa', rec.empresa_id || 1);
     setValue('new_partner', rec.partner_id);
     setValue('new_brevete', rec.brevete_poseedor);
     setValue('new_u_tipo', rec.unidad_tipo);
@@ -4208,7 +4269,11 @@
     if (toggleNewBtn) toggleNewBtn.disabled = true;
     let data = null;
     try {
-      const res = await fetch('api/supervisiones.php?action=iniciar_nueva', { method: 'POST' });
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+      const res = await fetch('api/supervisiones.php?action=iniciar_nueva', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': csrf }
+      });
       data = await res.json();
     } catch (_) {
       showToast('Sin conexión: no se pudo iniciar la supervisión.');
@@ -4237,7 +4302,11 @@
     window.scrollTo({top:0, behavior:'smooth'});
     // La ubicación se toma sola al abrir (2026-10-12); el supervisor puede actualizarla con el botón.
     capturarGPS('new_latitud', 'new_longitud', 'new_gps_status');
+    return true; // supervisión nueva creada (la ventana del número de orden solo pega datos en ese caso)
   }
+  window.sgsAbrirNuevaSupervision = openNewForm; // para orden_phoenix.js (2026-11-26)
+  window.sgsGuardarNuevaAhora = () => autoguardadoNuevo?.ahora(); // guarda al instante lo pegado desde Phoenix (orden_phoenix.js)
+  window.sgsAbrirSupervision = (id) => abrirSupervisionPorId(id); // «Continuar» una en curso (orden_phoenix.js)
 
   async function abrirSupervisionPorId(id) {
     let rec = records.find(r => r.id === Number(id));
@@ -4312,17 +4381,9 @@
         if(data.status === 'success') {
           showToast(data.message || 'Supervisión guardada correctamente.');
           currentFilter = finishing ? 'finalizada' : 'iniciada';
-          currentZoneFilter = '';
-          currentSupervisorFilter = '';
-          currentDateFromFilter = '';
-          currentDateToFilter = '';
-          currentCodeFilter = '';
+          limpiarFiltrosSup();
           filterTabs?.querySelectorAll('.filter-tab-btn').forEach(button => {
             button.classList.toggle('active', button.dataset.filter === currentFilter);
-          });
-          ['filterCodigoSup','adminFilterZona','adminFilterSupervisor','adminFilterFechaDesde','adminFilterFechaHasta'].forEach(id => {
-            const filter = document.getElementById(id);
-            if (filter) filter.value = '';
           });
           try { localStorage.removeItem(claveBorrador(idFinalizada)); } catch (_) {}
           if (finishing) listaTecnicos = []; // al cerrar pudo cambiar la cuadrilla del líder (T2, vehículo): la próxima vuelve a pedir el catálogo

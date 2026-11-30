@@ -61,6 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
     llenarLista(f.area_trabajo, CAT.areas);
     $('#wrapSinAcceso').classList.toggle('d-none', !CAT.equipo); // solo el líder registra personas sin acceso
     $('#procesos').innerHTML = ['Todos', ...CAT.procesos].map((p, i) => `<input type="checkbox" class="btn-check" name="procesos[]" value="${esc(p)}" id="proc${i}"><label class="btn btn-outline-secondary" for="proc${i}">${esc(p)}</label>`).join('');
+    $('#empresas').innerHTML = (CAT.empresas || []).map((e) => `<input type="checkbox" class="btn-check" name="empresas[]" value="${e.id}" id="emp${e.id}"><label class="btn btn-outline-secondary" for="emp${e.id}">${esc(e.nombre)}</label>`).join('');
     $('#zonas').innerHTML = CAT.departamentos.map((d, i) => `<input type="checkbox" class="btn-check" name="zonas[]" value="${esc(d)}" id="z${i}"><label class="btn btn-outline-secondary" for="z${i}">${esc(d)}</label>`).join('');
     if (!CAT.equipo) { renderPerfiles(); renderPermisos(); }
   }
@@ -113,7 +114,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : `<button class="sgs-icon-action" title="Ver ficha" aria-label="Ver ficha" data-ficha="${u.id}"><i class="bi bi-eye"></i></button>`) + '</div></td></tr>' : `
             ${VER_COMO && activo && !u.sin_acceso && !yo ? `<button class="sgs-icon-action" title="Ver como este usuario (solo mirar)" aria-label="Ver el sistema como este usuario" data-ver-como="${u.id}" data-name="${esc(u.nombre_completo)}"><i class="bi bi-eye"></i></button>` : ''}
             <button class="sgs-icon-action" title="${u.sin_acceso ? 'Completar acceso' : 'Editar'}" aria-label="${u.sin_acceso ? 'Completar acceso' : 'Editar'}" data-edit="${u.id}"><i class="bi ${u.sin_acceso ? 'bi-person-gear' : 'bi-pencil'}"></i></button>
-            ${u.bloqueado && ES_TOTAL ? `<button class="sgs-icon-action" title="Desbloquear" aria-label="Desbloquear usuario" data-unlock="${u.id}" data-name="${esc(u.nombre_completo)}"><i class="bi bi-unlock"></i></button>` : ''}
+            ${u.bloqueado ? `<button class="sgs-icon-action" title="Desbloquear" aria-label="Desbloquear usuario" data-unlock="${u.id}" data-name="${esc(u.nombre_completo)}"><i class="bi bi-unlock"></i></button>` : ''}
             ${ES_TOTAL ? `<button class="sgs-icon-action" title="Restablecer contraseña" aria-label="Restablecer contraseña" data-pw="${u.id}" data-name="${esc(u.nombre_completo)}"><i class="bi bi-key"></i></button>` : ''}
             ${yo || u.sin_acceso || (!activo && !PUEDE_ACTIVAR) ? '' : `<button class="sgs-icon-action ${activo ? 'sgs-icon-action--danger' : ''}" title="${activo ? 'Desactivar' : 'Activar'}" aria-label="${activo ? 'Desactivar' : 'Activar'}" data-state="${u.id}" data-to="${activo ? 0 : 1}" data-name="${esc(u.nombre_completo)}"><i class="bi ${activo ? 'bi-person-dash' : 'bi-person-check'}"></i></button>`}
           </div></td></tr>`}`;
@@ -178,7 +179,9 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('#procesos input').forEach((c) => { c.checked = c.value === 'Todos' ? CAT.procesos.every((p) => procs.includes(p)) : procs.includes(c.value); });
       fU.querySelectorAll('input[name="zonas[]"]').forEach((c) => (c.checked = (u.zonas || []).includes(c.value)));
       $('#chkTodasZonas').checked = !!u.todas_zonas; zonaBase = (u.zonas || [])[0] || '';
-    } else { fU.perfil_id.value = primerPerfil('Supervisor') ?? CAT.perfiles[0]?.id ?? ''; fU.organizacion.value = 'directo'; llenarLista(fU.area_trabajo, CAT.areas); }
+      fU.querySelectorAll('input[name="empresas[]"]').forEach((c) => (c.checked = (u.empresas || [1]).includes(+c.value)));
+    } else {
+      fU.querySelectorAll('input[name="empresas[]"]').forEach((c) => (c.checked = +c.value === 1)); /* nuevo: WIN */ fU.perfil_id.value = primerPerfil('Supervisor') ?? CAT.perfiles[0]?.id ?? ''; fU.organizacion.value = 'directo'; llenarLista(fU.area_trabajo, CAT.areas); }
     syncForm();
     mUsuario.show();
   }
@@ -191,6 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
     body.pedir_cambio = $('#uPedirCambio').checked; // solo aplica si se escribe una contraseña
 
     body.zonas = body.zonas || [];
+    body.empresas = (body.empresas || []).map(Number);
     body.todas_zonas = $('#chkTodasZonas').checked;
     // La zona base actual se envía primero para no cambiar la sede heredada del usuario.
     if (zonaBase && body.zonas.includes(zonaBase)) body.zonas = [zonaBase, ...body.zonas.filter((z) => z !== zonaBase)];

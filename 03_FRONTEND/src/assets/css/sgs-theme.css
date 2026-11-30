@@ -4173,17 +4173,10 @@ body.sgs-nov-abierto { overflow: hidden; }
 .pc-ubicacion { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .pc-ubicacion .btn { padding: 2px 8px; font-size: 12.5px; }
 .pc-resumen { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; color: var(--sgs-muted); }
-/* Cada puerto como ficha horizontal (2026-11-11, el usuario pidió otro diseño porque el texto se salía): número a la izquierda,
-   estado y potencia a la derecha, uno debajo del otro. 2 por fila en celular, 4–5 en computadora. */
-.pc-puertos { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; }
-.pc-puerto { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 8px; border-radius: 8px; line-height: 1.2;
-  background: var(--sgs-surface-alt); color: var(--sgs-ink-2); border: 1px solid var(--sgs-border); }
-.pc-puerto strong { flex: 0 0 22px; font-size: 15px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
-.pc-puerto span { display: grid; min-width: 0; }
-.pc-puerto small { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-puerto small + small { font-weight: 500; font-variant-numeric: tabular-nums; opacity: .85; }
-.pc-puerto.is-libre { background: var(--sgs-success-soft); color: var(--sgs-success-dark); border-color: transparent; }
-.pc-puerto.is-ocupado { background: var(--sgs-danger-soft); color: var(--sgs-danger-dark); border-color: transparent; }
+/* Tabla de puertos (2026-11-29; reemplaza las fichas): fila ocupada en rojo suave, libre en verde suave, cifras tabulares. */
+.pc-tabla tr.is-ocupado > td { background: var(--sgs-danger-soft); }
+.pc-tabla tr.is-libre > td { background: var(--sgs-success-soft); }
+.pc-tabla .pc-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* 73. Inicio de órdenes (2026-11-19, solo la cuenta principal): estado de la lectura de Phoenix a la izquierda de las acciones,
    barra de avance del día en tres tramos (iniciaron · en camino · sin iniciar, cada uno con su texto), horas en cifras tabulares,
@@ -4221,3 +4214,31 @@ body.sgs-nov-abierto { overflow: hidden; }
 .sgs-phx[data-estado="ok"] { background: var(--sgs-success-soft); color: var(--sgs-success-dark); }
 @media (max-width: 991.98px) { .sgs-phx-detalle { display: none; } }
 @media (max-width: 575.98px) { .sgs-vinculos { gap: 4px; } .sgs-phx { padding: 6px 8px; font-size: 11.5px; } .sgs-phx-nombre { display: none; } }
+
+/* 75. Hora de carga de las fotos de evidencia (2026-11-25, pedido del usuario): texto pequeño arriba de cada foto. */
+.sgs-foto-hora { display: block; margin-bottom: 2px; font: 600 11.5px/1.3 var(--sgs-font); color: var(--sgs-muted); white-space: nowrap; }
+
+/* 76. Mapa de Órdenes cercanas (2026-11-26, pedido del usuario): mapa gratuito dentro de la ventana, con las órdenes del radio. */
+.oc-mapa { height: 340px; border: 1px solid var(--sgs-border); border-radius: var(--sgs-radius-sm); }
+@media (max-width: 575.98px) { .oc-mapa { height: 300px; } }
+
+/* 77. Mapa del Dashboard por supervisor (2026-11-26, pedido del usuario): el mapa, y la leyenda pequeña y plegable dentro de él. */
+.sgs-mapa-dash { height: 380px; width: 100%; border-radius: var(--sgs-radius-sm); border: 1px solid var(--sgs-border-strong); z-index: 1; }
+.sgs-mapa-leyenda { background: var(--sgs-surface); border: 1px solid var(--sgs-border); border-radius: var(--sgs-radius-sm);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .12); font-family: var(--sgs-font); font-size: 12px; max-width: 190px; overflow: hidden; }
+.sgs-mapa-leyenda button { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: none; padding: 4px 8px;
+  text-align: left; color: var(--sgs-ink-2); font-weight: 500; }
+.sgs-mapa-leyenda button:hover { background: var(--sgs-surface-alt); }
+.sgs-mapa-leyenda button.sgs-mapa-leyenda-titulo { font-weight: 700; color: var(--sgs-ink); border-bottom: 1px solid var(--sgs-border); }
+.sgs-mapa-leyenda-titulo .bi-chevron-down { margin-left: auto; transition: transform .15s; }
+.sgs-mapa-leyenda.is-plegada .bi-chevron-down { transform: rotate(-90deg); }
+.sgs-mapa-leyenda.is-plegada .sgs-mapa-leyenda-lista { display: none; }
+.sgs-mapa-leyenda-lista { max-height: 180px; overflow-y: auto; padding: 2px 0; }
+.sgs-mapa-leyenda-lista small { margin-left: auto; color: var(--sgs-muted); font-variant-numeric: tabular-nums; }
+.sgs-mapa-leyenda-lista button.is-apagado { opacity: .4; }
+.sgs-mapa-leyenda-color { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; }
+
+/* 78. Leyenda fija del mapa de Órdenes cercanas (2026-11-26): colores por estado; usa las piezas de la sección 77. */
+.sgs-mapa-leyenda-fila { display: flex; align-items: center; gap: 6px; padding: 3px 8px; color: var(--sgs-ink-2); }
+.sgs-mapa-leyenda-fila small { margin-left: auto; padding-left: 8px; color: var(--sgs-muted); font-variant-numeric: tabular-nums; }
+.sgs-mapa-leyenda--fija .sgs-mapa-leyenda-lista { max-height: none; }

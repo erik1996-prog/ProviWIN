@@ -64,6 +64,26 @@ function sgsBloqueSupervision(b, extra = '') {
 
 let leafletMap = null;
 let leafletMarkersLayer = null;
+// Mapa por supervisor (2026-11-26, pedido del usuario): color fijo por supervisor, leyenda plegable (pulsar un nombre lo aísla),
+// supervisor en la ventana del punto y, opcional, el área que cubre cada uno.
+let mapaPuntos = [], mapaSoloSup = null, mapaLeyenda = null;
+// Color fijo: sale del id del supervisor (ángulo áureo), así no cambia con los filtros ni con cuántos supervisores haya.
+const colorSupervisor = (id) => `hsl(${Math.round((Number(id) * 137.508) % 360)}, 68%, 42%)`;
+// «NOMBRES APELLIDO1 APELLIDO2» → «Nombre Apellido1»
+const nombreCorto = (n) => {
+    const w = String(n || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const corto = w.length >= 3 ? [w[0], w[w.length - 2]] : w;
+    return corto.map(x => x.charAt(0).toUpperCase() + x.slice(1)).join(' ') || 'Sin supervisor';
+};
+// Área de cada supervisor: el contorno (envolvente convexa) de sus puntos.
+function contorno(pts) {
+    const p = pts.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    if (p.length < 3) return p;
+    const cruz = (o, a, b) => (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1]);
+    const lado = (lista) => lista.reduce((h, q) => { while (h.length >= 2 && cruz(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); return h; }, []);
+    const abajo = lado(p), arriba = lado(p.slice().reverse());
+    return abajo.slice(0, -1).concat(arriba.slice(0, -1));
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     cargarMonitoreoRealTime();
@@ -431,6 +451,12 @@ async function cargarIndicadoresDashboard() {
 function renderLeafletHeatmap(points) {
     const mapEl = document.getElementById('leaflet-heatmap');
     if (!mapEl || typeof L === 'undefined') return;
+    mapaPuntos = (points || []).filter(p => p.lat && p.lng);
+    if (mapaSoloSup !== null && !mapaPuntos.some(p => p.supervisor_id === mapaSoloSup)) mapaSoloSup = null;
+    dibujarPuntosMapa(true);
+}
+
+function dibujarPuntosMapa(encuadrar) {
 
     if (!leafletMap) {
         // Inicializar mapa centrado en Perú
@@ -442,26 +468,57 @@ function renderLeafletHeatmap(points) {
         }).addTo(leafletMap);
 
         leafletMarkersLayer = L.layerGroup().addTo(leafletMap);
+        mapaLeyenda = L.control({ position: 'bottomright' });
+        mapaLeyenda.onAdd = () => {
+            const caja = L.DomUtil.create('div', 'sgs-mapa-leyenda');
+            L.DomEvent.disableClickPropagation(caja);
+            L.DomEvent.disableScrollPropagation(caja);
+            caja.addEventListener('click', (e) => {
+                const b = e.target.closest('[data-sup]');
+                if (b) { const id = Number(b.dataset.sup); mapaSoloSup = mapaSoloSup === id ? null : id; dibujarPuntosMapa(true); }
+                else if (e.target.closest('.sgs-mapa-leyenda-titulo')) caja.classList.toggle('is-plegada');
+            });
+            return caja;
+        };
+        mapaLeyenda.addTo(leafletMap);
+        document.getElementById('mapaAreas')?.addEventListener('change', () => dibujarPuntosMapa(false));
     } else {
         leafletMarkersLayer.clearLayers();
     }
 
-    if (!points || points.length === 0) return;
+    // Leyenda: un supervisor por fila, ordenados por nombre.
+    const sups = new Map();
+    mapaPuntos.forEach(p => { const s = sups.get(p.supervisor_id) || { n: 0, nombre: nombreCorto(p.supervisor) }; s.n++; sups.set(p.supervisor_id, s); });
+    const caja = mapaLeyenda.getContainer();
+    caja.classList.toggle('d-none', sups.size === 0);
+    const lista = [...sups].sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es')).map(([id, s]) =>
+        `<button type="button" data-sup="${id}" class="${mapaSoloSup !== null && mapaSoloSup !== id ? 'is-apagado' : ''}" title="${mapaSoloSup === id ? 'Ver todos' : 'Ver solo sus puntos'}">`
+        + `<span class="sgs-mapa-leyenda-color" style="background:${colorSupervisor(id)}"></span>${escapeHtml(s.nombre)}<small>${s.n}</small></button>`).join('');
+    caja.innerHTML = `<button type="button" class="sgs-mapa-leyenda-titulo"><i class="bi bi-people"></i>Supervisores<i class="bi bi-chevron-down"></i></button><div class="sgs-mapa-leyenda-lista">${lista}</div>`;
 
+    const visibles = mapaPuntos.filter(p => mapaSoloSup === null || p.supervisor_id === mapaSoloSup);
+    if (!visibles.length) return;
     const bounds = [];
 
-    points.forEach(p => {
-        if (!p.lat || !p.lng) return;
-        bounds.push([p.lat, p.lng]);
+    // Áreas (opcional): el contorno de los puntos de cada supervisor, muy suave para no tapar los puntos.
+    if (document.getElementById('mapaAreas')?.checked) {
+        const porSup = new Map();
+        visibles.forEach(p => { if (!porSup.has(p.supervisor_id)) porSup.set(p.supervisor_id, []); porSup.get(p.supervisor_id).push([p.lat, p.lng]); });
+        porSup.forEach((pts, id) => {
+            const c = colorSupervisor(id), forma = contorno(pts);
+            if (forma.length >= 3) leafletMarkersLayer.addLayer(L.polygon(forma, { color: c, weight: 1.5, fillColor: c, fillOpacity: 0.1, interactive: false }));
+        });
+    }
 
-        // Círculo rojo de alta densidad brillante con borde
+    visibles.forEach(p => {
+        bounds.push([p.lat, p.lng]);
         const marker = L.circleMarker([p.lat, p.lng], {
-            radius: 8,
-            fillColor: '#ef4444',
-            color: '#991b1b',
+            radius: 7,
+            fillColor: colorSupervisor(p.supervisor_id),
+            color: '#fff',
             weight: 2,
-            opacity: 0.9,
-            fillOpacity: 0.75
+            opacity: 1,
+            fillOpacity: 0.9
         });
 
         // Ventana del punto (2026-10-15): datos ordenados y botón para abrir esa supervisión.
@@ -470,7 +527,7 @@ function renderLeafletHeatmap(points) {
             <div class="sgs-mapa-pop">
                 <div class="sgs-mapa-pop-titulo"><i class="bi bi-pin-map"></i>${escapeHtml(p.ticket || p.codigo)}</div>
                 <div class="sgs-mapa-pop-lugar">${escapeHtml([p.distrito, p.provincia].filter(Boolean).join(', '))}</div>
-                ${fila('Partner', p.partner)}${fila('Técnico', p.tecnico)}${fila('Cliente', p.cliente)}${fila('Fecha', p.fecha)}
+                ${fila('Supervisor', p.supervisor ? nombreCorto(p.supervisor) : '')}${fila('Partner', p.partner)}${fila('Técnico', p.tecnico)}${fila('Cliente', p.cliente)}${fila('Fecha', p.fecha)}
                 <a class="btn btn-win btn-sm w-100 mt-2" href="index.php?page=supervision_lista&highlight=${encodeURIComponent(p.id)}&abrir=1"><i class="bi bi-box-arrow-up-right me-1"></i>Ver supervisión</a>
             </div>
         `, { minWidth: 220, maxWidth: 280 });
@@ -478,9 +535,7 @@ function renderLeafletHeatmap(points) {
         leafletMarkersLayer.addLayer(marker);
     });
 
-    if (bounds.length > 0) {
-        leafletMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
-    }
+    if (encuadrar) leafletMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
 }
 
 // ---------- Filtro general del Dashboard ----------

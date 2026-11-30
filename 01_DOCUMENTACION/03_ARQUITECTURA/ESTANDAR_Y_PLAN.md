@@ -59,6 +59,6 @@ Respaldo de BD y archivos → subir PHP (sin `.env`, `08_LOGS`, `uploads`) → `
 |---|---|
 | Migración `002_INDICES_LIMPIEZA.sql` | Propuesta, sin aplicar: quita 5 índices repetidos y agrega 2. Aplicar cuando se autorice. |
 | BD compartida | El sistema de origen corre DDL al iniciar y puede recrear índices o columnas: revisarlo antes de cada migración. |
-| PDF con Python | El servidor necesita Python + reportlab (`PYTHON_BIN` en `.env`). |
+| PDF de observaciones | Página de impresión: el navegador hace el PDF («Guardar como PDF»). Sin Python (el hosting no permite exec), 2026-11-25. |
 | HTTPS | Sin HTTPS el navegador no entrega el GPS. |
 | Usuario MySQL | Usar uno propio de SGS con permisos mínimos, no `root`. |

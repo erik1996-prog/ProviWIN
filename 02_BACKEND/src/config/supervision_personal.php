@@ -5,14 +5,15 @@
 // reparado pasa a "Buen estado", un cambio de vehículo queda registrado). Mientras la supervisión está en proceso, o con
 // la casilla desmarcada, la supervisión registra su personal pero la ficha no cambia.
 // Los T2 rotan: se aceptan de cualquier partner; al cerrar pasan al partner y a la cuadrilla de esta supervisión.
-function guardarPersonalSupervision(PDO $pdo, int $supervisionId, ?int $partnerId, array $tecnicos, array $vehiculo, bool $actualizarCuadrilla = true): void {
+// $dniOpcional (2026-11-26): en En frío / Remota el DNI puede faltar; se completa en una supervisión en caliente posterior.
+function guardarPersonalSupervision(PDO $pdo, int $supervisionId, ?int $partnerId, array $tecnicos, array $vehiculo, bool $actualizarCuadrilla = true, bool $dniOpcional = false): void {
     $ids = [null, null];
     foreach ($tecnicos as $index => $tecnico) {
         $nombre = trim((string)($tecnico['nombre'] ?? ''));
         if ($nombre === '') continue;
         $tipo = $index + 1;
         $dni = trim((string)($tecnico['dni'] ?? ''));
-        if (!preg_match('/^\d{8}$/', $dni)) throw new RuntimeException("Ingrese un DNI válido para el técnico {$tipo}.");
+        if (!($dniOpcional && $dni === '') && !preg_match('/^\d{8}$/', $dni)) throw new RuntimeException("Ingrese un DNI válido para el técnico {$tipo}.");
         // T1 = técnico líder, del partner de la supervisión. T2 = técnico de apoyo (grupo distinto, sin nomenclatura):
         // rota entre cuadrillas y puede venir de otro partner.
         if ($tipo === 1) {
@@ -46,7 +47,7 @@ function guardarPersonalSupervision(PDO $pdo, int $supervisionId, ?int $partnerI
             }
         }
         $ids[$index] = (int)$maestro['id'];
-        if ($maestro['dni'] !== $dni) {
+        if ($dni !== '' && $maestro['dni'] !== $dni) {
             // Una cuenta futura conserva su identidad; una corrección vinculada requiere administración.
             if ($maestro['usuario_id'] !== null) throw new RuntimeException('Este técnico ya tiene una cuenta de usuario. Solicite al administrador la corrección de su DNI.');
             $duplicate = $pdo->prepare('SELECT id FROM tecnicos WHERE dni=:dni AND id<>:id');

@@ -196,8 +196,10 @@ function sgsDepartamentosUbigeo(): array
  * "VT (visitas técnicas)" solo averías, postventa, reiteradas y garantías. "Instalaciones y VT", "Almacén" o
  * vacío: todo, como antes. Se aplica a la bolsa de pendientes y a los avisos de pendientes de su zona.
  */
+// 2026-11-26 (pedido del usuario): Garantía la comparten las dos áreas; Instalación es solo de Instalaciones; Avería, Postventa
+// y Reiterada, solo de VT. Quien tiene área ve y registra solo lo suyo; sin área (provincia), todo.
 const SGS_AREAS_TRABAJO = [
-    'Instalaciones' => ['Instalación'],
+    'Instalaciones' => ['Instalación', 'Garantía'],
     'VT (visitas técnicas)' => ['Avería', 'Postventa', 'Reiterada', 'Garantía'],
 ];
 
@@ -205,7 +207,8 @@ const SGS_AREAS_TRABAJO = [
 function sgsClasificacionesFueraDeArea(?string $area): array
 {
     if (!isset(SGS_AREAS_TRABAJO[$area])) return [];
-    return array_merge(...array_values(array_diff_key(SGS_AREAS_TRABAJO, [$area => 1])));
+    // Las de las otras áreas, menos las que también son de la suya (Garantía es de las dos).
+    return array_values(array_diff(array_merge(...array_values(array_diff_key(SGS_AREAS_TRABAJO, [$area => 1]))), SGS_AREAS_TRABAJO[$area]));
 }
 
 /** Rol del usuario, leído de la base. */
@@ -359,4 +362,14 @@ function sgsSoloSupervisoresVisiblesSql(array $viewer, PDO $pdo): string
     if (!sgsAlcanceLimitado($viewer)) return '';
     $ids = array_column(sgsSupervisoresVisibles($viewer, $pdo->query("SELECT id FROM usuarios WHERE rol = 'Supervisor' AND activo = 1")->fetchAll(PDO::FETCH_ASSOC)), 'id');
     return ' AND u.id IN (' . (implode(',', array_map('intval', $ids)) ?: '0') . ')';
+}
+
+/**
+ * Grupo para la meta de productividad (2026-11-26, pedido del usuario): «Lima» si alguna de sus zonas es LIMA, CALLAO o NORTE
+ * CHICO; si no, «Provincia». Sin zonas asignadas (ve todo) cuenta como Provincia.
+ */
+function sgsGrupoMeta(int $userId): string
+{
+    $zonas = sgsUserZones($userId);
+    return is_array($zonas) && array_intersect(array_map('mb_strtoupper', $zonas), ['LIMA', 'CALLAO', 'NORTE CHICO']) ? 'Lima' : 'Provincia';
 }

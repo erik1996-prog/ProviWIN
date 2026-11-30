@@ -148,10 +148,20 @@ if ($action === 'productividad_mensual') {
         WHERE u.rol = 'Supervisor' AND u.activo = 1 AND " . sgsDirectStaffSql() . ($supervisorFiltro ? ' AND u.id = :sid' : '') . " ORDER BY u.nombre_completo");
     $stmtLista->execute($supervisorFiltro ? [':sid' => $supervisorFiltro] : []);
     $depFiltro = sgsDashboardDepartamento();
-    $supervisores = sgsSupervisoresVisibles($user, sgsSupervisoresDelDepartamento($stmtLista->fetchAll(), $depFiltro));
+    // Competencia sana (2026-11-26, pedido del usuario): el supervisor ve a todos los de su grupo (Lima, con Callao y Norte Chico,
+    // o Provincia) con su avance, meta y porcentaje. Es la única pantalla donde ve a otros; el resto lo ve como siempre.
+    $esSupervisor = ($user['rol'] ?? '') === Auth::ROLE_SUPERVISOR;
+    $lista = sgsSupervisoresDelDepartamento($stmtLista->fetchAll(), $depFiltro);
+    if ($esSupervisor) {
+        sgsPrecargarUsuarios(array_merge([(int)$user['id']], array_map(static fn($x) => (int)$x['id'], $lista)));
+        $miGrupo = sgsGrupoMeta((int)$user['id']);
+        $supervisores = array_values(array_filter($lista, static fn($x) => sgsGrupoMeta((int)$x['id']) === $miGrupo));
+    } else {
+        $supervisores = sgsSupervisoresVisibles($user, $lista);
+    }
     $rango = [':ini' => $inicio->format('Y-m-d'), ':fin' => $finMes->modify('+1 day')->format('Y-m-d')];
     $alcParams = [];
-    $alcance = sgsAlcanceSupervisionSql($user, 'supervisiones', $alcParams); // líder: solo su entorno (2026-10-28)
+    $alcance = $esSupervisor ? '1=1' : sgsAlcanceSupervisionSql($user, 'supervisiones', $alcParams); // líder: solo su entorno (2026-10-28)
     $diaRemoto = "EXISTS (SELECT 1 FROM asistencia_eventos re WHERE re.asistencia_id = %s AND re.tipo_evento = 'remoto')";
     $stmtSup = $pdo->prepare("SELECT supervisor_id, COUNT(*) total FROM supervisiones
         WHERE estado_supervision = 'Finalizada' AND fecha_registro >= :ini AND fecha_registro < :fin AND {$alcance}

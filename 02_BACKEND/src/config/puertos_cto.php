@@ -23,7 +23,7 @@ function sgsPuertosDir(string $sub = ''): string {
 }
 
 function sgsPuertosLeer(string $archivo): ?array {
-    $t = @file_get_contents($archivo);
+    $t = is_file($archivo) ? @file_get_contents($archivo) : false;
     $d = $t === false ? null : json_decode($t, true);
     return is_array($d) ? $d : null;
 }
@@ -168,9 +168,13 @@ function sgsPuertosGuardarRespuesta(string $id, array $r): bool {
             if (!is_array($p)) continue;
             // Potencia en dBm (2026-11-11): '' sin dato (puerto libre), '0' = sin señal o equipo apagado.
             // Acepta el número aunque venga como texto ("-18,86", "-18.86 dBm"): se toma la primera cifra con su signo.
-            $pot = preg_match('/-?\d+(?:[.,]\d+)?/', (string)($p['potencia'] ?? ''), $m) ? str_replace(',', '.', $m[0]) : '';
+            $dbm = static function ($v): string {   // potencia en dBm limpia: '' sin dato
+                $n = preg_match('/-?\d+(?:[.,]\d+)?/', (string)$v, $m) ? str_replace(',', '.', $m[0]) : '';
+                return is_numeric($n) && abs((float)$n) < 100 ? (string)round((float)$n, 2) : '';
+            };
             $c['puertos'][] = ['puerto' => $txt($p['puerto'] ?? '', 10), 'estado' => $txt($p['estado'] ?? '', 30), 'servicio' => $txt($p['servicio'] ?? '', 30),
-                'potencia' => is_numeric($pot) && abs((float)$pot) < 100 ? (string)round((float)$pot, 2) : ''];
+                'potencia' => $dbm($p['potencia'] ?? ''), 'olt' => $dbm($p['olt'] ?? ''), // 2026-11-29: potencia OLT y pedido
+                'pedido' => $txt(preg_replace('/[^A-Za-z0-9-]/', '', (string)($p['pedido'] ?? '')), 20)];
         }
         // Un puerto por número (2026-11-11): Wincore a veces repite un número con un duplicado vacío que se vería como disponible;
         // si choca, gana el OCUPADO.

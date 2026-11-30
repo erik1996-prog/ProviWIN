@@ -1,0 +1,40 @@
+/* 03_FRONTEND/src/assets/css/sgs-imprimir.css - Documentos para imprimir o «Guardar como PDF» (2026-11-25, config/imprimir.php).
+   Colores y letra del sistema (Nunito; naranja WIN solo como acento). Hoja propia: estas páginas no cargan sgs-theme.css. */
+:root { --naranja: #FF5A0A; --tinta: #141414; --gris: #6B6D70; --borde: #EDE4DE; --suave: #FAF9F7;
+  --ok: #1E7B45; --alerta: #A15C00; --error: #B3261E; }
+* { box-sizing: border-box; }
+body.imp { margin: 0; padding: 16px; background: #fff; color: var(--tinta); font: 500 12px/1.45 Nunito, "Segoe UI", Arial, sans-serif; }
+.imp-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; padding: 10px 12px;
+  border: 1px solid var(--borde); border-radius: 10px; background: var(--suave); color: var(--gris); }
+.imp-barra button { padding: 8px 14px; border: 0; border-radius: 10px; background: var(--naranja); color: #fff; font: 700 13px Nunito, sans-serif; cursor: pointer; }
+.imp-cabecera { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; margin-bottom: 12px; border-bottom: 2px solid var(--naranja); }
+.imp-cabecera h1 { margin: 0 0 2px; font-size: 17px; font-weight: 700; }
+.imp-cabecera p { margin: 0; color: var(--gris); }
+.imp-marca { color: var(--naranja); font-size: 14px; white-space: nowrap; }
+.imp-resumen { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.imp-resumen span { padding: 3px 9px; border: 1px solid var(--borde); border-radius: 30px; background: var(--suave); }
+.imp-tabla { width: 100%; border-collapse: collapse; }
+.imp-tabla th { padding: 5px 6px; text-align: left; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+  color: var(--gris); background: var(--suave); border-bottom: 1px solid var(--borde); }
+.imp-tabla td { padding: 5px 6px; vertical-align: top; border-bottom: 1px solid var(--borde); white-space: pre-line; }
+.imp-tabla tr { break-inside: avoid; }
+.imp-ficha { margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; break-inside: avoid; }
+.imp-ficha h2 { margin: 0 0 4px; font-size: 13.5px; font-weight: 700; }
+.imp-ficha .imp-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 2px 12px; margin-bottom: 6px; color: var(--gris); }
+.imp-ficha .imp-datos b { color: var(--tinta); font-weight: 600; }
+.imp-ficha p { margin: 4px 0; }
+.imp-estado { display: inline-block; padding: 1px 8px; border-radius: 30px; font-weight: 700; font-size: 11px; background: var(--suave); }
+.imp-estado--ok { color: var(--ok); } .imp-estado--alerta { color: var(--alerta); } .imp-estado--error { color: var(--error); }
+.imp-fotos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.imp-foto { width: 180px; }
+.imp-foto small { display: block; color: var(--gris); font-weight: 600; font-size: 10.5px; margin-bottom: 2px; }
+.imp-foto img { width: 180px; height: 135px; object-fit: cover; border-radius: 6px; border: 1px solid var(--borde); }
+.imp-foto span { display: block; color: var(--gris); font-size: 10.5px; }
+.imp-vacio { padding: 20px; text-align: center; color: var(--gris); }
+@media print {
+  @page { size: A4 portrait; margin: 10mm; }
+  .imp-barra { display: none; }
+  body.imp { padding: 0; }
+}
+@page apaisado { size: A4 landscape; margin: 10mm; }
+.imp--horizontal { page: apaisado; }

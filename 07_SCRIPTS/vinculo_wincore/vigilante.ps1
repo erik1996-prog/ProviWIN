@@ -142,6 +142,13 @@ try {
     while (-not (Test-Path $detener)) {
         if (-not (Test-Path $config) -or -not (Test-Path $acceso)) { Anotar 'Falta la configuración o la contraseña guardada: abre «Vínculo Wincore».'; Estado 'sin_configurar'; break }
         $datos = Get-Content $acceso -Raw -Encoding UTF8 | ConvertFrom-Json
+        # Solo Phoenix y bot (2026-11-26): no se abre Wincore; cada pocos segundos se revisan Phoenix y Telegram (cada uno, cada 2 min).
+        if ($datos.solo_phoenix) {
+            Anotar 'Modo solo Phoenix y bot de Telegram (sin Wincore).'
+            Estado 'funcionando'
+            while (-not (Test-Path $detener)) { RevisarSgs; Start-Sleep -Seconds 5 }
+            break
+        }
         try { $segura = ConvertTo-SecureString $datos.contrasena } catch { Anotar 'No se pudo leer la contraseña guardada (¿otro usuario de Windows?): abre «Vínculo Wincore» y escríbela de nuevo.'; Estado 'contrasena'; break }
 
         GuardarCadenaWincore

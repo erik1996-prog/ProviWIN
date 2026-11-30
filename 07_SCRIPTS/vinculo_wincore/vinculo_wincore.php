@@ -142,7 +142,7 @@ $consultar = static function (string $cod) use ($rpc, $parametros, &$ticked): ar
                     if (empty($d['mac_serie'])) continue;
                     $red = strtolower((string)($d['estado_red'] ?? ''));
                     $valor = $red === 'inactive' ? 0 : ($d['potencia_ont'] ?? '');
-                    $potencias[strtoupper((string)$d['mac_serie'])] = ['valor' => $valor ?? '', 'red' => $red];
+                    $potencias[strtoupper((string)$d['mac_serie'])] = ['valor' => $valor ?? '', 'olt' => $d['potencia_olt'] ?? '', 'red' => $red];
                     if ((float)$valor) $conValor++;
                 }
                 if ($conValor || $intento === 2) break;
@@ -157,10 +157,12 @@ $consultar = static function (string $cod) use ($rpc, $parametros, &$ticked): ar
         $ocupado = ($p['estado_puerto'] ?? '') === 'OCUPADO';
         $mac = $ocupado ? $macDe($p) : '';
         $pot = $mac !== '' ? ($potencias[strtoupper($mac)] ?? null) : null;
-        if ($ocupado && $mac === '') { $puertos[] = ['puerto' => $p['puerto'] ?? '', 'estado' => 'DISPONIBLE', 'servicio' => '', 'potencia' => '']; continue; }
+        if ($ocupado && $mac === '') { $puertos[] = ['puerto' => $p['puerto'] ?? '', 'estado' => 'DISPONIBLE', 'servicio' => '', 'potencia' => '', 'olt' => '', 'pedido' => '']; continue; }
         $servicio = $pot && $pot['red'] === 'active' ? 'ACTIVO' : ($pot && $pot['red'] === 'inactive' ? 'SUSPENDIDO' : (string)($p['estado_unifilar'] ?? ''));
         $puertos[] = ['puerto' => $p['puerto'] ?? '', 'estado' => $p['estado_puerto'] ?? '', 'servicio' => $mac !== '' ? $servicio : (string)($p['estado_unifilar'] ?? ''),
-            'potencia' => $pot ? $pot['valor'] : ''];
+            'potencia' => $pot ? $pot['valor'] : '', 'olt' => $pot ? $pot['olt'] : '',
+            // 2026-11-29: pedido del cliente del puerto (como el favorito «Puertos CTO»)
+            'pedido' => $ocupado ? (string)($p['n_pedido'] ?? ($p['codigo_servicio'] ?? '')) : ''];
     }
     return ['cto' => ['estado' => $cto['txt_estado_cto_nap'] ?? '', 'objeto' => $p0['objeto'] ?? '', 'direccion' => $cto['tx_direccion'] ?? '',
         'distrito' => $cto['tx_distrito'] ?? '', 'provincia' => $cto['tx_provincia'] ?? '', 'departamento' => $cto['tx_departamento'] ?? '',

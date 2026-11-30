@@ -1,43 +1,59 @@
 # Diccionario de datos — SGS
 
-Generado por `07_SCRIPTS/generar_instalacion.php` el 2026-11-11 desde la base. **No editar a mano**: la descripción de cada tabla es su comentario en la base.
+Generado por `07_SCRIPTS/generar_instalacion.php` el 2026-11-26 desde la base. **No editar a mano**: la descripción de cada tabla es su comentario en la base.
 Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 
 | # | Tabla | Para qué sirve | En la instalación |
 |---|---|---|---|
-| 1 | [`categorias_observacion`](#categorias_observacion) | Categorías de observación | 6 registros |
-| 2 | [`login_attempts`](#login_attempts) | Intentos de ingreso (bloqueo a los 3 fallidos) | vacía |
-| 3 | [`partners`](#partners) | Contratas; WIN DIRECTO = personal propio | 12 registros |
-| 4 | [`perfiles`](#perfiles) | Perfiles de acceso: tipo base, alcance y permisos (2026-10-31) | 11 registros |
-| 5 | [`sgs_migracion`](#sgs_migracion) | Cambios de base de datos ya aplicados (los registra 07_SCRIPTS/migrar.php) | vacía |
-| 6 | [`tipificaciones_cancelacion`](#tipificaciones_cancelacion) | Motivos de cancelación (los del Excel de pendientes se agregan solos) | 6 registros |
-| 7 | [`ubigeo`](#ubigeo) | Departamentos, provincias y distritos de operación | 120 registros |
-| 8 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 3 registros |
-| 9 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 34 registros |
-| 10 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 289 registros |
-| 11 | [`subopciones_observacion`](#subopciones_observacion) | Tipificaciones de observación con gravedad y penalidad | 84 registros |
-| 12 | [`usuarios`](#usuarios) | Usuarios del sistema (personal WIN y de partners) | 18 registros |
-| 13 | [`asistencia_ajustes`](#asistencia_ajustes) | Correcciones del administrador en la matriz de asistencia | vacía |
-| 14 | [`asistencia_supervisores`](#asistencia_supervisores) | Turnos de los supervisores: inicio, fin y horas | vacía |
-| 15 | [`ausencias_supervisores`](#ausencias_supervisores) | Vacaciones, descansos médicos y licencias de los supervisores (Mi turno) | vacía |
-| 16 | [`examen_convocatorias`](#examen_convocatorias) | Links generales de examen (un link para un grupo de técnicos) | vacía |
-| 17 | [`lluvias_cortes_programados`](#lluvias_cortes_programados) | Horarios del corte de lluvias en Teams (Clima) | 1 registros |
-| 18 | [`lluvias_zona`](#lluvias_zona) | Lluvia avisada por los supervisores en su zona (línea de tiempo) | vacía |
-| 19 | [`tecnicos`](#tecnicos) | Técnicos por partner: líderes (T1) y de apoyo (T2) | 196 registros |
-| 20 | [`usuario_departamentos_acceso`](#usuario_departamentos_acceso) | Zonas adicionales que puede ver cada usuario | 0 registros |
-| 21 | [`asistencia_eventos`](#asistencia_eventos) | Pausas dentro del turno (almuerzo, reunión, capacitación) | vacía |
-| 22 | [`examen_convocatoria_tecnicos`](#examen_convocatoria_tecnicos) | Técnicos de cada link general de examen | vacía |
-| 23 | [`examen_enlaces`](#examen_enlaces) | Links de examen enviados a los técnicos | vacía |
-| 24 | [`supervisiones`](#supervisiones) | Supervisiones de campo y órdenes pendientes asignadas | vacía |
-| 25 | [`checklists_tecnicos`](#checklists_tecnicos) | Checklist de cuadrilla por supervisión | vacía |
-| 26 | [`documentos_vencimiento`](#documentos_vencimiento) | Vencimientos de la cuadrilla: SOAT, revisión técnica, extintor (vehículo) y brevete (técnico líder), con historial | vacía |
-| 27 | [`examen_respuestas`](#examen_respuestas) | Resultado de cada pregunta de los exámenes rendidos | vacía |
-| 28 | [`observaciones_supervision`](#observaciones_supervision) | Observaciones en campo, descargos del partner y plazos | vacía |
-| 29 | [`rescate_seguimientos`](#rescate_seguimientos) | Historial del rescate de cada pendiente (inicio, avances, reasignación y cierre) | vacía |
-| 30 | [`supervision_coordenadas_historial`](#supervision_coordenadas_historial) | Cambios de ubicación GPS de cada supervisión | vacía |
-| 31 | [`supervision_estado_historial`](#supervision_estado_historial) | Cambios de estado de cada supervisión (horas reales de inicio y fin) | vacía |
-| 32 | [`checklist_respuestas`](#checklist_respuestas) | Criterios evaluados en cada checklist | vacía |
-| 33 | [`notificaciones`](#notificaciones) | Avisos a los usuarios | vacía |
+| 1 | [`catalogo_trabajos`](#catalogo_trabajos) | Listas de trabajos de Supervisiones: Postventa y solución aplicada / cierre técnico (Avería, Reiterada, Garantía) | 92 registros |
+| 2 | [`categorias_observacion`](#categorias_observacion) | Categorías de observación | 6 registros |
+| 3 | [`empresas`](#empresas) | Empresas que se supervisan (WIN, Ultra, Perú Fibra); WIN = 1 | 3 registros |
+| 4 | [`login_attempts`](#login_attempts) | Intentos de ingreso (bloqueo a los 3 fallidos) | vacía |
+| 5 | [`partners`](#partners) | Contratas; WIN DIRECTO = personal propio | 23 registros |
+| 6 | [`perfiles`](#perfiles) | Perfiles de acceso: tipo base, alcance y permisos (2026-10-31) | 12 registros |
+| 7 | [`sgs_migracion`](#sgs_migracion) | Cambios de base de datos ya aplicados (los registra 07_SCRIPTS/migrar.php) | vacía |
+| 8 | [`tipificaciones_cancelacion`](#tipificaciones_cancelacion) | Motivos de cancelación (los del Excel de pendientes se agregan solos) | 32 registros |
+| 9 | [`ubigeo`](#ubigeo) | Departamentos, provincias y distritos de operación | 120 registros |
+| 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 228 registros |
+| 11 | [`partner_empresas`](#partner_empresas) | Empresas para las que trabaja cada contrata (muchos a muchos) | 23 registros |
+| 12 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 32 registros |
+| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 287 registros |
+| 14 | [`subopciones_observacion`](#subopciones_observacion) | Tipificaciones de observación con gravedad y penalidad | 84 registros |
+| 15 | [`usuarios`](#usuarios) | Usuarios del sistema (personal WIN y de partners) | 28 registros |
+| 16 | [`asistencia_ajustes`](#asistencia_ajustes) | Correcciones del administrador en la matriz de asistencia | vacía |
+| 17 | [`asistencia_supervisores`](#asistencia_supervisores) | Turnos de los supervisores: inicio, fin y horas | vacía |
+| 18 | [`ausencias_supervisores`](#ausencias_supervisores) | Vacaciones, descansos médicos y licencias de los supervisores (Mi turno) | vacía |
+| 19 | [`examen_convocatorias`](#examen_convocatorias) | Links generales de examen (un link para un grupo de técnicos) | vacía |
+| 20 | [`lluvias_cortes_programados`](#lluvias_cortes_programados) | Horarios del corte de lluvias en Teams (Clima) | 2 registros |
+| 21 | [`lluvias_zona`](#lluvias_zona) | Lluvia avisada por los supervisores en su zona (línea de tiempo) | vacía |
+| 22 | [`tecnicos`](#tecnicos) | Técnicos por partner: líderes (T1) y de apoyo (T2) | 608 registros |
+| 23 | [`usuario_departamentos_acceso`](#usuario_departamentos_acceso) | Zonas adicionales que puede ver cada usuario | 12 registros |
+| 24 | [`usuario_empresas`](#usuario_empresas) | Empresas que puede supervisar cada usuario (por defecto WIN) | 28 registros |
+| 25 | [`asistencia_eventos`](#asistencia_eventos) | Pausas dentro del turno (almuerzo, reunión, capacitación) | vacía |
+| 26 | [`examen_convocatoria_tecnicos`](#examen_convocatoria_tecnicos) | Técnicos de cada link general de examen | vacía |
+| 27 | [`examen_enlaces`](#examen_enlaces) | Links de examen enviados a los técnicos | vacía |
+| 28 | [`supervisiones`](#supervisiones) | Supervisiones de campo y órdenes pendientes asignadas | vacía |
+| 29 | [`checklists_tecnicos`](#checklists_tecnicos) | Checklist de cuadrilla por supervisión | vacía |
+| 30 | [`documentos_vencimiento`](#documentos_vencimiento) | Vencimientos de la cuadrilla: SOAT, revisión técnica, extintor (vehículo) y brevete (técnico líder), con historial | vacía |
+| 31 | [`examen_respuestas`](#examen_respuestas) | Resultado de cada pregunta de los exámenes rendidos | vacía |
+| 32 | [`observaciones_supervision`](#observaciones_supervision) | Observaciones en campo, descargos del partner y plazos | vacía |
+| 33 | [`rescate_seguimientos`](#rescate_seguimientos) | Historial del rescate de cada pendiente (inicio, avances, reasignación y cierre) | vacía |
+| 34 | [`supervision_coordenadas_historial`](#supervision_coordenadas_historial) | Cambios de ubicación GPS de cada supervisión | vacía |
+| 35 | [`supervision_estado_historial`](#supervision_estado_historial) | Cambios de estado de cada supervisión (horas reales de inicio y fin) | vacía |
+| 36 | [`checklist_respuestas`](#checklist_respuestas) | Criterios evaluados en cada checklist | vacía |
+| 37 | [`notificaciones`](#notificaciones) | Avisos a los usuarios | vacía |
+
+### `catalogo_trabajos`
+Listas de trabajos de Supervisiones: Postventa y solución aplicada / cierre técnico (Avería, Reiterada, Garantía)
+
+| Columna | Tipo | Nulo | Clave | Descripción |
+|---|---|---|---|---|
+| `id` | int(11) | no | PK |  |
+| `lista` | varchar(30) | no |  | postventa / cierre_tecnico |
+| `nombre` | varchar(150) | no |  |  |
+| `activo` | tinyint(1) | no |  |  |
+| `orden` | int(11) | no |  |  |
+| `fecha_creacion` | timestamp | no |  |  |
 
 ### `categorias_observacion`
 Categorías de observación
@@ -46,6 +62,16 @@ Categorías de observación
 |---|---|---|---|---|
 | `id` | int(11) | no | PK |  |
 | `nombre_categoria` | varchar(100) | no |  |  |
+
+### `empresas`
+Empresas que se supervisan (WIN, Ultra, Perú Fibra); WIN = 1
+
+| Columna | Tipo | Nulo | Clave | Descripción |
+|---|---|---|---|---|
+| `id` | int(11) | no | PK |  |
+| `nombre` | varchar(60) | no | Única |  |
+| `estado` | tinyint(1) | no |  |  |
+| `orden` | tinyint(3) unsigned | no |  |  |
 
 ### `login_attempts`
 Intentos de ingreso (bloqueo a los 3 fallidos)
@@ -131,6 +157,14 @@ Vehículos de las cuadrillas
 | `extintor_vencimiento` | date | sí |  |  |
 | `fecha_registro` | datetime | no |  |  |
 | `fecha_actualizacion` | datetime | sí |  |  |
+
+### `partner_empresas`
+Empresas para las que trabaja cada contrata (muchos a muchos) · Depende de: `empresas`, `partners`
+
+| Columna | Tipo | Nulo | Clave | Descripción |
+|---|---|---|---|---|
+| `partner_id` | int(11) | no | PK |  |
+| `empresa_id` | int(11) | no | PK |  |
 
 ### `perfil_asignables`
 Perfiles que puede asignar quien tiene el perfil · Depende de: `perfiles`
@@ -325,6 +359,14 @@ Zonas adicionales que puede ver cada usuario · Depende de: `usuarios`
 | `fecha_registro` | datetime | no |  |  |
 | `fecha_actualizacion` | datetime | no |  |  |
 
+### `usuario_empresas`
+Empresas que puede supervisar cada usuario (por defecto WIN) · Depende de: `empresas`, `usuarios`
+
+| Columna | Tipo | Nulo | Clave | Descripción |
+|---|---|---|---|---|
+| `usuario_id` | int(11) | no | PK |  |
+| `empresa_id` | int(11) | no | PK |  |
+
 ### `asistencia_eventos`
 Pausas dentro del turno (almuerzo, reunión, capacitación) · Depende de: `asistencia_supervisores`
 
@@ -380,7 +422,7 @@ Links de examen enviados a los técnicos · Depende de: `usuarios`, `tecnicos`
 | `anulado_por` | int(11) | sí | FK → `usuarios` |  |
 
 ### `supervisiones`
-Supervisiones de campo y órdenes pendientes asignadas · Depende de: `usuarios`, `partners`, `tecnicos`, `tipificaciones_cancelacion`, `vehiculos`
+Supervisiones de campo y órdenes pendientes asignadas · Depende de: `usuarios`, `empresas`, `partners`, `tecnicos`, `tipificaciones_cancelacion`, `vehiculos`
 
 | Columna | Tipo | Nulo | Clave | Descripción |
 |---|---|---|---|---|
@@ -401,13 +443,16 @@ Supervisiones de campo y órdenes pendientes asignadas · Depende de: `usuarios`
 | `departamento` | varchar(100) | no |  |  |
 | `provincia` | varchar(100) | no |  |  |
 | `distrito` | varchar(100) | no |  |  |
-| `direccion` | varchar(255) | sí |  | Dirección del cliente (carga de cancelaciones por Excel) |
+| `direccion` | varchar(255) | sí |  | Dirección del cliente (carga de cancelaciones o Phoenix) |
 | `cliente_nombre` | varchar(200) | sí |  |  |
 | `cliente_dni` | varchar(12) | sí |  |  |
 | `ticket_codigo` | varchar(50) | sí |  |  |
+| `pedido_codigo` | varchar(50) | sí |  |  |
+| `numero_orden` | varchar(30) | sí |  |  |
 | `fecha_cancelacion` | date | sí |  |  |
 | `tipo_supervision_inicial` | enum('En caliente','En frío','Remota') | no |  |  |
 | `partner_id` | int(11) | sí | FK → `partners` |  |
+| `empresa_id` | int(11) | no | FK → `empresas` |  |
 | `tecnico1_nombre` | varchar(200) | sí |  |  |
 | `tecnico1_dni` | varchar(8) | sí |  |  |
 | `tecnico2_nombre` | varchar(200) | sí |  |  |
@@ -468,6 +513,10 @@ Checklist de cuadrilla por supervisión · Depende de: `supervisiones`, `usuario
 | `fecha_respuesta_partner` | datetime | sí |  |  |
 | `respondido_por_partner` | int(11) | sí |  |  |
 | `estado_respuesta` | enum('Pendiente','En revisión','Validado','Penalizado','Reabierto') | no |  |  |
+| `anulado` | tinyint(1) | no |  |  |
+| `anulado_motivo` | varchar(500) | sí |  |  |
+| `anulado_por` | int(11) | sí |  |  |
+| `anulado_en` | datetime | sí |  |  |
 | `sustentacion_evaluacion` | text | sí |  |  |
 | `fecha_evaluacion` | datetime | sí |  |  |
 | `evaluado_por` | int(11) | sí |  |  |
@@ -529,6 +578,10 @@ Observaciones en campo, descargos del partner y plazos · Depende de: `categoria
 | `plazo_subsanacion_dias` | tinyint(3) unsigned | no |  |  |
 | `subsanacion_inmediata` | tinyint(1) | no |  |  |
 | `estado_respuesta` | enum('Pendiente','Respondido','En revisión','Penalidad Directa','Apelación Aprobada','Apelación Rechazada','Levantamiento validado','Levantamiento rechazado') | sí |  |  |
+| `anulado` | tinyint(1) | no |  |  |
+| `anulado_motivo` | varchar(500) | sí |  |  |
+| `anulado_por` | int(11) | sí |  |  |
+| `anulado_en` | datetime | sí |  |  |
 | `respuesta_partner` | text | sí |  |  |
 | `descargo_foto_1` | varchar(255) | sí |  |  |
 | `descargo_comentario_1` | varchar(500) | sí |  |  |

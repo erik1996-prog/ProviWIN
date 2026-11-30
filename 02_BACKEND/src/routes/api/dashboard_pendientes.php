@@ -50,7 +50,10 @@ try {
     $zonaSql = sgsZonaSql('s'); // zona de trabajo: departamento o NORTE CHICO (2026-10-27)
     [$where, $params] = sgsFiltrosDashboard(['fecha' => 's.fecha_carga', 'partner' => 's.partner_id', 'zona' => $zonaSql, 'area' => 's'], $usuario, $esAdmin);
     array_unshift($where, 's.es_cancelacion = 1', 's.origen_importacion = 1');
-    if (($sup = (int)($_GET['supervisor_id'] ?? 0)) > 0) { $where[] = "({$responsableSql}) = :sup"; $params[':sup'] = $sup; }
+    // 2026-11-26 (pedido del usuario): el supervisor ve solo lo suyo (lo que tomó, transfirió o rescata) y las pendientes de su zona
+    // que aún no tienen responsable; no ve lo de sus compañeros.
+    if (($usuario['rol'] ?? '') === Auth::ROLE_SUPERVISOR) { $where[] = "COALESCE(({$responsableSql}), :yo) = :yo2"; $params[':yo'] = $params[':yo2'] = (int)$usuario['id']; }
+    elseif (($sup = (int)($_GET['supervisor_id'] ?? 0)) > 0) { $where[] = "({$responsableSql}) = :sup"; $params[':sup'] = $sup; }
     $consulta = sgsConsultaDashboard($pdo, "FROM supervisiones s LEFT JOIN partners p ON p.id = s.partner_id
         LEFT JOIN usuarios us ON us.id = s.supervisor_id LEFT JOIN usuarios ur ON ur.id = s.rescate_responsable_id
         LEFT JOIN usuarios rd ON rd.id = ({$responsableSql})", $where, $params);

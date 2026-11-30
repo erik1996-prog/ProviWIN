@@ -14,6 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return d;
   };
   let partners = [], estado = 'activos';
+  // Empresas (2026-11-26, multiempresa): nombres de las empresas para las que trabaja cada partner.
+  const nombreEmpresa = Object.fromEntries((PUEDE.empresas || []).map((e) => [e.id, e.nombre]));
+  const empresasDe = (p) => (p.empresas || []).map((id) => nombreEmpresa[id]).filter(Boolean).join(' · ') || 'Sin empresa';
   const mPartner = bootstrap.Modal.getOrCreateInstance($('mPartner'));
   const f = $('fPartner');
 
@@ -32,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('ptCuerpo').innerHTML = lista.length ? lista.map((p) => {
       const activo = +p.estado === 1;
       return `<tr>
-        <td data-label="Partner"><div><div class="fw-bold">${esc(p.nombre_partner)}${p.protegido ? ' <span class="badge bg-primary">Personal propio</span>' : ''}</div><small class="text-muted">${p.ruc ? 'RUC ' + esc(p.ruc) : 'Sin RUC'}</small></div></td>
+        <td data-label="Partner"><div><div class="fw-bold">${esc(p.nombre_partner)}${p.protegido ? ' <span class="badge bg-primary">Personal propio</span>' : ''}</div><small class="text-muted">${p.ruc ? 'RUC ' + esc(p.ruc) : 'Sin RUC'} · ${esc(empresasDe(p))}</small></div></td>
         <td data-label="Técnicos líderes" class="text-end">${num(p.lideres)}</td>
         <td data-label="Técnicos de apoyo" class="text-end">${num(p.apoyos)}</td>
         <td data-label="Supervisores" class="text-end">${num(p.usuarios)}</td>
@@ -56,6 +59,8 @@ document.addEventListener('DOMContentLoaded', () => {
     f.id.value = p ? p.id : 0;
     f.nombre_partner.value = p ? p.nombre_partner : '';
     f.ruc.value = p?.ruc || '';
+    const marcadas = p ? (p.empresas || []) : [1]; // un partner nuevo empieza con WIN
+    f.querySelectorAll('input[name="empresas"]').forEach((c) => { c.checked = marcadas.includes(+c.value); });
     f.nombre_partner.readOnly = !!p?.protegido;
     $('mPartnerTitulo').innerHTML = `<i class="bi bi-buildings me-2"></i>${p ? 'Editar partner' : 'Nuevo partner'}`;
     mPartner.show();
@@ -68,11 +73,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const btn = $('btnGuardarPartner'); btn.disabled = true;
     f.querySelectorAll('.is-invalid').forEach((x) => x.classList.remove('is-invalid'));
     try {
-      const r = await api('guardar', { id: +f.id.value, nombre_partner: f.nombre_partner.value, ruc: f.ruc.value });
+      const empresas = [...f.querySelectorAll('input[name="empresas"]:checked')].map((c) => +c.value);
+      const r = await api('guardar', { id: +f.id.value, nombre_partner: f.nombre_partner.value, ruc: f.ruc.value, empresas });
       mPartner.hide(); window.showToast?.(r.message, 'success'); cargar();
     } catch (e) {
       $('ptError').textContent = e.message; $('ptError').classList.remove('d-none');
-      if (e.field && f[e.field]) { f[e.field].classList.add('is-invalid'); f[e.field].focus(); }
+      if (e.field && f[e.field] && f[e.field].classList) { f[e.field].classList.add('is-invalid'); f[e.field].focus(); }
     } finally { btn.disabled = false; }
   });
 

@@ -11,7 +11,6 @@
    - `DB_USER` / `DB_PASSWORD`: se recomienda un usuario MySQL propio con permisos solo sobre `win_telecom_db`, no `root`.
    - `SHARED_FILES_PATH`: ruta del sistema de origen.
    - `APP_ENV=production` en el servidor real.
-   - `PYTHON_BIN`: Python con `reportlab`, necesario para el PDF de observaciones.
 3. Comprobar que el usuario de Apache pueda escribir en `08_LOGS/` y en `SHARED_FILES_PATH/uploads/observaciones/`.
 4. Abrir `http://localhost/ProviWIN/api/health.php`: debe responder `"database":true`.
 5. Ejecutar las pruebas:

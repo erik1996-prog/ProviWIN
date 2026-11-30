@@ -2,6 +2,7 @@
 // Partners (2026-10-15): registro de contratas. Datos y reglas en api/partners.php.
 // Permisos (2026-10-23, Roles y permisos): ver, editar (crear, renombrar, activar/desactivar) y eliminar.
 Auth::requireLogin();
+require_once BACKEND_PATH . '/config/empresas.php';
 $puedeEditarP = Auth::puede(Auth::PERM_PARTNERS_EDIT);
 $puedeEliminarP = Auth::puede(Auth::PERM_PARTNERS_DELETE);
 if (!Auth::puede(Auth::PERM_PARTNERS_VIEW)) {
@@ -67,6 +68,11 @@ if (!Auth::puede(Auth::PERM_PARTNERS_VIEW)) {
           <small class="text-muted">Se guarda en mayúsculas. Es el nombre que aparece en las listas y en la carga de cancelaciones (columna PARTNER).</small></div>
         <div><label class="form-label" for="ptRuc">RUC (opcional)</label>
           <input class="form-control" id="ptRuc" name="ruc" inputmode="numeric" maxlength="11" placeholder="11 dígitos"></div>
+        <fieldset class="mt-3" id="ptEmpresas"><legend class="form-label mb-1">Empresas para las que trabaja *</legend>
+          <?php foreach (sgsEmpresas() as $e): ?>
+          <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="empresas" value="<?= $e['id'] ?>" id="ptEmp<?= $e['id'] ?>"><label class="form-check-label" for="ptEmp<?= $e['id'] ?>"><?= htmlspecialchars($e['nombre']) ?></label></div>
+          <?php endforeach; ?>
+        </fieldset>
         <div class="alert alert-danger d-none mt-3 mb-0" id="ptError" role="alert"></div>
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-win" id="btnGuardarPartner"><i class="bi bi-check2 me-1"></i>Guardar partner</button></div>
@@ -74,5 +80,5 @@ if (!Auth::puede(Auth::PERM_PARTNERS_VIEW)) {
   </div></div>
 </div>
 
-<script>window.SGS_PARTNERS = <?= json_encode(['editar' => $puedeEditarP, 'eliminar' => $puedeEliminarP]) ?>;</script>
+<script>window.SGS_PARTNERS = <?= json_encode(['editar' => $puedeEditarP, 'eliminar' => $puedeEliminarP, 'empresas' => sgsEmpresas()], JSON_UNESCAPED_UNICODE) ?>;</script>
 <script src="03_FRONTEND/src/assets/js/partners.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>

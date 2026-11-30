@@ -36,10 +36,12 @@
     if ($('pcDesactivar')) $('pcDesactivar').disabled = !activo;
   }
 
-  const CLASE = { DISPONIBLE: 'is-libre', OCUPADO: 'is-ocupado' };
-  // Potencia de un puerto ocupado: '0' sin señal (equipo apagado), '' sin dato (Wincore no la dio), si no el valor en dBm.
-  // Usa el mismo estilo del texto del servicio (sin estilos nuevos). Los puertos libres no llevan potencia.
-  const potencia = p => p.estado !== 'OCUPADO' ? '' : `<small>${p.potencia === '0' ? 'sin señal' : p.potencia ? esc(p.potencia) + ' dBm' : 'sin dato'}</small>`;
+  // Tabla de puertos (2026-11-29, pedido del usuario, como su favorito «Puertos CTO»): estado del puerto, estado del cliente
+  // (Vigente / Suspendido / Baja), pedido, potencia OLT, potencia ONT y su diferencia. Los libres solo llevan «—».
+  const CLIENTE = { ACTIVO: ['Vigente', 'text-success'], SUSPENDIDO: ['Suspendido', 'text-warning'], BAJA: ['Baja', 'text-danger'], BAJAS: ['Baja', 'text-danger'] };
+  const cliente = p => { const s = String(p.servicio || '').toUpperCase(), c = CLIENTE[s]; return c ? `<span class="fw-semibold ${c[1]}">${c[0]}</span>` : esc(p.servicio || '—'); };
+  const dbm = v => v === '' || v == null ? '<span class="text-muted">—</span>' : Number(v).toFixed(2);
+  const diferencia = p => p.olt !== '' && p.potencia !== '' && p.olt != null && p.potencia != null ? (Number(p.olt) - Number(p.potencia)).toFixed(2) : '<span class="text-muted">—</span>';
   function mostrar(r) {
     const c = r.cto, ps = r.puertos;
     const libres = ps.filter(p => p.estado === 'DISPONIBLE').length, ocupados = ps.filter(p => p.estado === 'OCUPADO').length;
@@ -58,16 +60,24 @@
     const suspendidos = ps.filter(p => p.estado === 'OCUPADO' && /SUSPEND/i.test(p.servicio)).length;
     // Debajo del número: el disponible dice "disponible" (no el estado de un cliente anterior, como "bajas"); el ocupado, si está
     // activo o suspendido; otro estado de Wincore, tal cual.
-    const frase = t => { const x = String(t || '').toLowerCase(); return x ? x[0].toUpperCase() + x.slice(1) : '—'; }; // ACTIVO → Activo
-    const situacion = p => frase(p.estado === 'DISPONIBLE' ? 'disponible' : p.estado === 'OCUPADO' ? (p.servicio || 'ocupado') : p.estado);
+
     $('pcResultado').innerHTML = `<div class="pc-ficha">
         <div class="pc-ficha-titulo"><strong>${esc(r.codigo)}</strong>${c.estado ? `<span class="badge bg-secondary">${esc(c.estado)}</span>` : ''}${c.objeto ? `<small class="text-muted">${esc(c.objeto)}</small>` : ''}</div>
         ${c.direccion || lugar ? `<span class="text-muted">${esc(c.direccion)}${c.direccion && lugar ? ' – ' : ''}${esc(lugar)}</span>` : ''}
         ${mapa}
       </div>
-      <div class="pc-resumen"><span class="badge bg-success">${libres} disponibles</span><span class="badge bg-danger">${ocupados} ocupados</span>${suspendidos ? `<span class="badge bg-secondary">${suspendidos} ${suspendidos === 1 ? 'suspendido' : 'suspendidos'}</span>` : ''}${otros ? `<span class="badge bg-secondary">${otros} otros</span>` : ''}<span>· en los ocupados: si está activo o suspendido y su potencia (dBm)</span></div>
-      <div class="pc-puertos">${ps.map(p => `<div class="pc-puerto ${CLASE[p.estado] || 'is-otro'}" title="Puerto ${esc(p.puerto)}: ${esc(situacion(p))}">
-          <strong>${esc(p.puerto)}</strong><span><small>${esc(situacion(p))}</small>${potencia(p)}</span></div>`).join('')}</div>`;
+      <div class="pc-resumen"><span class="badge bg-success">${libres} disponibles</span><span class="badge bg-danger">${ocupados} ocupados</span>${suspendidos ? `<span class="badge bg-secondary">${suspendidos} ${suspendidos === 1 ? 'suspendido' : 'suspendidos'}</span>` : ''}${otros ? `<span class="badge bg-secondary">${otros} otros</span>` : ''}<span>· potencias en dBm</span></div>
+      <div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle sgs-tabla-tarjetas small pc-tabla"><thead><tr>
+        <th>Puerto</th><th>Estado</th><th>Estado cliente</th><th>Pedido</th><th class="text-end">Pot. OLT</th><th class="text-end">Pot. ONT</th><th class="text-end">Dif.</th></tr></thead><tbody>
+      ${ps.map(p => { const ocupado = p.estado === 'OCUPADO'; return `<tr class="${ocupado ? 'is-ocupado' : p.estado === 'DISPONIBLE' ? 'is-libre' : ''}">
+        <td data-label="Puerto" class="fw-bold">${esc(p.puerto)}</td>
+        <td data-label="Estado" class="fw-semibold ${ocupado ? 'text-danger' : p.estado === 'DISPONIBLE' ? 'text-success' : ''}">${esc(p.estado || '—')}</td>
+        <td data-label="Estado cliente">${ocupado ? cliente(p) : '—'}</td>
+        <td data-label="Pedido">${ocupado && p.pedido ? esc(p.pedido) : '—'}</td>
+        <td data-label="Pot. OLT" class="text-end pc-num">${ocupado ? dbm(p.olt) : '—'}</td>
+        <td data-label="Pot. ONT" class="text-end pc-num">${ocupado ? (p.potencia === '0' ? 'sin señal' : dbm(p.potencia)) : '—'}</td>
+        <td data-label="Dif." class="text-end pc-num">${ocupado ? diferencia(p) : '—'}</td></tr>`; }).join('')}
+      </tbody></table></div>`;
     $('pcCopiar')?.addEventListener('click', async () => {
       const txt = `${c.lat},${c.lon}`;
       try { await navigator.clipboard.writeText(txt); window.showToast?.('Coordenadas copiadas.', 'success'); }

@@ -4,6 +4,40 @@ Formato: [versión] — fecha. Tipos: Añadido, Cambiado, Seguridad, Eliminado.
 
 ## [0.10.1] — 2026-10-08 — Preparación para hosting (Linux)
 
+### Los 14 puntos del usuario (2026-11-26)
+- **Añadido — Multiempresa (WIN, Ultra, Perú Fibra)**:
+  - Tablas `empresas`, `partner_empresas` (una contrata, varias empresas) y `usuario_empresas`, más la columna `supervisiones.empresa_id`. Cambio de base `2026-11-26_02`; todo lo existente queda como WIN.
+  - En Partners y Usuarios se marcan las empresas; un usuario nuevo empieza con WIN.
+  - En la supervisión se elige la empresa (solo si el usuario tiene más de una) y solo salen sus partners.
+  - Lista: filtro «Empresa». El personal de WIN ve solo sus empresas; el administrador y el lado partner ven todas.
+  - Funciones en `config/empresas.php`.
+- **Añadido — Número de orden**: columna `supervisiones.numero_orden` (cambio `2026-11-26_01`), obligatoria en las supervisiones nuevas que llevan pedido, aparte del «Código de pedido o ticket».
+- **Añadido — Filtros de Supervisiones**:
+  - «Buscar por» número de orden o código de pedido.
+  - Partner → cuadrilla (el supervisor ve solo los partners de sus zonas).
+  - Fechas en un solo campo con calendario: hasta 31 días, salvo el administrador (`SGS_RANGO_MAX_DIAS`).
+- **Añadido — Mapa del Dashboard por supervisor**:
+  - Color fijo por supervisor y leyenda plegable; pulsar un nombre lo aísla.
+  - El supervisor aparece en la ventana del punto.
+  - Interruptor «Áreas por supervisor» (contorno de sus puntos).
+- **Añadido — Órdenes cercanas**:
+  - Radio de hasta 5 km y «Ver mapa» (Leaflet, se carga al abrirlo).
+  - Descarga en KMZ.
+  - Un escaneo cada 10 minutos por usuario (`SGS_ESCANEO_CADA`, el servidor responde 429 con lo que falta).
+- **Añadido — Observaciones**:
+  - Hora de carga arriba de cada foto (`sgsFotoCargada`).
+  - El PDF ahora es una página para imprimir o guardar como PDF (`config/imprimir.php`; el hosting no permite Python ni `exec`). Se eliminó `07_SCRIPTS/render_observaciones_lista.py`.
+- **Cambiado — Supervisiones**:
+  - En frío y Remota llevan la cuadrilla: T1 obligatorio, T2 opcional, DNI opcional si no está registrado. No llevan vehículo (`sgsSinVehiculo`).
+  - Hasta 2 supervisiones en curso a la vez (`SGS_MAX_EN_CURSO`).
+  - En Lima, los tipos según el área del usuario: Instalaciones (Instalación y Garantía) y VT (Avería, Postventa, Reiterada y Garantía).
+- **Cambiado — Indicadores**:
+  - Cada supervisor ve solo los suyos.
+  - En la meta de productividad ve a su grupo: Lima (con Callao y Norte Chico) o Provincia (`sgsGrupoMeta`).
+  - Se validó que los días de trabajo remoto no cuentan en la meta.
+- **Cambiado**: el perfil «Supervisor UM» pasa a «Supervisor UM - Provincia» (cambio `2026-11-25_02`).
+- **Corregido**: la barra superior ya no deja avisos al leer archivos del vínculo de la laptop que aún no existen.
+
 ### Anular observaciones y penalidades; reportes sin nadie no se envían (2026-11-25, pedido del usuario)
 - **Añadido**: permiso «Anular» (`observation.void`). El supervisor de WIN anula lo que está en su bandeja y le desaparece a él y al partner. El partner no anula ni elimina. El administrador anula, elimina, ve las anuladas (filtro «Anuladas») y las restaura (`observation.delete`). Cambio de base `2026-11-21_01` (columnas `anulado*` e índices; permiso para los perfiles de supervisor de WIN).
 - **Corregido**: el checklist se busca solo por su supervisión (antes podía tomar otro). Las anuladas no cuentan en el Dashboard de partners ni pasan solas a «Penalidad Directa». Se quitó el `ALTER TABLE` que corría en las visitas.

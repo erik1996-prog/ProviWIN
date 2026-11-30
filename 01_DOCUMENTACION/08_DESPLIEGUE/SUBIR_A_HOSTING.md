@@ -23,7 +23,6 @@ Después de subir, cada cambio de la base llega como carpeta con fecha en `04_DA
   DB_USER=<usuario del hosting>
   DB_PASSWORD="<clave>"        # entre comillas si tiene espacios o el carácter #
   SHARED_FILES_PATH=          # vacío: las fotos se guardan en la carpeta del sistema, en uploads/
-  PYTHON_BIN=                 # vacío: usa python3, si el hosting lo tiene
   ```
 - Permisos: carpetas `755`, archivos `644`, y `.env` en `600`. `08_LOGS/` y `uploads/` tienen que tener permiso de escritura para PHP (normalmente ya lo tienen).
 
@@ -55,6 +54,5 @@ La hora del cron es la del servidor, que puede no ser la de Lima: revisarla en c
 - [ ] Registro de observaciones → Descargar → **Excel**.
 
 ## Limitaciones conocidas en hosting compartido
-- **PDF** (relación y checklist con evidencias): necesitan Python 3 + `reportlab` y que `exec()` esté permitido. Muchos hostings compartidos lo bloquean; en ese caso el PDF muestra un código de error y el **Excel sigue funcionando**.
-- El **PDF de checklist con evidencias** usa además un script del sistema de origen: si solo se sube SGS, ese PDF no estará disponible.
+- **PDF** (relación y reporte con evidencias): desde el 2026-11-25 es una página de impresión; el navegador lo guarda como PDF. No necesita Python ni `exec()`.
 - **Fotos:** si solo se sube SGS, se guardan en `<carpeta>/uploads/`. Las fotos antiguas del sistema de origen no se ven si ese sistema no está en el mismo hosting.

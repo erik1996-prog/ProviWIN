@@ -98,38 +98,20 @@ if ($formato === 'xlsx') {
     exit;
 }
 
-// PDF: columnas esenciales en A4 horizontal (273 mm útiles)
-$cols = ['Fecha' => 20, 'Tipo' => 15, 'Pedido / ticket' => 24, 'Partner' => 27, 'Cuadrilla' => 30, 'Zona' => 27, 'Supervisor' => 28, 'Observación' => 58, 'Plazo' => 20, 'Estado' => 24];
-$payload = [
-    'titulo' => 'Relación de observaciones' . ($filters['estado'] ? ' · ' . $estadoTexto[$filters['estado']] : ''),
-    'filtros' => $textoFiltros,
-    'generado' => date('d/m/Y H:i'),
-    'usuario' => (string)($user['nombre'] ?: $user['usuario']),
-    'columnas' => array_keys($cols),
-    'anchos_mm' => array_values($cols),
-    'resumen' => array_map(null, array_keys($resumen), array_values($resumen)),
-    'filas' => array_map(static fn($f) => [
-        $f['fecha'], $f['tipo'], $f['pedido'] ?: $f['codigo'], $f['partner'], $f['cuadrilla'],
+// PDF (2026-11-25): página para imprimir o «Guardar como PDF» desde el navegador (antes Python + reportlab, que el hosting no permite).
+require_once __DIR__ . '/../../config/imprimir.php';
+$cols = ['Fecha', 'Tipo', 'Pedido / ticket', 'Partner', 'Cuadrilla', 'Zona', 'Supervisor', 'Observación', 'Plazo', 'Estado'];
+$cuerpo = '<div class="imp-resumen">' . implode('', array_map(static fn($k, $n) => '<span>' . sgsImpE($k) . ': <b>' . (int)$n . '</b></span>', array_keys($resumen), $resumen)) . '</div>';
+$cuerpo .= '<table class="imp-tabla"><thead><tr>' . implode('', array_map(static fn($c) => '<th>' . sgsImpE($c) . '</th>', $cols)) . '</tr></thead><tbody>';
+foreach ($filas as $f) {
+    $celdas = [$f['fecha'], $f['tipo'], $f['pedido'] ?: $f['codigo'], $f['partner'], $f['cuadrilla'],
         implode(' / ', array_filter([$f['departamento'], $f['provincia']])), $f['supervisor'],
-        $f['observacion'] . ($f['detalle'] !== '' ? "\n" . mb_strimwidth($f['detalle'], 0, 220, '…') : ''),
-        $f['plazo'], $f['estado'] === $f['resultado'] ? $f['estado'] : $f['estado'] . "\n(" . $f['resultado'] . ')',
-    ], $filas),
-];
-$token = bin2hex(random_bytes(10));
-$jsonPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sgs_obs_lista_' . $token . '.json';
-$pdfPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'sgs_obs_lista_' . $token . '.pdf';
-file_put_contents($jsonPath, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-$python = SGS_PYTHON_BIN;
-$script = BASE_PATH . DIRECTORY_SEPARATOR . '07_SCRIPTS' . DIRECTORY_SEPARATOR . 'render_observaciones_lista.py';
-exec('"' . $python . '" "' . $script . '" "' . $jsonPath . '" "' . $pdfPath . '" 2>&1', $output, $code);
-@unlink($jsonPath);
-if ($code !== 0 || !is_file($pdfPath)) {
-    win_log_error('pdf_generation_failed', 'No se pudo generar el PDF de la relación de observaciones', ['exit_code' => $code, 'output' => mb_substr(implode("\n", $output), 0, 4000)]);
-    http_response_code(500); header('Content-Type: text/plain; charset=utf-8');
-    echo 'No se pudo generar el PDF. Código de seguimiento: ' . sgs_error_code(); @unlink($pdfPath); exit;
+        $f['observacion'] . ($f['detalle'] !== '' ? "
+" . mb_strimwidth($f['detalle'], 0, 220, '…') : ''),
+        $f['plazo'], $f['estado'] === $f['resultado'] ? $f['estado'] : $f['estado'] . "
+(" . $f['resultado'] . ')'];
+    $cuerpo .= '<tr>' . implode('', array_map(static fn($c) => '<td>' . sgsImpE($c) . '</td>', $celdas)) . '</tr>';
 }
-$pdf = file_get_contents($pdfPath); @unlink($pdfPath);
-header('Content-Type: application/pdf');
-header('Content-Disposition: attachment; filename="' . $nombreBase . '.pdf"');
-header('Content-Length: ' . strlen($pdf));
-echo $pdf;
+$cuerpo .= $filas ? '</tbody></table>' : '</tbody></table><p class="imp-vacio">No hay observaciones con estos filtros.</p>';
+sgsImprimirDocumento('Relación de observaciones' . ($filters['estado'] ? ' · ' . $estadoTexto[$filters['estado']] : ''),
+    [implode(' · ', $textoFiltros), 'Generado el ' . date('d/m/Y H:i') . ' por ' . (string)($user['nombre'] ?: $user['usuario']) . ' · ' . count($filas) . ' registros'], $cuerpo, true);

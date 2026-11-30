@@ -376,7 +376,7 @@ class InicioOrdenesService {
         foreach ($tablas[0] as $fila) {
             $c = $fila['celdas'];
             if (count($c) < 4 || sgsIoNormEncabezado($c[0]) === 'FECHA') continue;
-            $at = self::fechaHistorial(trim($c[0]));
+            $at = WinboService::fechaHistorial(trim($c[0]));
             if ($at === null) continue;
             $datos = str_replace(';', ',', $c[4] ?? '');
             $obs = str_replace(';', ',', $c[5] ?? '');
@@ -385,17 +385,6 @@ class InicioOrdenesService {
         return implode(';', array_reverse($partes));     // Winbo lo muestra del más nuevo al más viejo; el Excel va en orden
     }
 
-    /** '11/19/2026 8:03:05 AM' o '19/11/2026 08:03:05' → '19/11/2026 08:03:05'. */
-    private static function fechaHistorial(string $s): ?string {
-        if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{1,2}):(\d{1,2}) ?([AP])\.? ?M\.?$/i', $s, $m)) {
-            $h = (int)$m[4] % 12 + (strtoupper($m[7]) === 'P' ? 12 : 0);
-            if ((int)$m[4] < 1 || (int)$m[4] > 12) return null;
-            return sprintf('%02d/%02d/%04d %02d:%02d:%02d', $m[2], $m[1], $m[3], $h, $m[5], $m[6]);
-        }
-        if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (\d{1,2}):(\d{1,2}):(\d{1,2})$/', $s, $m))
-            return sprintf('%02d/%02d/%04d %02d:%02d:%02d', $m[1], $m[2], $m[3], $m[4], $m[5], $m[6]);
-        return null;
-    }
 
     // ── Lectura de tablas HTML ───────────────────────────────
     /**

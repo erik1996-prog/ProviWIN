@@ -26,7 +26,6 @@
 
 ### Requisitos del servidor
 - Linux con Apache 2.4 (`mod_rewrite`, `mod_headers`), PHP 8.1+ (`pdo_mysql`, `mbstring`, `fileinfo`, `zlib`), MySQL 8 o MariaDB 10.6+, Git y HTTPS (Let's Encrypt).
-- Opcional: Python 3 con `reportlab` para el PDF de observaciones.
 - **SGS comparte BD y `uploads/` con SISTEMA-WIN-PROVINCIA**: si el sistema de origen se sigue usando, debe publicarse en el mismo servidor (y antes corregir su auditoría de seguridad, secciones S1–S6).
 
 ### Pasos

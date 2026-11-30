@@ -26,17 +26,27 @@ $canUseChecklistForm = Auth::can(Auth::PERM_FORM_CHECKLIST, $effectiveViewUser);
 $canOrdenesCercanas = Auth::puedeOrdenesCercanas($effectiveViewUser);
 $canPuertosCto = Auth::puedeConsultarPuertos($effectiveViewUser);
 
-// Partners supervisables. WIN DIRECTO se conserva exclusivamente para registrar usuarios internos.
-$stmtPart = $pdo->query("
-    SELECT id, nombre_partner
-    FROM partners
-    WHERE estado = 1
-      AND UPPER(TRIM(nombre_partner)) NOT IN ('WIN', 'WIN DIRECTO')
-    ORDER BY nombre_partner ASC
-");
-$partnersList = $stmtPart->fetchAll();
+// Multiempresa (2026-11-26): empresas que este usuario puede supervisar (el administrador, todas).
+require_once BACKEND_PATH . '/config/empresas.php';
+$empresasUsuario = sgsEmpresasDelUsuario($effectiveViewUser);
+// Partners supervisables (con las empresas para las que trabajan). WIN DIRECTO se conserva para registrar usuarios internos.
+try {
+    $stmtPart = $pdo->query("
+        SELECT id, nombre_partner, (SELECT GROUP_CONCAT(pe.empresa_id) FROM partner_empresas pe WHERE pe.partner_id = partners.id) AS empresas
+        FROM partners
+        WHERE estado = 1
+          AND UPPER(TRIM(nombre_partner)) NOT IN ('WIN', 'WIN DIRECTO')
+        ORDER BY nombre_partner ASC
+    ");
+    $partnersList = $stmtPart->fetchAll();
+} catch (Throwable) {
+    $stmtPart = $pdo->query("SELECT id, nombre_partner, '1' AS empresas FROM partners WHERE estado = 1 AND UPPER(TRIM(nombre_partner)) NOT IN ('WIN', 'WIN DIRECTO') ORDER BY nombre_partner ASC");
+    $partnersList = $stmtPart->fetchAll();
+}
 $stmtTipificacionesCancelacion = $pdo->query("SELECT descripcion FROM tipificaciones_cancelacion WHERE estado = 1 ORDER BY descripcion ASC");
 $tipificacionesCancelacion = $stmtTipificacionesCancelacion->fetchAll(PDO::FETCH_COLUMN);
+require_once BACKEND_PATH . '/config/catalogo_trabajos.php';
+$catalogoTrabajos = sgsCatalogoTrabajos($pdo); // 2026-11-25: listas de Postventa y cierre técnico desde la base
 $checklistSecciones = [
     'EPP y EPE' => ['Casco normado','Barbiquejo','Cinturón de seguridad','Guantes dieléctricos','Botas dieléctricas','Lentes de seguridad','Escalera telescópica (28 peldaños)','Conos de seguridad de 70 cm (6 unidades)','Barras retráctiles (4 unidades)'],
     'Indumentaria' => ['Polo de manga larga con logo WIN + Partner','Pantalón de trabajo con logo','Chaleco naranja con logo','Fotocheck','Portafotocheck + cinta lanyard'],
@@ -188,8 +198,23 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
       <!-- Fila 2 (2026-10-15): solo filtros, a todo el ancho; todos los controles de 40 px y alineados abajo. -->
       <div class="sgs-toolbar-row">
         <div class="sgs-filtros">
-          <div class="sgs-filtro sgs-filtro--ancho"><label class="form-label" for="filterCodigoSup">Pedido o ticket</label>
-            <div class="sgs-filtro-busqueda"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="filterCodigoSup" type="search" maxlength="60" placeholder="Código de pedido o ticket" autocomplete="off"></div></div>
+          <!-- 2026-11-26: «Buscar por» número de orden o código de pedido; partner → cuadrilla; fechas en un solo campo (máx. 31 días). -->
+          <div class="sgs-filtro"><label class="form-label" for="filterBuscarPor">Buscar por</label>
+            <select class="form-select" id="filterBuscarPor"><option value="pedido">Código de pedido o ticket</option><option value="orden">Número de orden</option></select></div>
+          <div class="sgs-filtro sgs-filtro--ancho"><label class="form-label" for="filterCodigoSup">Código</label>
+            <div class="sgs-filtro-busqueda"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="filterCodigoSup" type="search" maxlength="60" placeholder="Escribe el código" autocomplete="off"></div></div>
+          <?php if (!empty($effectiveViewUser['is_win_directo']) || empty($effectiveViewUser['partner_id'])): // el lado partner no filtra por partner ?>
+          <div class="sgs-filtro"><label class="form-label" for="filterPartner">Partner</label>
+            <select class="form-select" id="filterPartner"><option value="">Todos los partners</option></select></div>
+          <div class="sgs-filtro"><label class="form-label" for="filterCuadrilla">Cuadrilla</label>
+            <select class="form-select" id="filterCuadrilla" disabled><option value="">Elige un partner</option></select></div>
+          <?php endif; ?>
+          <?php if (count($empresasUsuario) > 1): ?>
+          <div class="sgs-filtro"><label class="form-label" for="filterEmpresa">Empresa</label>
+            <select class="form-select" id="filterEmpresa"><option value="">Todas las empresas</option>
+              <?php foreach ($empresasUsuario as $e): ?><option value="<?= $e['id'] ?>"><?= htmlspecialchars($e['nombre']) ?></option><?php endforeach; ?>
+            </select></div>
+          <?php endif; ?>
           <?php if ($sgsAdminFilters): ?>
           <div class="sgs-filtro"><label class="form-label" for="adminFilterZona">Departamento</label>
             <select class="form-select" id="adminFilterZona"><option value="">Todos los departamentos</option></select></div>
@@ -197,8 +222,7 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
             <select class="form-select" id="adminFilterSupervisor"><option value="">Todos los supervisores</option></select></div>
           <?php endif; ?>
           <?php if ($canFilterSupervisionDate): ?>
-          <div class="sgs-filtro sgs-filtro--fecha"><label class="form-label" for="adminFilterFechaDesde">Desde</label><input class="form-control" id="adminFilterFechaDesde" type="date"></div>
-          <div class="sgs-filtro sgs-filtro--fecha"><label class="form-label" for="adminFilterFechaHasta">Hasta</label><input class="form-control" id="adminFilterFechaHasta" type="date"></div>
+          <div class="sgs-filtro sgs-filtro--fecha"><label class="form-label" for="filterFechas">Fechas</label><input class="form-control" id="filterFechas" type="text" placeholder="Elige el rango" readonly></div>
           <?php endif; ?>
           <button type="button" class="btn btn-outline-secondary sgs-filtro-limpiar" id="btnLimpiarFiltrosSup" title="Quitar filtros"><i class="bi bi-x-lg me-1"></i>Limpiar</button>
         </div>
@@ -212,7 +236,7 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
         <thead id="thead-supervisiones">
           <tr>
             <th style="width: 24px;"></th>
-            <th>Código de pedido / ticket</th>
+            <th>Pedido o ticket · orden</th>
             <th>Tipo de supervisión</th>
             <th>Fecha</th>
             <th>Responsable</th>
@@ -260,12 +284,37 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
       <form id="form-inicio-supervision" enctype="multipart/form-data" novalidate>
         <input type="hidden" id="new_supervision_id" name="supervision_id_edit" value="">
         <div id="new_workflow_status" class="alert alert-light border mb-3" role="status">
-          Complete la sección 1 para habilitar el inicio de la supervisión.
+          Complete la información general (sección 2) para habilitar el inicio de la supervisión.
         </div>
+        <!-- 2026-11-26 (pedido del usuario): la identificación de la orden va primero. -->
+        <div id="new_sec_codigo_pedido">
+        <p class="section-subtitle-bitacora">1. Identificación de la orden</p>
+        <div class="grid-bitacora mb-2">
+          <div class="field-bitacora">
+            <label for="new_numero_orden">Número de orden *</label>
+            <input id="new_numero_orden" name="numero_orden" type="text" inputmode="numeric" maxlength="30" placeholder="Ej. 3621388" required>
+          </div>
+          <div class="field-bitacora">
+            <label for="new_ticket_codigo">Ticket (código de seguimiento)</label>
+            <input id="new_ticket_codigo" name="ticket_codigo" type="text" maxlength="50" placeholder="Ej. VTEXT-50185793">
+          </div>
+          <div class="field-bitacora">
+            <label for="new_pedido_codigo">Código de pedido (código de seguimiento cliente)</label>
+            <input id="new_pedido_codigo" name="pedido_codigo" type="text" maxlength="50" placeholder="Ej. 2501991">
+          </div>
+        </div>
+        </div>
+
         <!-- SECCIÓN 1: TIPO DE SUPERVISIÓN & UBICACIÓN -->
-        <p class="section-subtitle-bitacora">1. Información general de la supervisión</p>
+        <p class="section-subtitle-bitacora">2. Información general de la supervisión</p>
         <div class="grid-bitacora mb-3">
-          
+          <!-- Empresa (2026-11-26, multiempresa): solo se ve si el usuario supervisa más de una. -->
+          <div class="field-bitacora<?= count($empresasUsuario) > 1 ? '' : ' d-none' ?>" id="new_field_empresa">
+            <label for="new_empresa">Empresa *</label>
+            <select id="new_empresa" name="empresa_id" required>
+              <?php foreach ($empresasUsuario as $e): ?><option value="<?= $e['id'] ?>"><?= htmlspecialchars($e['nombre']) ?></option><?php endforeach; ?>
+            </select>
+          </div>
           <div class="field-bitacora">
             <label for="new_tipo_supervision">Gestión o actividad supervisada *</label>
             <select id="new_tipo_supervision" name="tipo_supervision" required>
@@ -348,16 +397,6 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
         <!-- Los campos de cliente permanecen internamente disponibles para una futura reactivación. -->
         <input id="new_cliente_nombre" name="cliente_nombre" type="hidden" value="">
         <input id="new_cliente_dni" name="cliente_dni" type="hidden" value="">
-        <div id="new_sec_codigo_pedido">
-        <p class="section-subtitle-bitacora">2. Identificación de la orden</p>
-        <div class="grid-bitacora mb-2">
-          <div class="field-bitacora">
-            <label for="new_ticket_codigo">Código de Pedido o Ticket *</label>
-            <input id="new_ticket_codigo" name="ticket_codigo" type="text" placeholder="Ej. 998877" required>
-          </div>
-        </div>
-        </div>
-
         <!-- SECCIÓN 3: DATOS DE CUADRILLA & RECURSO MÓVIL (SE OCULTA EN MODALIDAD EN FRÍO) -->
         <div id="new_sec_cuadrilla">
           <p class="section-subtitle-bitacora" id="new_titulo_cuadrilla">3. Partner, personal técnico y vehículo</p>
@@ -472,6 +511,10 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
         </div>
 
         <div class="grid-bitacora mb-2">
+          <div class="field-bitacora full">
+            <label for="new_direccion">Dirección del cliente</label>
+            <input id="new_direccion" name="direccion" type="text" maxlength="255" placeholder="Ej. Av. Los Andes 110, La Victoria">
+          </div>
           <div class="field-bitacora">
             <label for="new_latitud">Coordenada GPS: latitud</label>
             <input id="new_latitud" name="latitud" type="text" placeholder="-12.046374">
@@ -779,7 +822,11 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
 // Datos del servidor para supervision_lista.js (2026-10-16).
 window.SGS_SUPERVISION = <?= json_encode([
     'partners' => $partnersList,
+    'empresas' => $empresasUsuario,   // 2026-11-26: las que puede elegir
+    'empresasTodas' => sgsEmpresas(), // para mostrar la de un registro antiguo
     'tipificaciones' => $tipificacionesCancelacion,
+    'trabajos' => $catalogoTrabajos,
+    'tiposFueraDeArea' => sgsClasificacionesFueraDeArea(sgsUserArea((int)$effectiveViewUser['id'])), // 2026-11-26: tipos que su área no registra // [postventa, cierre_tecnico] desde catalogo_trabajos (config/catalogo_trabajos.php)
     'rol' => $effectiveViewUser['rol'] ?? '',
     'departamento' => $registeredDepartmentScope, // zona de trabajo (LIMA, NORTE CHICO, AREQUIPA…)
     'departamentoZona' => sgsDepartamentoDeZona((string)$registeredDepartmentScope), // su departamento oficial (NORTE CHICO → LIMA)
@@ -808,6 +855,8 @@ window.SGS_SUPERVISION = <?= json_encode([
     'puedeAsignar' => Auth::can(Auth::PERM_SUPERVISION_ASSIGN) && Auth::esPersonalWin(),
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
 </script>
+<?php if ($canFilterSupervisionDate): // calendario de rango (2026-11-26): solo en esta pantalla ?><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css"><script defer src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/l10n/es.min.js"></script><?php endif; ?>
 <script src="03_FRONTEND/src/assets/js/supervision_lista.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
+<?php // 2026-11-26: ventana «Ingresa el número de orden» (archivo aparte; se activa solo si está el botón Nueva supervisión) ?><script src="03_FRONTEND/src/assets/js/orden_phoenix.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
 <?php if ($canOrdenesCercanas): require FRONTEND_PATH . '/layouts/ordenes_cercanas_modal.php'; ?><script src="03_FRONTEND/src/assets/js/ordenes_cercanas.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>
 <?php if ($canPuertosCto): require FRONTEND_PATH . '/layouts/puertos_cto_modal.php'; ?><script src="03_FRONTEND/src/assets/js/puertos_cto.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>

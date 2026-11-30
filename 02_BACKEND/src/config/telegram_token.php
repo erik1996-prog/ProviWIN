@@ -13,7 +13,7 @@ function sgsTelegramTokenArchivo(): string {
 
 /** Token entregado por la laptop, si no venció: ['activo' => bool, 'vence' => ?int, 'token' => string]. */
 function sgsTelegramTokenEstado(): array {
-    $d = json_decode((string)@file_get_contents(sgsTelegramTokenArchivo()), true);
+    $d = is_file(sgsTelegramTokenArchivo()) ? json_decode((string)@file_get_contents(sgsTelegramTokenArchivo()), true) : null;
     if (!is_array($d) || (int)($d['vence'] ?? 0) <= time() || !is_string($d['token'] ?? null)) {
         if (is_array($d)) @unlink(sgsTelegramTokenArchivo());          // venció: se borra
         return ['activo' => false, 'vence' => null, 'token' => ''];
