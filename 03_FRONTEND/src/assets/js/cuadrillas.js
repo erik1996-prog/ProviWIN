@@ -209,8 +209,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const mCarga = bootstrap.Modal.getOrCreateInstance($('mCargaLideres'));
   const salida = $('cargaResultado'), btnRevisar = $('btnRevisarLideres'), btnAplicar = $('btnAplicarLideres'), archivo = $('archivoLideres');
   let aplicado = false;
-  $('btnCargarLideres').addEventListener('click', () => { archivo.value = ''; salida.innerHTML = ''; btnAplicar.classList.add('d-none'); aplicado = false; mCarga.show(); });
-  archivo.addEventListener('change', () => { salida.innerHTML = ''; btnAplicar.classList.add('d-none'); });
+  let phoenix = null;   // {empresa, filas}: cuadrillas activas leídas de Phoenix (2026-11-30); null = se usa el archivo
+  $('btnCargarLideres').addEventListener('click', () => { archivo.value = ''; salida.innerHTML = ''; btnAplicar.classList.add('d-none'); aplicado = false; phoenix = null; mCarga.show(); });
+  archivo.addEventListener('change', () => { salida.innerHTML = ''; btnAplicar.classList.add('d-none'); phoenix = null; });
   $('mCargaLideres').addEventListener('hidden.bs.modal', () => { if (aplicado) location.reload(); });
 
   const lista = (titulo, items, fmt, abierta = false) => !items.length ? '' :
@@ -232,8 +233,10 @@ document.addEventListener('DOMContentLoaded', () => {
       + lista('En lista negra (no se reactivan)', d.lista_negra, (i) => esc(i.nombre));
   };
   const procesar = async (modo) => {
-    if (!archivo.files.length) { salida.innerHTML = '<div class="alert alert-danger">Seleccione el archivo Excel.</div>'; return; }
-    const datos = new FormData(); datos.append('archivo', archivo.files[0]); datos.append('modo', modo);
+    if (!phoenix && !archivo.files.length) { salida.innerHTML = '<div class="alert alert-danger">Lea las cuadrillas de Phoenix o seleccione el archivo Excel.</div>'; return; }
+    const datos = new FormData(); datos.append('modo', modo);
+    if (phoenix) { datos.append('phoenix_empresa', phoenix.empresa); datos.append('filas', JSON.stringify(phoenix.filas)); }
+    else datos.append('archivo', archivo.files[0]);
     const boton = modo === 'aplicar' ? btnAplicar : btnRevisar; boton.disabled = true;
     try {
       const r = await enviar('importar_lideres', datos);
@@ -246,8 +249,36 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally { boton.disabled = false; }
   };
   btnRevisar.addEventListener('click', () => procesar('previsualizar'));
+  // Leer de Phoenix (2026-11-30): página por página (30 cada una), con avance; al terminar se muestra la vista previa.
+  $('btnLeerPhoenix')?.addEventListener('click', async () => {
+    const boton = $('btnLeerPhoenix'), avance = $('lidPhoenixAvance');
+    // 2026-11-30: una o varias empresas a la vez; se leen una tras otra y se juntan en una sola vista previa.
+    const marcadas = [...document.querySelectorAll('#lidEmpresas input:checked')];
+    if (!marcadas.length) { avance.textContent = 'Marca al menos una empresa.'; return; }
+    boton.disabled = true; archivo.value = ''; salida.innerHTML = ''; btnAplicar.classList.add('d-none'); phoenix = null;
+    try {
+      let filas = [];
+      for (const c of marcadas) {
+        const nombre = c.dataset.nombre, empresa = c.value;
+        avance.textContent = `Leyendo ${nombre}… página 1`;
+        const p1 = await llamar('tecnicos', `phoenix_cuadrillas&empresa=${empresa}&n=1`);
+        filas = filas.concat(p1.filas || []);
+        const paginas = Math.max(1, Math.ceil((p1.total || (p1.filas || []).length) / 30));
+        for (let n = 2; n <= paginas; n++) {
+          avance.textContent = `Leyendo ${nombre}… página ${n} de ${paginas}`;
+          filas = filas.concat((await llamar('tecnicos', `phoenix_cuadrillas&empresa=${empresa}&n=${n}`)).filas || []);
+        }
+      }
+      phoenix = { empresa: marcadas.map(c => c.value).join(','), filas };
+      avance.textContent = `${filas.length} cuadrillas activas leídas de Phoenix (${marcadas.map(c => c.dataset.nombre).join(' + ')}).`;
+      await procesar('previsualizar');
+    } catch (e) {
+      avance.textContent = '';
+      salida.innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;
+    } finally { boton.disabled = false; }
+  });
   btnAplicar.addEventListener('click', () => {
-    if (!confirm('¿Aplicar los cambios de la vista previa? Los técnicos que no vienen en el archivo quedarán inhabilitados.')) return;
+    if (!confirm(phoenix ? '¿Aplicar los cambios de la vista previa? Las cuadrillas de esa empresa que ya no están activas en Phoenix quedarán inhabilitadas.' : '¿Aplicar los cambios de la vista previa? Los técnicos que no vienen en el archivo quedarán inhabilitados.')) return;
     procesar('aplicar');
   });
   // Editar y eliminar un técnico de apoyo (T2) (2026-11-03): api/tecnicos.php?action=editar_t2 (datos, zona y partner, como el

@@ -39,7 +39,7 @@ if ($action === 'catalogo') {
 // 2. Ejecutar actualización automática de SLA (Transición a Penalidad Directa si supera 3 días)
 $pdo->exec("
     UPDATE observaciones_supervision 
-    SET estado_respuesta = 'Penalidad Directa' 
+    SET estado_respuesta = 'Penalidad Directa', penalidad_motivo = 'silencio' 
     WHERE estado_respuesta = 'Pendiente' AND COALESCE(anulado, 0) = 0 AND fecha_limite_respuesta < NOW()
 ");
 
@@ -56,7 +56,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
     $subopcionId = intval($_POST['subopcion_id'] ?? 0);
     $detalle = trim($_POST['detalle_observacion'] ?? '');
     $subsanacionInmediata = false;
-    $plazoDias = 3;
+    $fechaPersonalizada = null;
+    $plazoDias = 3; // tope normal: 3 días hábiles (~72 h)
+    // 2026-12-03 (pedido del usuario): si requiere regularización inmediata, el supervisor fija una fecha/hora más corta (nunca mayor a 72 h).
+    if (!empty($_POST['regularizacion_inmediata']) && !empty($_POST['fecha_limite_personalizada'])) {
+        $dtIn = DateTime::createFromFormat('Y-m-d\\TH:i', (string)$_POST['fecha_limite_personalizada']);
+        if ($dtIn && $dtIn > new DateTime() && $dtIn <= new DateTime(observationBusinessDeadline($plazoDias))) { $subsanacionInmediata = true; $fechaPersonalizada = $dtIn->format('Y-m-d H:i:s'); }
+    }
 
     if ($supervisionId <= 0 || $categoriaId <= 0 || $subopcionId <= 0 || empty($detalle)) {
         echo json_encode(['status' => 'error', 'message' => 'Complete la categoría, subopción, gravedad y detalle de la observación.']);
@@ -113,23 +119,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
     }
     // 2026-10-12: un solo comentario general (detalle_observacion); el comentario por foto es opcional.
 
-    $fechaLimite = $penalidadDirecta
-        ? date('Y-m-d H:i:s')
-        : ($subsanacionInmediata
-        ? date('Y-m-d 23:59:59')
-        : observationBusinessDeadline($plazoDias));
+    $fechaLimite = $penalidadDirecta ? date('Y-m-d H:i:s') : ($fechaPersonalizada ?? observationBusinessDeadline($plazoDias));
     $estadoInicial = $penalidadDirecta ? 'Penalidad Directa' : 'Pendiente';
+    $motivoInicial = $penalidadDirecta ? 'directa' : null; // Muy Grave = penalidad directa
 
     try {
         $stmt = $pdo->prepare("
             INSERT INTO observaciones_supervision (
                 supervision_id, creado_por, gravedad, categoria_id, subopcion_id,
                 detalle_observacion, foto_1, foto_comentario_1, foto_2, foto_comentario_2, foto_3, foto_comentario_3,
-                fecha_registro, fecha_limite_respuesta, plazo_subsanacion_dias, subsanacion_inmediata, estado_respuesta
+                fecha_registro, fecha_limite_respuesta, plazo_subsanacion_dias, subsanacion_inmediata, estado_respuesta, penalidad_motivo
             ) VALUES (
                 :sup_id, :creado_por, :grav, :cat_id, :sub_id,
                 :det, :f1, :fc1, :f2, :fc2, :f3, :fc3,
-                NOW(), :f_lim, :plazo, :inmediata, :estado
+                NOW(), :f_lim, :plazo, :inmediata, :estado, :motivo
             )
         ");
 
@@ -150,6 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
             ':plazo' => $plazoDias,
             ':inmediata' => $subsanacionInmediata ? 1 : 0
             ,':estado' => $estadoInicial
+            ,':motivo' => $motivoInicial
         ]);
         $observacionId = (int)$pdo->lastInsertId();
         notifyPartnerObservation($pdo, $observacionId, $supervisionId, (int)($supervision['partner_id'] ?? 0), $plazoDias, $subsanacionInmediata, $penalidadDirecta);
@@ -182,7 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'responder_checklist_pa
     if(!in_array($checklist['estado_respuesta'],['Pendiente','Reabierto'],true)){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Este checklist no está habilitado para recibir descargos.']);exit;}
     if(strtotime($checklist['fecha_limite'])<time()){http_response_code(422);echo json_encode(['status'=>'error','message'=>'El plazo de levantamiento ya venció.']);exit;}
     if($respuestaGeneral===''){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Ingrese el comentario general del levantamiento.']);exit;}
-    $itemsStmt=$pdo->prepare("SELECT id,descargo_foto FROM checklist_respuestas WHERE checklist_id=:id AND ((observacion IS NOT NULL AND TRIM(observacion)<>'') OR foto_evidencia IS NOT NULL)");$itemsStmt->execute([':id'=>$checklistId]);$itemRows=$itemsStmt->fetchAll();$itemIds=array_map('intval',array_column($itemRows,'id'));$existingPhotos=[];foreach($itemRows as $itemRow)$existingPhotos[(int)$itemRow['id']]=$itemRow['descargo_foto'];
+    $itemsStmt=$pdo->prepare("SELECT id,descargo_foto FROM checklist_respuestas WHERE checklist_id=:id AND " . sgsChecklistFallaSql());$itemsStmt->execute([':id'=>$checklistId]);$itemRows=$itemsStmt->fetchAll();$itemIds=array_map('intval',array_column($itemRows,'id'));$existingPhotos=[];foreach($itemRows as $itemRow)$existingPhotos[(int)$itemRow['id']]=$itemRow['descargo_foto'];
     if(!$itemIds){http_response_code(422);echo json_encode(['status'=>'error','message'=>'El checklist no tiene observaciones pendientes.']);exit;}
     $updates=[];
     foreach($itemIds as $itemId){$comment=trim((string)($_POST['comentario_item'][$itemId]??''));$fileKey='foto_item_'.$itemId;$photo=$existingPhotos[$itemId]??null;if($comment===''){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Ingrese el comentario de cada descargo.']);exit;}if(isset($_FILES[$fileKey])&&$_FILES[$fileKey]['error']===UPLOAD_ERR_OK){try{$validated=validateUploadedFile($_FILES[$fileKey],['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'],8*1024*1024);$name=randomUploadName('checklist_descargo_'.$itemId.'_',$validated['extension']);if(!move_uploaded_file($_FILES[$fileKey]['tmp_name'],UPLOAD_DIR.$name))throw new RuntimeException('No se pudo guardar una evidencia.');$photo=UPLOAD_URL.$name;}catch(RuntimeException $e){http_response_code(422);echo json_encode(['status'=>'error','message'=>$e->getMessage()]);exit;}}if(!$photo){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Adjunte una foto para cada descargo.']);exit;}$updates[]=[$itemId,$photo,$comment];}
@@ -253,13 +257,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'responder_partner') {
         exit;
     }
     if (strtotime((string)$obs['fecha_limite_respuesta']) < time()) {
-        $pdo->prepare("UPDATE observaciones_supervision SET estado_respuesta='Penalidad Directa' WHERE id=:id")->execute([':id'=>$obsId]);
-        echo json_encode(['status'=>'error','message'=>'El plazo de regularización venció. La observación pasó a Penalidad Directa.']);
+        $pdo->prepare("UPDATE observaciones_supervision SET estado_respuesta='Penalidad Directa', penalidad_motivo='silencio' WHERE id=:id")->execute([':id'=>$obsId]);
+        echo json_encode(['status'=>'error','message'=>'El plazo de regularización venció. La observación pasó a Silencio administrativo.']);
         exit;
     }
 
-    if (!in_array($obs['estado_respuesta'], ['Pendiente', 'Levantamiento rechazado', 'Apelación Rechazada'], true)) {
-        echo json_encode(['status' => 'error', 'message' => 'La observación ya tiene un descargo en revisión o fue cerrada.']);
+    if ($obs['estado_respuesta'] !== 'Pendiente') { // 2026-12-03: tras rechazo no hay nueva respuesta; solo un líder reabre
+        echo json_encode(['status' => 'error', 'message' => 'La observación ya no admite descargo (está en revisión, penalizada o cerrada).']);
         exit;
     }
 
@@ -324,7 +328,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'responder_partner') {
 
 // 5. Evaluación del Supervisor sobre la Apelación del Partner
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'actualizar_plazo') {
-    if (!Auth::can(Auth::PERM_OBSERVATION_VIEW)) { // 2026-11-11: según Permisos; además debe ser suya o tener "Observaciones de otros"
+    // Ampliar el plazo MIENTRAS la observación está pendiente (antes de penalizar). El dueño amplía hasta 72 h; un líder, más (2026-12-03).
+    if (!Auth::can(Auth::PERM_OBSERVATION_VIEW)) {
         http_response_code(403); echo json_encode(['status'=>'error','message'=>'No tiene permisos para actualizar el plazo.']); exit;
     }
     $input=json_decode(file_get_contents('php://input'),true)??$_POST;
@@ -333,17 +338,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'actualizar_plazo') {
     if(!$date){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Seleccione una fecha y hora válidas.']);exit;}
     $stmt=$pdo->prepare('SELECT s.supervisor_id,s.asignado_por,o.estado_respuesta FROM observaciones_supervision o JOIN supervisiones s ON s.id=o.supervision_id WHERE o.id=:id LIMIT 1');
     $stmt->execute([':id'=>$obsId]);$owner=$stmt->fetch();
-    if(!$owner||(!Auth::isAdministrative()&&!Auth::puede(Auth::PERM_OBSERVATION_MANAGE,$user)&&(int)$owner['supervisor_id']!==(int)$user['id']&&(int)$owner['asignado_por']!==(int)$user['id'])){http_response_code(403);echo json_encode(['status'=>'error','message'=>'No puede modificar el plazo de una observación ajena.']);exit;}
-    // El administrador puede ampliar el plazo aunque ya haya pasado a "Penalidad Directa" (2026-10-11):
-    // si la nueva fecha es futura, la observación vuelve a "Pendiente" para que el partner pueda responder.
-    $esAdmin = Auth::puede(Auth::PERM_OBSERVATION_MANAGE, $user); // ampliar plazos vencidos (2026-11-11: según Permisos)
-    $cerrada = in_array($owner['estado_respuesta'],['Levantamiento validado','Penalidad Directa'],true);
-    if($owner['estado_respuesta']==='Levantamiento validado' || ($cerrada && !$esAdmin)){http_response_code(422);echo json_encode(['status'=>'error','message'=>'La observación ya está cerrada.']);exit;}
-    $reabre = $esAdmin && $owner['estado_respuesta']==='Penalidad Directa' && $date > new DateTime();
-    $pdo->prepare('UPDATE observaciones_supervision SET fecha_limite_respuesta=:fecha' . ($reabre ? ", estado_respuesta='Pendiente'" : '') . ' WHERE id=:id')
+    $esLider = Auth::isAdministrative() || Auth::puede(Auth::PERM_OBSERVATION_EXTEND,$user) || Auth::puede(Auth::PERM_OBSERVATION_MANAGE,$user);
+    $esDueno = $owner && ((int)$owner['supervisor_id']===(int)$user['id'] || (int)$owner['asignado_por']===(int)$user['id']);
+    if(!$owner || (!$esLider && !$esDueno)){http_response_code(403);echo json_encode(['status'=>'error','message'=>'No puede modificar el plazo de una observación ajena.']);exit;}
+    if($owner['estado_respuesta']!=='Pendiente'){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Solo se amplía el plazo mientras la observación está pendiente. Si ya está penalizada, usa Reabrir.']);exit;}
+    if($date <= new DateTime()){http_response_code(422);echo json_encode(['status'=>'error','message'=>'La nueva fecha debe ser futura.']);exit;}
+    if(!$esLider && $date > new DateTime(observationBusinessDeadline(3))){http_response_code(422);echo json_encode(['status'=>'error','message'=>'El plazo no puede pasar de 72 horas. Un líder puede ampliarlo más.']);exit;}
+    $pdo->prepare('UPDATE observaciones_supervision SET fecha_limite_respuesta=:fecha WHERE id=:id')->execute([':fecha'=>$date->format('Y-m-d H:i:s'),':id'=>$obsId]);
+    win_log_error('audit_observation_deadline', 'Plazo de observación ampliado', ['observacion_id'=>$obsId, 'nuevo_plazo'=>$date->format('Y-m-d H:i'), 'por_lider'=>$esLider]);
+    echo json_encode(['status'=>'success','message'=>'Plazo de regularización ampliado.']);exit;
+}
+
+// Reabrir una observación penalizada (solo líder técnico o administrador): nuevo plazo, vuelve a Pendiente (2026-12-03, pedido del usuario).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'reabrir') {
+    if (!Auth::puede(Auth::PERM_OBSERVATION_REOPEN,$user) && !Auth::puede(Auth::PERM_OBSERVATION_MANAGE,$user)) {
+        http_response_code(403); echo json_encode(['status'=>'error','message'=>'No tiene permiso para reabrir observaciones.']); exit;
+    }
+    $input=json_decode(file_get_contents('php://input'),true)??$_POST;
+    $obsId=(int)($input['observacion_id']??0); $fecha=trim((string)($input['fecha_limite_respuesta']??''));
+    $date=DateTime::createFromFormat('Y-m-d\TH:i',$fecha);
+    if(!$date || $date <= new DateTime()){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Elige una fecha y hora futuras para el nuevo plazo.']);exit;}
+    $stmt=$pdo->prepare('SELECT o.estado_respuesta,o.supervision_id,s.partner_id FROM observaciones_supervision o JOIN supervisiones s ON s.id=o.supervision_id WHERE o.id=:id AND COALESCE(o.anulado,0)=0 LIMIT 1');
+    $stmt->execute([':id'=>$obsId]);$obsR=$stmt->fetch();
+    if(!$obsR){http_response_code(404);echo json_encode(['status'=>'error','message'=>'Observación no encontrada.']);exit;}
+    if(!in_array($obsR['estado_respuesta'],['Penalidad Directa','Levantamiento rechazado','No penalizado'],true)){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Solo se reabre una observación penalizada o cerrada.']);exit;}
+    $pdo->prepare("UPDATE observaciones_supervision SET estado_respuesta='Pendiente', penalidad_motivo=NULL, fecha_limite_respuesta=:fecha, evaluacion_supervisor=NULL, sustentacion_evaluacion=NULL, fecha_evaluacion=NULL, evaluado_por=NULL WHERE id=:id")
         ->execute([':fecha'=>$date->format('Y-m-d H:i:s'),':id'=>$obsId]);
-    win_log_error('audit_observation_deadline', 'Plazo de observación actualizado', ['observacion_id'=>$obsId, 'nuevo_plazo'=>$date->format('Y-m-d H:i'), 'estado_anterior'=>$owner['estado_respuesta'], 'reabierta'=>$reabre]);
-    echo json_encode(['status'=>'success','message'=>$reabre ? 'Plazo ampliado. La observación volvió a Pendiente para que el partner responda.' : 'Fecha de levantamiento actualizada.']);exit;
+    notifyPartnerObservation($pdo,$obsId,(int)$obsR['supervision_id'],(int)$obsR['partner_id'],3,false,false);
+    win_log_error('audit_observation_reopen','Observación reabierta',['observacion_id'=>$obsId,'estado_anterior'=>$obsR['estado_respuesta'],'nuevo_plazo'=>$date->format('Y-m-d H:i'),'actor_id'=>(int)$user['id']]);
+    echo json_encode(['status'=>'success','message'=>'Observación reabierta. El partner puede regularizar hasta el nuevo plazo.']);exit;
+}
+
+// Quitar la penalización: pasa a "No penalizado" (solo líder técnico o administrador) (2026-12-03, pedido del usuario).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'quitar_penalidad') {
+    if (!Auth::puede(Auth::PERM_OBSERVATION_PENALTY,$user) && !Auth::puede(Auth::PERM_OBSERVATION_MANAGE,$user)) {
+        http_response_code(403); echo json_encode(['status'=>'error','message'=>'No tiene permiso para quitar penalizaciones.']); exit;
+    }
+    $input=json_decode(file_get_contents('php://input'),true)??$_POST;
+    $obsId=(int)($input['observacion_id']??0); $motivo=trim((string)($input['motivo']??''));
+    if($motivo===''){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Escribe el motivo por el que no se penaliza.']);exit;}
+    $stmt=$pdo->prepare('SELECT estado_respuesta FROM observaciones_supervision WHERE id=:id AND COALESCE(anulado,0)=0 LIMIT 1');
+    $stmt->execute([':id'=>$obsId]);$est=$stmt->fetchColumn();
+    if($est===false){http_response_code(404);echo json_encode(['status'=>'error','message'=>'Observación no encontrada.']);exit;}
+    if(!in_array($est,['Penalidad Directa','Levantamiento rechazado'],true)){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Esta observación no está penalizada.']);exit;}
+    $pdo->prepare("UPDATE observaciones_supervision SET estado_respuesta='No penalizado', penalidad_motivo=NULL, evaluacion_supervisor='No penalizado', sustentacion_evaluacion=:m, fecha_evaluacion=NOW(), evaluado_por=:u WHERE id=:id")
+        ->execute([':m'=>$motivo,':u'=>(int)$user['id'],':id'=>$obsId]);
+    win_log_error('audit_observation_penalty','Penalización quitada (No penalizado)',['observacion_id'=>$obsId,'estado_anterior'=>$est,'motivo'=>$motivo,'actor_id'=>(int)$user['id']]);
+    echo json_encode(['status'=>'success','message'=>'La observación pasó a No penalizado.']);exit;
 }
 
 // Eliminar una observación o checklist (solo administrador, regla de negocio).
@@ -538,7 +579,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'evaluar_supervisor') {
             sustentacion_evaluacion = :sust,
             fecha_evaluacion = NOW(),
             evaluado_por = :evaluado_por,
-            estado_respuesta = :est
+            estado_respuesta = :est,
+            penalidad_motivo = :motivo
         WHERE id = :id
     ");
     $stmtUpd->execute([
@@ -546,6 +588,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'evaluar_supervisor') {
         ':sust' => $sustento,
         ':evaluado_por' => (int)$user['id'],
         ':est' => $nuevoEstado,
+        ':motivo' => $aprobado ? null : 'no_aprobado',
         ':id' => $obsId
     ]);
 

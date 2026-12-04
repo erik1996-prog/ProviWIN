@@ -3023,6 +3023,10 @@
                 </select>
               </div>
               <div class="field-bitacora full">
+                <div class="form-check"><input class="form-check-input" type="checkbox" id="edit_obs_inmediata"><label class="form-check-label" for="edit_obs_inmediata">Requiere regularización inmediata (elige una fecha/hora más corta que 72 h)</label></div>
+                <input type="datetime-local" id="edit_obs_fecha" class="form-control mt-2">
+              </div>
+              <div class="field-bitacora full">
                 <label for="edit_obs_det">Comentario de la observación *</label>
                 <textarea id="edit_obs_det" name="obs_detalle" placeholder="Describa el incumplimiento o la falta encontrada; vale para todas las fotos..."></textarea>
               </div>
@@ -3531,7 +3535,7 @@
     });
     savePartnerObservation?.addEventListener('click',async()=>{
       const data=new FormData();
-      data.append('supervision_id',rec.id);data.append('gravedad',document.getElementById('edit_obs_gravedad')?.value||'');data.append('categoria_id',document.getElementById('edit_obs_cat')?.value||'');data.append('subopcion_id',document.getElementById('edit_obs_sub')?.value||'');data.append('detalle_observacion',document.getElementById('edit_obs_det')?.value||'');
+      data.append('supervision_id',rec.id);data.append('gravedad',document.getElementById('edit_obs_gravedad')?.value||'');data.append('categoria_id',document.getElementById('edit_obs_cat')?.value||'');data.append('subopcion_id',document.getElementById('edit_obs_sub')?.value||'');data.append('detalle_observacion',document.getElementById('edit_obs_det')?.value||'');if(document.getElementById('edit_obs_inmediata')?.checked&&document.getElementById('edit_obs_fecha')?.value){data.append('regularizacion_inmediata','1');data.append('fecha_limite_personalizada',document.getElementById('edit_obs_fecha').value);}
       for(let i=1;i<=3;i++){const photo=document.getElementById(`edit_foto${i}`);const comment=formDetalle.querySelector(`[name="foto_comentario_${i}"]`);if(photo?.files?.[0])data.append(`foto_${i}`,photo.files[0]);data.append(`foto_comentario_${i}`,comment?.value||'');}
       const response=await fetch('api/observaciones.php?action=create',{method:'POST',headers:{'X-CSRF-Token':document.querySelector('meta[name="csrf-token"]')?.content||''},body:data});const result=await response.json();showToast(result.message,result.status==='success'?'success':'error');if(result.status==='success')openDetail(rec.id);
     });

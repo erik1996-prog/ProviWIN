@@ -542,7 +542,19 @@ if ($zonasUsuario !== null) $provinciasEditor = array_filter($provinciasEditor, 
         <li>Con la <strong>provincia</strong> el sistema busca su departamento y lo guarda como su <strong>zona</strong>. Si un técnico se movió de zona, se actualiza. Sin provincia, su zona no cambia.</li>
         <li>Los habilitados en el sistema que <strong>no</strong> vienen en el archivo se <strong>inhabilitan</strong> (no se borran; conservan su historial).</li>
       </ul>
-      <label class="form-label" for="archivoLideres">Archivo</label>
+      <!-- Desde Phoenix (2026-11-30, pedido del usuario): las cuadrillas ACTIVAS de una empresa, sin descargar Excel. -->
+      <div class="border rounded p-2 mb-3">
+        <span class="form-label d-block" id="lidEmpresasEtq"><i class="bi bi-cloud-download me-1"></i>Traer las cuadrillas activas de Phoenix (puedes marcar varias empresas)</span>
+        <div class="d-flex flex-wrap align-items-center gap-3" id="lidEmpresas" role="group" aria-labelledby="lidEmpresasEtq">
+          <div class="form-check mb-0"><input class="form-check-input" type="checkbox" value="34" id="lidEmp34" data-nombre="Gestión provincia"><label class="form-check-label" for="lidEmp34">Gestión provincia</label></div>
+          <div class="form-check mb-0"><input class="form-check-input" type="checkbox" value="22" id="lidEmp22" data-nombre="SGI Lima"><label class="form-check-label" for="lidEmp22">WI-NET TELECOM SGI (Lima)</label></div>
+          <div class="form-check mb-0"><input class="form-check-input" type="checkbox" value="2" id="lidEmp2" data-nombre="SGA Lima"><label class="form-check-label" for="lidEmp2">WI-NET TELECOM SGA (Lima)</label></div>
+          <div class="form-check mb-0"><input class="form-check-input" type="checkbox" value="35" id="lidEmp35" data-nombre="Postventa Lima"><label class="form-check-label" for="lidEmp35">Postventa (Lima)</label></div>
+          <button type="button" class="btn btn-outline-secondary ms-auto" id="btnLeerPhoenix"><i class="bi bi-search me-1"></i>Leer de Phoenix</button>
+        </div>
+        <small class="text-muted d-block mt-1" id="lidPhoenixAvance">Solo se inhabilitan las cuadrillas de las empresas marcadas que ya no están activas en Phoenix. La zona sale del sector operativo.</small>
+      </div>
+      <label class="form-label" for="archivoLideres">O sube un archivo Excel</label>
       <input type="file" class="form-control mb-3" id="archivoLideres" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
       <div id="cargaResultado"></div>
     </div>

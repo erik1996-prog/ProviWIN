@@ -84,7 +84,11 @@ class Auth {
     public const PERM_PARTNERS_EDIT = 'partners.edit';
     public const PERM_PARTNERS_DELETE = 'partners.delete';
     public const PERM_OBSERVATION_DELETE = 'observation.delete';
-    public const PERM_OBSERVATION_VOID = 'observation.void';     // 2026-11-25: anular observaciones y penalidades (desaparecen de su bandeja)
+    public const PERM_OBSERVATION_VOID = 'observation.void';
+    // 2026-12-03 (pedido del usuario): poderes de líder técnico sobre observaciones. El supervisor no los tiene; el administrador sí (automático).
+    public const PERM_OBSERVATION_REOPEN = 'observation.reopen';   // reabrir una observación penalizada (nuevo plazo para regularizar)
+    public const PERM_OBSERVATION_PENALTY = 'observation.penalty'; // quitar la penalización (pasar a No penalizado)
+    public const PERM_OBSERVATION_EXTEND = 'observation.extend';   // ampliar el plazo, incluso vencido o más de 72 h     // 2026-11-25: anular observaciones y penalidades (desaparecen de su bandeja)
 
     /** Orden de los roles (2026-10-27): un líder solo asigna roles por debajo del suyo. */
     public const NIVEL_ROL = ['Administrador' => 5, 'Gerente' => 4, 'Coordinador' => 3, 'Jefe de operaciones' => 2, 'Supervisor' => 1];
@@ -240,6 +244,9 @@ class Auth {
             self::PERM_OBSERVATION_REVIEW => ['group'=>'Control y recurrencia','label'=>'Ver Control y recurrencia: observaciones repetidas por técnico, partner y zona','action'=>'ver'],
             self::PERM_OBSERVATION_DELETE => ['group'=>'Observaciones','label'=>'Eliminar observaciones y penalidades (definitivo), ver las anuladas y restaurarlas','action'=>'eliminar'],
             self::PERM_OBSERVATION_VOID => ['boton'=>'Anular','group'=>'Observaciones','label'=>'Anular observaciones y penalidades de su bandeja: desaparecen para él y el partner (solo personal de WIN)','action'=>'editar'],
+            self::PERM_OBSERVATION_REOPEN => ['boton'=>'Reabrir','group'=>'Observaciones','label'=>'Reabrir una observación penalizada para dar un nuevo plazo de regularización (líder técnico; el supervisor no)','action'=>'editar'],
+            self::PERM_OBSERVATION_PENALTY => ['boton'=>'Quitar penalización','group'=>'Observaciones','label'=>'Cambiar una observación penalizada a No penalizado (líder técnico; el supervisor no)','action'=>'editar'],
+            self::PERM_OBSERVATION_EXTEND => ['boton'=>'Ampliar plazo','group'=>'Observaciones','label'=>'Ampliar el plazo de regularización, incluso vencido o más de 72 h (líderes y administrador)','action'=>'editar'],
             self::PERM_USERS_VIEW => ['group'=>'Usuarios y perfiles','label'=>'Ver usuarios (solo consulta; el partner ve solo a su partner y sus zonas)','action'=>'ver'],
             self::PERM_STAFF_MANAGE => ['boton'=>'Datos personales','group'=>'Usuarios y perfiles','label'=>'Agregar y editar personal (solo datos personales; sin acceso, rol ni activar)','action'=>'editar'],
             self::PERM_USERS_TEAM => ['boton'=>'Su equipo','group'=>'Usuarios y perfiles','label'=>'Registrar, editar, desbloquear y dar de baja a sus supervisores (directos o de partner; sus zonas, su área y sus permisos)','action'=>'editar'],

@@ -1274,6 +1274,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
             $obsSubId = intval($input['obs_subopcion_id'] ?? 0);
             $obsDetalle = trim($input['obs_detalle'] ?? '');
             $obsInmediata = false;
+            $obsFechaPersonalizada = null;
             $obsPlazoDias = 3;
 
             if ($obsCatId > 0 && $obsSubId > 0 && !empty($obsDetalle)) {
@@ -1303,22 +1304,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 }
                 // 2026-10-12: la observación lleva un solo comentario general (obs_detalle); ya no se pide uno por foto.
 
-                $fechaLimite = $obsPenalidadDirecta
-                    ? date('Y-m-d H:i:s')
-                    : ($obsInmediata
-                    ? date('Y-m-d 23:59:59')
-                    : observationBusinessDeadline($obsPlazoDias));
+                // 2026-12-03: regularización inmediata con fecha/hora (nunca mayor a 72 h).
+                if (!empty($input['obs_regularizacion_inmediata']) && !empty($input['obs_fecha_limite'])) {
+                    $dtObs = DateTime::createFromFormat('Y-m-d\\TH:i', (string)$input['obs_fecha_limite']);
+                    if ($dtObs && $dtObs > new DateTime() && $dtObs <= new DateTime(observationBusinessDeadline($obsPlazoDias))) { $obsInmediata = true; $obsFechaPersonalizada = $dtObs->format('Y-m-d H:i:s'); }
+                }
+                $fechaLimite = $obsPenalidadDirecta ? date('Y-m-d H:i:s') : ($obsFechaPersonalizada ?? observationBusinessDeadline($obsPlazoDias));
                 $obsEstadoInicial = $obsPenalidadDirecta ? 'Penalidad Directa' : 'Pendiente';
+                $obsMotivoInicial = $obsPenalidadDirecta ? 'directa' : null;
 
                 $stmtObsIns = $pdo->prepare("
                     INSERT INTO observaciones_supervision (
                         supervision_id, gravedad, categoria_id, subopcion_id,
                         detalle_observacion, foto_1, foto_comentario_1, foto_2, foto_comentario_2, foto_3, foto_comentario_3,
-                        fecha_registro, fecha_limite_respuesta, plazo_subsanacion_dias, subsanacion_inmediata, estado_respuesta
+                        fecha_registro, fecha_limite_respuesta, plazo_subsanacion_dias, subsanacion_inmediata, estado_respuesta, penalidad_motivo
                     ) VALUES (
                         :sup_id, :grav, :cat_id, :sub_id,
                         :det, :f1, :fc1, :f2, :fc2, :f3, :fc3,
-                        NOW(), :f_lim, :plazo, :inmediata, :estado_respuesta
+                        NOW(), :f_lim, :plazo, :inmediata, :estado_respuesta, :penalidad_motivo
                     )
                 ");
 
@@ -1337,7 +1340,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                     ':f_lim' => $fechaLimite,
                     ':plazo' => $obsPlazoDias,
                     ':inmediata' => $obsInmediata ? 1 : 0,
-                    ':estado_respuesta' => $obsEstadoInicial
+                    ':estado_respuesta' => $obsEstadoInicial,
+                    ':penalidad_motivo' => $obsMotivoInicial
                 ]);
                 $observacionId = (int)$pdo->lastInsertId();
                 notifyPartnerObservation($pdo, $observacionId, $supervisionId, (int)$partnerId, $obsPlazoDias, $obsInmediata, $obsPenalidadDirecta);

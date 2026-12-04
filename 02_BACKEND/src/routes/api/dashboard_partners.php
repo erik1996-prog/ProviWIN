@@ -9,6 +9,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/auth.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../config/observation_records.php'; // sgsChecklistFallaSql (2026-11-30)
 
 Auth::requireLogin();
 if (!Auth::puede(Auth::PERM_PARTNERS_DASHBOARD)) {
@@ -123,7 +124,7 @@ function sgsObservacionesPartners(PDO $pdo, array $f): array {
     $base = "SELECT p.id partner_id, p.nombre_partner, 'Campo' tipo, o.gravedad,
             COALESCE(sub.descripcion_subopcion, c.nombre_categoria, 'Observación') motivo,
             o.fecha_registro, o.fecha_limite_respuesta limite, o.fecha_respuesta_partner respuesta,
-            CASE WHEN o.estado_respuesta IN ('Apelación Aprobada','Levantamiento validado') THEN 'validada'
+            CASE WHEN o.estado_respuesta IN ('Apelación Aprobada','Levantamiento validado','No penalizado') THEN 'validada'
                  WHEN o.estado_respuesta IN ('Penalidad Directa','Apelación Rechazada','Levantamiento rechazado') THEN 'penalizada'
                  WHEN o.estado_respuesta IN ('Respondido','En revisión') THEN 'revision' ELSE 'pendiente' END grupo
         FROM observaciones_supervision o JOIN supervisiones s ON s.id = o.supervision_id JOIN partners p ON p.id = s.partner_id
@@ -134,7 +135,7 @@ function sgsObservacionesPartners(PDO $pdo, array $f): array {
             CASE ct.estado_respuesta WHEN 'Validado' THEN 'validada' WHEN 'Penalizado' THEN 'penalizada' WHEN 'En revisión' THEN 'revision' ELSE 'pendiente' END
         FROM checklist_respuestas cr JOIN checklists_tecnicos ct ON ct.id = cr.checklist_id JOIN supervisiones s ON s.id = ct.supervision_id
         JOIN partners p ON p.id = s.partner_id
-        WHERE ct.anulado = 0 AND ((cr.observacion IS NOT NULL AND TRIM(cr.observacion) <> '') OR cr.foto_evidencia IS NOT NULL) AND " . $filtro('ct.fecha_registro', '2');
+        WHERE ct.anulado = 0 AND " . sgsChecklistFallaSql('cr') . " AND " . $filtro('ct.fecha_registro', '2');
 
     $metricas = "COUNT(*) total,
         SUM(r.respuesta IS NOT NULL) respondidas,

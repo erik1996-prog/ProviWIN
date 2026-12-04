@@ -629,6 +629,10 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
                 <option value="Muy Grave">Muy Grave</option>
               </select>
             </div>
+            <div class="field-bitacora full">
+              <div class="form-check"><input class="form-check-input" type="checkbox" id="new_obs_inmediata" name="obs_regularizacion_inmediata" value="1"><label class="form-check-label" for="new_obs_inmediata">Requiere regularización inmediata (elige una fecha/hora más corta que 72 h)</label></div>
+              <input type="datetime-local" id="new_obs_fecha" name="obs_fecha_limite" class="form-control mt-2">
+            </div>
             <div class="field-bitacora">
               <label for="new_obs_cat">Categoría de Observación *</label>
               <select id="new_obs_cat" name="obs_categoria_id" disabled>

@@ -1,4 +1,11 @@
 <?php
+// Checklist (2026-11-30, pedido del usuario): un criterio es observación SOLO si salió mal. Un checklist que pasa bien queda en
+// su supervisión y no entra a Observaciones. Estados de falla de cada sección (Bueno/Regular/Malo/No tiene, Sí/No/Para cambio, Sí/No/Mal estado).
+const SGS_CHECKLIST_FALLAS = ['Malo', 'No tiene', 'No', 'Para cambio', 'Mal estado'];
+/** Condición SQL: el criterio del checklist salió mal ($alias = alias de checklist_respuestas, o vacío). */
+function sgsChecklistFallaSql(string $alias = ''): string {
+    return ($alias !== '' ? $alias . '.' : '') . "estado IN ('" . implode("','", SGS_CHECKLIST_FALLAS) . "')";
+}
 
 function observationRegisterFilters(array $source): array {
     return [
@@ -52,7 +59,7 @@ function observationRecordsBaseQuery(array $user, array $filters): array {
         o.fecha_limite_respuesta,o.estado_respuesta,o.respuesta_partner,o.fecha_respuesta_partner,o.respondido_por_partner,ur.nombre_completo respondido_por_nombre,
         o.descargo_foto_1,o.descargo_comentario_1,o.descargo_foto_2,o.descargo_comentario_2,o.descargo_foto_3,o.descargo_comentario_3,o.sustentacion_evaluacion,o.fecha_evaluacion,
         NULL comentario_general,NULL firma_supervisor,s.clasificacion_supervision,
-        COALESCE(o.anulado, 0) anulado,o.anulado_motivo,o.anulado_por,o.anulado_en,uanul.nombre_completo anulado_por_nombre
+        COALESCE(o.anulado, 0) anulado,o.anulado_motivo,o.anulado_por,o.anulado_en,uanul.nombre_completo anulado_por_nombre,o.penalidad_motivo
       FROM observaciones_supervision o JOIN supervisiones s ON s.id=o.supervision_id
       LEFT JOIN partners p ON p.id=s.partner_id LEFT JOIN usuarios u ON u.id=s.supervisor_id LEFT JOIN usuarios ur ON ur.id=o.respondido_por_partner
       LEFT JOIN usuarios uanul ON uanul.id=o.anulado_por
@@ -73,11 +80,11 @@ function observationRecordsBaseQuery(array $user, array $filters): array {
           WHEN 5 THEN DATE_ADD(ct.fecha_registro, INTERVAL 4 DAY)
           ELSE DATE_ADD(ct.fecha_registro, INTERVAL 3 DAY)
         END),ct.estado_respuesta,ct.respuesta_general_partner,ct.fecha_respuesta_partner,ct.respondido_por_partner,ur.nombre_completo,cr.descargo_foto,cr.descargo_comentario,NULL,NULL,NULL,NULL,ct.sustentacion_evaluacion,ct.fecha_evaluacion,ct.observacion_general,ct.firma_supervisor,s.clasificacion_supervision,
-        COALESCE(ct.anulado, 0),ct.anulado_motivo,ct.anulado_por,ct.anulado_en,uanul.nombre_completo
+        COALESCE(ct.anulado, 0),ct.anulado_motivo,ct.anulado_por,ct.anulado_en,uanul.nombre_completo,NULL penalidad_motivo
       FROM checklist_respuestas cr JOIN checklists_tecnicos ct ON ct.id=cr.checklist_id JOIN supervisiones s ON s.id=ct.supervision_id
       LEFT JOIN partners p ON p.id=s.partner_id LEFT JOIN usuarios u ON u.id=ct.supervisor_id LEFT JOIN usuarios ur ON ur.id=ct.respondido_por_partner
       LEFT JOIN usuarios uanul ON uanul.id=ct.anulado_por
-      WHERE (cr.observacion IS NOT NULL AND TRIM(cr.observacion)<>'') OR cr.foto_evidencia IS NOT NULL
+      WHERE " . sgsChecklistFallaSql('cr') . "
     ) registros WHERE 1=1";
     [$scopeSql,$params] = observationRegisterScope($user);
     $sql .= $scopeSql;
@@ -118,7 +125,7 @@ function observationRecordsBaseQuery(array $user, array $filters): array {
         $stateMap = [
             'Pendiente' => ['Pendiente'],
             'En revisión' => ['En revisión'],
-            'Validado' => ['Validado','Levantamiento validado','Apelación Aprobada'],
+            'Validado' => ['Validado','Levantamiento validado','Apelación Aprobada','No penalizado'],
             'Penalizado' => ['Penalizado','Levantamiento rechazado','Penalidad Directa','Apelación Rechazada'],
             'Reabierto' => ['Reabierto'],
         ];
@@ -236,4 +243,21 @@ function fetchObservationRecordsPage(PDO $pdo, array $user, array $filters, int 
 function sgsFotoCargada(?string $fecha): string {
     $t = $fecha ? strtotime($fecha) : false;
     return $t ? 'Cargada el ' . date('d/m/Y', $t) . ' a las ' . date('H:i', $t) : '';
+}
+
+/**
+ * Etiqueta visible del estado de una observación (2026-12-03, pedido del usuario): distingue las dos penalizaciones.
+ * silencio = "Silencio administrativo" (el partner no respondió); no_aprobado / Levantamiento rechazado = "No aprobado".
+ */
+function obsEstadoLabel(string $estado, ?string $motivo = ''): string {
+    if ($estado === 'Penalidad Directa') {
+        return $motivo === 'silencio' ? 'Silencio administrativo' : ($motivo === 'no_aprobado' ? 'No aprobado' : 'Penalidad Directa');
+    }
+    return match ($estado) {
+        'Levantamiento rechazado', 'Apelación Rechazada' => 'No aprobado',
+        'Levantamiento validado', 'Apelación Aprobada', 'Validado' => 'Validado',
+        'No penalizado' => 'No penalizado',
+        '' => 'Pendiente',
+        default => $estado,
+    };
 }

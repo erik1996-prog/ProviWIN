@@ -73,6 +73,12 @@ function sgsNovedades(): array {
         ['id' => 23, 'fecha' => '2026-11-26', 'icono' => 'bi-buildings', 'titulo' => 'Varias empresas: WIN, Ultra y Perú Fibra',
          'texto' => 'Cada partner indica para qué empresas trabaja y cada usuario, qué empresas supervisa. Al registrar una supervisión eliges la empresa y solo salen sus partners.',
          'url' => 'index.php?page=partners', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_PARTNERS_EDIT, $u) || Auth::puede(Auth::PERM_USERS_MANAGE, $u)],
+        ['id' => 24, 'fecha' => '2026-11-30', 'icono' => 'bi-cloud-download', 'titulo' => 'Cuadrillas desde Phoenix',
+         'texto' => 'En Cargar técnicos líderes ahora puedes traer las cuadrillas activas de Phoenix (Gestión provincia, SGI o SGA): ves los nuevos, los que cambiaron de nombre, partner o zona y los que ya no están activos, y aplicas.',
+         'url' => 'index.php?page=cuadrillas', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CUADRILLAS_IMPORT, $u)],
+        ['id' => 25, 'fecha' => '2026-12-03', 'icono' => 'bi-shield-exclamation', 'titulo' => 'Observaciones: penalizaciones y plazos',
+         'texto' => 'Ahora se distingue la penalización por Silencio administrativo (el partner no respondió) de la de No aprobado (el supervisor no aprobó). El supervisor puede fijar una regularización inmediata con fecha y hora, y los líderes técnicos pueden reabrir, quitar penalizaciones y ampliar el plazo.',
+         'url' => 'index.php?page=registro_observaciones', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_OBSERVATION_VIEW, $u)],
     ];
 }
 

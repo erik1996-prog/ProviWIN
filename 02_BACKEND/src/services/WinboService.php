@@ -163,6 +163,44 @@ class WinboService {
     // tareas traen sus fotos), así que se piden pocas a la vez, solo las que se muestran, y se guardan todo el día para todos
     // (las que aún no tienen foto se vuelven a buscar a los 30 min).
     public const CASAS_POR_PEDIDO = 6;
+
+    // ── Cuadrillas técnicas (2026-11-30, pedido del usuario): Configuración → Cuadrillas técnicas de Phoenix ─────────────────
+    /** Empresas de Phoenix que se pueden actualizar: id => nombre. */
+    public const EMPRESAS_CUADRILLAS = [34 => 'Gestión provincia', 22 => 'WI-NET TELECOM SGI (Lima)', 2 => 'WI-NET TELECOM SGA (Lima)', 35 => 'Postventa (Lima)'];
+    /** Ciudad del sector operativo («TRUJILLO - NORTE 1») → provincia del sistema. Chiclayo y Lambayeque son la misma zona. */
+    private const CIUDAD_PROVINCIA = ['LAMBAYEQUE' => 'CHICLAYO'];
+
+    /**
+     * Una página (30) de cuadrillas ACTIVAS de esa empresa: ['total' => n (solo en la 1), 'filas' => [['nombre', 'partner',
+     * 'provincia', 'estado', 'refrigerio'], …]]. La provincia sale de la ciudad más repetida en sus sectores operativos.
+     */
+    public function cuadrillas(int $empresa, int $pagina): array {
+        if (!isset(self::EMPRESAS_CUADRILLAS[$empresa])) throw new InvalidArgumentException('Empresa no válida.');
+        if (!is_file($this->cookie)) $this->conectar();
+        $pasos = $pagina === 1 ? [['ruta' => '/Paginas/Cuadrillas/grilla.aspx?tc=1&id=12&edit=S', 'json' => null]] : [];
+        $pasos[] = ['ruta' => '/Paginas/Cuadrillas/Grilla.aspx/cargarGrilla', 'json' => ['Nombre' => '', 'tipoCuadri' => 1, 'sectorOpeId' => null,
+            'tipoProducId' => null, 'dia' => '0', 'CodigoPersonalizado' => '', 'CodiEsta' => '1', 'Empresa' => (string)$empresa, 'Pais' => null,
+            'pagiActu' => max(1, $pagina), 'idPage' => 12, 'enRefrigerio' => '0', 'CodiTiposCosto' => '']];
+        $textos = $this->pedir($pasos);
+        $d = self::decodificar((string)end($textos));
+        if (empty($d['html']) && $pagina === 1 && (string)($d['registros'] ?? '') !== '0') $this->conectar(); // la sesión pudo caer
+        $filas = [];
+        foreach (self::tablaPrincipal((string)($d['html'] ?? '')) ?? [] as $f) {
+            $c = $f['celdas'];
+            if (!empty($f['th']) || count($c) < 19) continue;
+            // Columnas: 1 nombre (con el círculo «P1» delante), 4 proveedor, 14 estado, 15 personalizado (nombre limpio), 17 en refrigerio, 18 sectores.
+            $nombre = trim($c[15] ?? '') !== '' ? trim($c[15]) : trim(preg_replace('/^[A-Z]\d+(?=[A-Z]\s*\d)/u', '', (string)$c[1]));
+            $ciudades = [];
+            foreach (array_filter(array_map('trim', explode(',', (string)($c[18] ?? '')))) as $s) {
+                $ciudad = mb_strtoupper(trim(preg_replace('/\s*-.*$|\s+(NORTE|SUR|ESTE|OESTE|CENTRO)\s*\d*$/iu', '', $s)), 'UTF-8');
+                if ($ciudad !== '') $ciudades[self::CIUDAD_PROVINCIA[$ciudad] ?? $ciudad] = ($ciudades[self::CIUDAD_PROVINCIA[$ciudad] ?? $ciudad] ?? 0) + 1;
+            }
+            arsort($ciudades);
+            $filas[] = ['nombre' => $nombre, 'partner' => trim((string)($c[4] ?? '')), 'provincia' => (string)(array_key_first($ciudades) ?? ''),
+                'estado' => trim((string)($c[14] ?? '')), 'refrigerio' => trim((string)($c[17] ?? ''))];
+        }
+        return ['total' => (int)($d['registros'] ?? 0), 'filas' => $filas];
+    }
     public const TAREA_CASA ='/FACHADA|FOTO\s+(DEL\s+)?DOMICILIO/i';
     private const CASA_REINTENTO = 1800;
 

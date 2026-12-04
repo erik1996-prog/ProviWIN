@@ -48,16 +48,17 @@ function openChecklistDetail(row){
     document.getElementById('checklistSupervisionId').value=detail.supervision_id||'';
     document.getElementById('checklistDetailCrew').textContent=`${detail.codigo||'Sin código'} · Cuadrilla / T1: ${detail.tecnico1||detail.cuadrilla||'Sin cuadrilla'}`;
     document.getElementById('checklistDetailMeta').innerHTML=`
-      <div class="row g-2 align-items-center">
-        <div class="col-md-3"><strong>Código:</strong> ${obsEscape(detail.codigo||'Sin código')}</div>
-        <div class="col-md-3"><strong>Partner:</strong> ${obsEscape(detail.partner||'Sin partner')}</div>
-        <div class="col-md-3"><strong>Técnico T1:</strong> <span class="badge bg-light text-dark border px-2 py-1"><i class="bi bi-person-fill me-1 text-primary"></i>${obsEscape(detail.tecnico1||detail.cuadrilla||'Sin asignar')}${detail.tecnico1_dni ? ` (${obsEscape(detail.tecnico1_dni)})` : ''}</span></div>
-        ${detail.tecnico2 ? `<div class="col-md-3"><strong>Técnico T2:</strong> ${obsEscape(detail.tecnico2)}</div>` : ''}
-        <div class="col-md-3"><strong>Ingreso:</strong> ${obsEscape(detail.fecha)}</div>
-        <div class="col-md-3"><strong>Fecha límite:</strong> ${obsEscape(detail.plazo||'No aplica')}</div>
-        <div class="col-md-3"><strong>Estado:</strong> ${obsEscape(detail.estado)}</div>
-        <div class="col-md-3"><strong>Supervisor:</strong> ${obsEscape(detail.supervisor||'Sin asignar')}</div>
-        <div class="col-md-6"><strong>Ubicación:</strong> ${obsEscape(detail.ubicacion||'No registrada')}</div>
+      <!-- 2026-11-30: ficha de consulta (etiqueta arriba, valor abajo): los nombres largos bajan de línea y nada se monta. -->
+      <div class="sgs-ficha-datos">
+        <div class="sgs-dato"><span class="sgs-dato-etiqueta">Código</span><span class="sgs-dato-valor">${obsEscape(detail.codigo||'Sin código')}</span></div>
+        <div class="sgs-dato"><span class="sgs-dato-etiqueta">Partner</span><span class="sgs-dato-valor">${obsEscape(detail.partner||'Sin partner')}</span></div>
+        <div class="sgs-dato sgs-dato--ancho"><span class="sgs-dato-etiqueta">Técnico T1</span><span class="sgs-dato-valor">${obsEscape(detail.tecnico1||detail.cuadrilla||'Sin asignar')}${detail.tecnico1_dni ? ` (${obsEscape(detail.tecnico1_dni)})` : ''}</span></div>
+        ${detail.tecnico2 ? `<div class="sgs-dato sgs-dato--ancho"><span class="sgs-dato-etiqueta">Técnico T2</span><span class="sgs-dato-valor">${obsEscape(detail.tecnico2)}</span></div>` : ''}
+        <div class="sgs-dato"><span class="sgs-dato-etiqueta">Ingreso</span><span class="sgs-dato-valor">${obsEscape(detail.fecha)}</span></div>
+        <div class="sgs-dato"><span class="sgs-dato-etiqueta">Fecha límite</span><span class="sgs-dato-valor">${obsEscape(detail.plazo||'No aplica')}</span></div>
+        <div class="sgs-dato"><span class="sgs-dato-etiqueta">Estado</span><span class="sgs-dato-valor">${obsEscape(detail.estado)}</span></div>
+        <div class="sgs-dato"><span class="sgs-dato-etiqueta">Supervisor</span><span class="sgs-dato-valor">${obsEscape(detail.supervisor||'Sin asignar')}</span></div>
+        <div class="sgs-dato sgs-dato--ancho"><span class="sgs-dato-etiqueta">Ubicación</span><span class="sgs-dato-valor">${obsEscape(detail.ubicacion||'No registrada')}</span></div>
       </div>
       ${detail.anulado ? `
         <div class="alert alert-secondary mt-3 mb-0 d-flex align-items-center gap-2">
@@ -140,7 +141,7 @@ document.getElementById('formRevision')?.addEventListener('submit',async event=>
 });
 // Detalle de la observación: datos de la orden, hallazgo con fotos y seguimiento (respuesta del partner y evaluación WIN)
 let flowActual = null;
-const flowEstadoClase = estado => ['Levantamiento validado','Apelación Aprobada'].includes(estado) ? 'bg-success' : (['Levantamiento rechazado','Penalidad Directa','Apelación Rechazada'].includes(estado) ? 'bg-danger' : (estado === 'En revisión' ? 'bg-info text-dark' : 'bg-warning text-dark'));
+const flowEstadoClase = estado => ['Levantamiento validado','Apelación Aprobada','No penalizado'].includes(estado) ? 'bg-success' : (['Levantamiento rechazado','Penalidad Directa','Apelación Rechazada'].includes(estado) ? 'bg-danger' : (estado === 'En revisión' ? 'bg-info text-dark' : 'bg-warning text-dark'));
 const flowFotos = (fotos, prefijo) => fotos.length
   ? fotos.map((f, i) => `<button type="button" class="sgs-obs-foto flow-original-photo" data-photo="${obsEscape(f.url)}" data-title="${prefijo} ${i + 1}">${f.cargada ? `<small class="sgs-foto-hora">${obsEscape(f.cargada)}</small>` : ''}<img src="${obsEscape(f.url)}" alt="${prefijo} ${i + 1}" loading="lazy">${f.comment ? `<span>${obsEscape(f.comment)}</span>` : ''}</button>`).join('')
   : '<p class="text-muted small mb-0">Sin fotos.</p>';
@@ -160,13 +161,13 @@ document.querySelectorAll('.btn-detalle-flujo').forEach(button => button.addEven
         ${d.anulado_motivo ? `<div class="small mt-1 text-muted">Motivo: ${obsEscape(d.anulado_motivo)}</div>` : ''}
       </div>
     </div>` : '';
-  document.getElementById('flowEstado').innerHTML = bannerAnulado + `<span class="badge ${d.anulado ? 'bg-secondary' : flowEstadoClase(d.estado)}">${obsEscape(d.anulado ? 'Anulada' : d.estado)}</span>`
+  document.getElementById('flowEstado').innerHTML = bannerAnulado + `<span class="badge ${d.anulado ? 'bg-secondary' : flowEstadoClase(d.estado)}">${obsEscape(d.anulado ? 'Anulada' : (d.estado_label || d.estado))}</span>`
     + (!d.anulado && d.plazo ? `<span class="${vencido ? 'text-danger fw-semibold' : 'text-muted'}"><i class="bi bi-alarm me-1"></i>Plazo para regularizar: <strong>${obsEscape(d.plazo)}</strong></span>` : '');
   const dato = (etiqueta, valor) => `<div><dt>${etiqueta}</dt><dd>${obsEscape(valor || '—')}</dd></div>`;
   document.getElementById('flowDatos').innerHTML = dato('Pedido o ticket', d.codigo) + dato('Fecha de ingreso', d.fecha) + dato('Plazo para regularizar', d.anulado ? 'Anulada' : (d.plazo || 'No aplica'))
     + dato('Partner', d.partner) + dato('Técnico T1', d.tecnico1 ? `${d.tecnico1}${d.tecnico1_dni ? ` (${d.tecnico1_dni})` : ''}` : (d.cuadrilla || 'Sin asignar'))
     + (d.tecnico2 ? dato('Técnico T2', d.tecnico2) : '')
-    + dato('Departamento', [d.departamento, d.zona].filter(Boolean).join(' · ')) + dato('Supervisor', d.supervisor);
+    + dato('Departamento', [...new Set([d.departamento, d.zona].filter(Boolean))].join(' · ')) + dato('Supervisor', d.supervisor);
   document.getElementById('flowTitulo').textContent = d.titulo || 'Observación registrada';
   const grav = document.getElementById('flowGravedad');
   grav.textContent = d.gravedad || 'Sin gravedad';
@@ -187,12 +188,16 @@ document.querySelectorAll('.btn-detalle-flujo').forEach(button => button.addEven
   const btnRestaurar = document.getElementById('flowRestaurar');
   const btnAmpliar = document.getElementById('flowAmpliar');
   const btnResponder = document.getElementById('flowResponder');
+  const btnReabrir = document.getElementById('flowReabrir');
+  const btnQuitarPenalidad = document.getElementById('flowQuitarPenalidad');
   if (btnEliminar) btnEliminar.classList.toggle('d-none', !d.puede_eliminar);
   if (btnAnular) btnAnular.classList.toggle('d-none', !d.puede_anular);
   if (btnRestaurar) btnRestaurar.classList.toggle('d-none', !d.puede_restaurar);
   if (btnAmpliar) btnAmpliar.classList.toggle('d-none', !d.puede_ampliar);
   if (btnResponder) btnResponder.classList.toggle('d-none', !d.puede_responder);
-  document.getElementById('flowAcciones').classList.toggle('d-none', !d.puede_eliminar && !d.puede_anular && !d.puede_restaurar && !d.puede_ampliar && !d.puede_responder);
+  if (btnReabrir) btnReabrir.classList.toggle('d-none', !d.puede_reabrir);
+  if (btnQuitarPenalidad) btnQuitarPenalidad.classList.toggle('d-none', !d.puede_quitar_penalidad);
+  document.getElementById('flowAcciones').classList.toggle('d-none', !d.puede_eliminar && !d.puede_anular && !d.puede_restaurar && !d.puede_ampliar && !d.puede_responder && !d.puede_reabrir && !d.puede_quitar_penalidad);
   bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFlowDetail')).show();
 }));
 document.getElementById('flowResponder')?.addEventListener('click', () => {
@@ -327,6 +332,40 @@ document.getElementById('formAnularObs')?.addEventListener('submit', async event
 });
 document.getElementById('modalFlowDetail')?.addEventListener('click',event=>{const button=event.target.closest('.flow-original-photo');if(!button)return;document.getElementById('observationPhotoImage').src=button.dataset.photo;document.getElementById('observationPhotoTitle').textContent=button.dataset.title||'Evidencia original';bootstrap.Modal.getOrCreateInstance(document.getElementById('modalObservationPhoto')).show();});
 document.querySelectorAll('.btn-editar-plazo').forEach(button=>button.addEventListener('click',()=>{document.getElementById('plazoObsId').value=button.dataset.id;document.getElementById('plazoFecha').value=button.dataset.fecha;bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPlazo')).show();}));
+// Reabrir y quitar penalización (2026-12-03, pedido del usuario).
+const sgsIsoLocal = horas => { const d = new Date(Date.now() + horas * 3600000); d.setSeconds(0, 0); const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+document.getElementById('flowReabrir')?.addEventListener('click', () => {
+  if (!flowActual) return;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFlowDetail')).hide();
+  document.getElementById('reabrirObsId').value = flowActual.id;
+  document.getElementById('reabrirFecha').value = sgsIsoLocal(24);
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modalReabrir')).show();
+});
+document.getElementById('flowQuitarPenalidad')?.addEventListener('click', () => {
+  if (!flowActual) return;
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFlowDetail')).hide();
+  document.getElementById('quitarPenalidadObsId').value = flowActual.id;
+  document.getElementById('quitarPenalidadMotivo').value = '';
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('modalQuitarPenalidad')).show();
+});
+document.getElementById('formReabrir')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    const response = await fetch('api/observaciones.php?action=reabrir', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken }, body: JSON.stringify({ observacion_id: Number(document.getElementById('reabrirObsId').value), fecha_limite_respuesta: document.getElementById('reabrirFecha').value }) });
+    const result = await response.json();
+    window.showToast(result.message || 'Procesado.', result.status === 'success' ? 'success' : 'error');
+    if (result.status === 'success') location.reload();
+  } catch (error) { window.showToast('No se pudo reabrir la observación.', 'error'); }
+});
+document.getElementById('formQuitarPenalidad')?.addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    const response = await fetch('api/observaciones.php?action=quitar_penalidad', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken }, body: JSON.stringify({ observacion_id: Number(document.getElementById('quitarPenalidadObsId').value), motivo: document.getElementById('quitarPenalidadMotivo').value }) });
+    const result = await response.json();
+    window.showToast(result.message || 'Procesado.', result.status === 'success' ? 'success' : 'error');
+    if (result.status === 'success') location.reload();
+  } catch (error) { window.showToast('No se pudo quitar la penalización.', 'error'); }
+});
 document.getElementById('formPlazo')?.addEventListener('submit',async event=>{event.preventDefault();try{const response=await fetch('api/observaciones.php?action=actualizar_plazo',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({observacion_id:Number(document.getElementById('plazoObsId').value),fecha_limite_respuesta:document.getElementById('plazoFecha').value})});const result=await response.json();window.showToast(result.message||'Fecha procesada.',result.status==='success'?'success':'error');if(result.status==='success')location.reload()}catch(error){window.showToast('No se pudo actualizar la fecha de levantamiento.','error')}});
 }
 sgsVistaObservaciones();

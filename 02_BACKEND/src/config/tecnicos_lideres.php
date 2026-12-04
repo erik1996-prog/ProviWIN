@@ -23,6 +23,19 @@ function sgsNombreLider(string $nombre): string {
  * Devuelve su id; si algo no cumple, lanza Exception con el motivo.
  */
 function sgsRegistrarTecnico(PDO $pdo, int $tipo, string $nombre, string $dni, int $partnerId, ?string $departamento, ?string $provincia, ?string $celular = null): int {
+    // 2026-11-30 (pedido del usuario): un T1 con un DNI que ya es de otro T1 es la misma persona que cambió de nomenclatura (pasó
+    // de SGA a SGI, a Postventa…): se actualiza ese registro (nombre, partner, zona y queda habilitado) y conserva su historial.
+    if ($tipo === 1 && preg_match('/^\d{8}$/', trim($dni))) {
+        $st = $pdo->prepare("SELECT id FROM tecnicos WHERE dni = :dni AND COALESCE(tipo_tecnico, 1) = 1 AND estado_operativo <> 'Blacklist' LIMIT 1");
+        $st->execute([':dni' => trim($dni)]);
+        if ($mismo = (int)$st->fetchColumn()) {
+            [$nombre, $dni, $celular] = sgsValidarDatosTecnico($pdo, 1, $nombre, $dni, $partnerId, $celular, $mismo);
+            $pdo->prepare("UPDATE tecnicos SET nombre_tecnico = :n, partner_id = :p, departamento = COALESCE(:dep, departamento), provincia = COALESCE(:prov, provincia),
+                    celular = COALESCE(:cel, celular), estado_operativo = 'Habilitado' WHERE id = :id")
+                ->execute([':n' => $nombre, ':p' => $partnerId, ':dep' => $departamento ?: null, ':prov' => $provincia ?: null, ':cel' => $celular ?: null, ':id' => $mismo]);
+            return $mismo;
+        }
+    }
     [$nombre, $dni, $celular] = sgsValidarDatosTecnico($pdo, $tipo, $nombre, $dni, $partnerId, $celular);
     $pdo->prepare("INSERT INTO tecnicos (nombre_tecnico, dni, celular, tipo_tecnico, estado_operativo, partner_id, departamento, provincia, fecha_registro)
             VALUES (:n, :dni, :cel, :tipo, 'Habilitado', :p, :dep, :prov, NOW())")
@@ -156,11 +169,25 @@ function sgsValidarDatosTecnico(PDO $pdo, int $tipo, string $nombre, string $dni
  * La persona detrás de la nomenclatura, para reconocerla aunque cambie el inicio:
  * "P 4 DOMINION SGI JUAN PEREZ" y "P 12 OLMA SGA JUAN PEREZ" → "JUAN PEREZ".
  */
+// 2026-11-30: también las nomenclaturas de Lima (K 4…, D 2…, O 1…) y las que no dicen SGI/SGA (Postventa: «K 1 TRASLADO BMP
+// MARCOS CUELLAR CAMPOS» = «K 7 BMP SGA MARCOS CUELLAR CAMPOS» → «MARCOS CUELLAR CAMPOS»). Se quitan, desde el inicio, las
+// palabras de la nomenclatura: tipo de trabajo, nombres de partners y SGI/SGA.
 function sgsPersonaLider(string $nombre): string {
+    static $palabras = null;
+    if ($palabras === null) {
+        $palabras = array_flip(['TRASLADO', 'MOTOWIN', 'POSTVENTA', 'M&D', 'D&M', 'SGI', 'SGA', 'INSTALACION', 'INSTALACIONES', 'AVERIA', 'AVERIAS']);
+        try {
+            if (class_exists('Database')) foreach (Database::getConnection()->query('SELECT nombre_partner FROM partners')->fetchAll(PDO::FETCH_COLUMN) as $p)
+                foreach (preg_split('/\s+/u', normalizeImportText((string)$p)) as $w) if ($w !== '') $palabras[$w] = 1;
+        } catch (Throwable $e) { /* sin la lista de partners, igual se quitan las palabras fijas */ }
+    }
     $n = normalizeImportText($nombre);
-    $sinPrefijo = preg_replace('/^P\s*\d+\s+(?:.*?\s)?(?:SG[IA]\s+)+/u', '', $n, 1, $cuantos);
-    if (!$cuantos) $sinPrefijo = preg_replace('/^P\s*\d+\s+/u', '', $n);
-    return trim($sinPrefijo) !== '' ? trim($sinPrefijo) : $n;
+    $sin = trim((string)preg_replace('/^[A-Z]\s*\d+\s+/u', '', $n));
+    if (preg_match('/^(?:.*\s)?SG[IA]\s+(.+)$/u', $sin, $m)) $sin = $m[1];   // con SGI/SGA: la persona va después
+    $t = preg_split('/\s+/u', $sin);
+    while (count($t) > 1 && isset($palabras[$t[0]])) array_shift($t);
+    $persona = trim(implode(' ', $t));
+    return $persona !== '' ? $persona : $n;
 }
 
 /** Filas del Excel → [['fila' => n, 'nombre' => …, 'partner' => …, 'provincia' => …]]. Reconoce encabezados o toma las tres primeras columnas. */
@@ -213,7 +240,8 @@ function sgsTextoZona(?string $provincia, ?string $departamento): string {
 }
 
 /** Calcula (y si $aplicar, ejecuta) los cambios. Devuelve el resumen para la vista previa. */
-function sgsImportarLideres(PDO $pdo, array $filas, bool $aplicar, int $actorId): array {
+// $alcance (2026-11-30): si se pasa, solo se inhabilitan los líderes que cumplen esa condición (Phoenix actualiza una empresa a la vez).
+function sgsImportarLideres(PDO $pdo, array $filas, bool $aplicar, int $actorId, ?callable $alcance = null): array {
     $partners = $pdo->query("SELECT id, nombre_partner FROM partners WHERE estado = 1")->fetchAll(PDO::FETCH_ASSOC);
     $lideres = $pdo->query("SELECT t.id, t.nombre_tecnico, t.partner_id, t.estado_operativo, t.provincia, t.departamento, p.nombre_partner
         FROM tecnicos t LEFT JOIN partners p ON p.id = t.partner_id WHERE COALESCE(t.tipo_tecnico, 1) = 1")->fetchAll(PDO::FETCH_ASSOC);
@@ -302,7 +330,7 @@ function sgsImportarLideres(PDO $pdo, array $filas, bool $aplicar, int $actorId)
         else $acciones[] = ['actualizar', (int)$existente['id'], $nombre, $partner['id'] ? (int)$partner['id'] : null, $zona];
     }
     foreach ($lideres as $l) {
-        if (!isset($usados[$l['id']]) && $l['estado_operativo'] === 'Habilitado') {
+        if (!isset($usados[$l['id']]) && $l['estado_operativo'] === 'Habilitado' && (!$alcance || $alcance($l))) {
             $r['desactivar'][] = ['nombre' => $l['nombre_tecnico'], 'partner' => $l['nombre_partner'] ?? '—'];
             $acciones[] = ['inhabilitar', (int)$l['id']];
         }
@@ -374,4 +402,38 @@ function sgsEscribirXlsx(array $filas, string $hoja = 'Hoja1', bool $colorWin = 
         'xl/worksheets/sheet1.xml' => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' . $anchos . '</cols><sheetData>' . $datos . '</sheetData></worksheet>',
     ];
     return sgsEmpaquetarZip($archivos); // zip propio: ZipArchive puede faltar y PharData genera archivos que Excel no abre
+}
+
+/**
+ * Líderes que pertenecen a una empresa de Phoenix (2026-11-30): 34 Gestión provincia = fuera de Lima, Callao y Norte Chico;
+ * 22 SGI y 2 SGA = de esas zonas y con esa nomenclatura; 35 Postventa (2026-11-30) = de esas zonas y SIN SGI ni SGA en el nombre
+ * (p. ej. «K 1 TRASLADO BMP …»). Solo estos se inhabilitan si ya no vienen activos en Phoenix.
+ */
+function sgsAlcanceEmpresaPhoenix(int $empresa): callable {
+    require_once __DIR__ . '/territorial.php';
+    return static function (array $l) use ($empresa): bool {
+        if (trim((string)($l['departamento'] ?? '')) === '') return false;   // sin zona: no se toca
+        $zona = mb_strtoupper(sgsZonaDeUbicacion($l['departamento'], $l['provincia'] ?? ''), 'UTF-8');
+        $lima = in_array($zona, SGS_ZONAS_CUADRILLA_POR_AREA, true);
+        if ($empresa === 34) return !$lima;
+        if ($empresa === 35) return $lima && sgsAreaCuadrilla($zona, $l['nombre_tecnico']) === null && !preg_match('/(?<![A-Z0-9])SG[IA](?![A-Z0-9])/', mb_strtoupper($l['nombre_tecnico'], 'UTF-8'));
+        return $lima && sgsAreaCuadrilla($zona, $l['nombre_tecnico']) === ($empresa === 22 ? 'SGI' : 'SGA');
+    };
+}
+/**
+ * El DNI ya lo tiene OTRO técnico líder que es la misma persona con otra nomenclatura (2026-11-30, pedido del usuario: pasó de
+ * SGI a SGA, a Postventa…). Ese registro viejo cede el DNI y queda inhabilitado (conserva su historial); así el que se edita
+ * puede guardarlo. Si el DNI es de otra persona o de un técnico de apoyo, no hace nada (sigue el aviso de DNI repetido).
+ */
+function sgsCederDniMismaPersona(PDO $pdo, ?string $dni, int $propioId, string $nombre): void {
+    $dni = trim((string)$dni);
+    if (!preg_match('/^\d{8}$/', $dni) || trim($nombre) === '') return;
+    $st = $pdo->prepare('SELECT id, nombre_tecnico, estado_operativo FROM tecnicos WHERE dni = :dni AND id <> :id AND COALESCE(tipo_tecnico, 1) = 1 LIMIT 1');
+    $st->execute([':dni' => $dni, ':id' => $propioId]);
+    $otro = $st->fetch(PDO::FETCH_ASSOC);
+    if (!$otro || sgsPersonaLider($otro['nombre_tecnico']) !== sgsPersonaLider($nombre)) return;
+    $pdo->prepare("UPDATE tecnicos SET dni = NULL, estado_operativo = IF(estado_operativo = 'Blacklist', 'Blacklist', 'Inhabilitado') WHERE id = :id")
+        ->execute([':id' => (int)$otro['id']]);
+    if (function_exists('win_log_error')) win_log_error('audit_tecnico_dni_movido', "DNI {$dni} pasó de «{$otro['nombre_tecnico']}» a «{$nombre}» (misma persona)",
+        ['desde_id' => (int)$otro['id'], 'hacia_id' => $propioId]);
 }

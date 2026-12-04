@@ -100,6 +100,8 @@ try {
             throw new Exception('Seleccione un estado operativo válido.');
         }
 
+        require_once __DIR__ . '/../../config/tecnicos_lideres.php';
+        sgsCederDniMismaPersona($pdo, $dni, $id, $nombre); // 2026-11-30: misma persona con otra nomenclatura
         $stmtDuplicate = $pdo->prepare("SELECT id FROM tecnicos WHERE nombre_tecnico = :nom AND id <> :id LIMIT 1");
         $stmtDuplicate->execute([':nom' => $nombre, ':id' => $id]);
         if ($stmtDuplicate->fetch()) {
@@ -226,6 +228,8 @@ try {
         if (!preg_match('/^\d{8}$/', $dni)) throw new Exception('El DNI debe tener 8 dígitos.');
         if ($celular !== '' && !preg_match('/^9\d{8}$/', $celular)) throw new Exception('El celular debe tener 9 dígitos y empezar con 9.');
         if (!in_array($estado, ['Habilitado', 'Inhabilitado', 'Blacklist'], true)) throw new Exception('Seleccione un estado válido.');
+        require_once __DIR__ . '/../../config/tecnicos_lideres.php';
+        sgsCederDniMismaPersona($pdo, $dni, $id, $nombre); // 2026-11-30: misma persona con otra nomenclatura
         $st = $pdo->prepare('SELECT nombre_tecnico FROM tecnicos WHERE (dni = :dni OR nombre_tecnico = :nom) AND id <> :id LIMIT 1');
         $st->execute([':dni' => $dni, ':nom' => $nombre, ':id' => $id]);
         if ($otro = $st->fetchColumn()) throw new Exception("Ese DNI o nombre ya es de {$otro}.");
@@ -415,6 +419,8 @@ try {
                 $lider['partner_id'] = $t1Partner; // el T2 de la cuadrilla toma este partner (más abajo)
             }
             if ($tocaT1) {
+                require_once __DIR__ . '/../../config/tecnicos_lideres.php';
+                sgsCederDniMismaPersona($pdo, $t1Dni, $id, (string)$lider['nombre_tecnico']); // 2026-11-30
                 $dniLibre($t1Dni, $id);
                 $pdo->prepare('UPDATE tecnicos SET dni = :dni, celular = :cel WHERE id = :id')->execute([':dni' => $t1Dni, ':cel' => $t1Cel, ':id' => $id]);
             }
@@ -462,21 +468,47 @@ try {
     }
 
     // Carga de técnicos líderes por Excel (2026-10-15): vista previa y luego aplicar. Ver config/tecnicos_lideres.php.
+    // Cuadrillas activas de Phoenix, una página a la vez (2026-11-30): la pantalla las pide en orden y muestra el avance.
+    if ($action === 'phoenix_cuadrillas') {
+        if (!Auth::puede(Auth::PERM_CUADRILLAS_IMPORT)) { http_response_code(403); throw new Exception('No tiene permiso para cargar técnicos líderes.'); }
+        require_once __DIR__ . '/../../services/WinboService.php';
+        if (!WinboService::conectado()) throw new Exception(WinboService::SIN_SESION);
+        session_write_close();   // Phoenix tarda: no retener la sesión del usuario
+        echo json_encode(['status' => 'success'] + (new WinboService())->cuadrillas((int)($_GET['empresa'] ?? 0), (int)($_GET['n'] ?? 1)), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'importar_lideres') {
         if (!Auth::puede(Auth::PERM_CUADRILLAS_IMPORT)) { http_response_code(403); throw new Exception('No tiene permiso para cargar técnicos líderes.'); }
         require_once __DIR__ . '/../../config/uploads.php';
         require_once __DIR__ . '/../../config/tecnicos_lideres.php';
-        if (empty($_FILES['archivo'])) throw new Exception('Seleccione el archivo Excel de técnicos líderes.');
-        try {
-            validateUploadedFile($_FILES['archivo'], ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
-                'application/zip' => 'xlsx', 'application/octet-stream' => 'xlsx'], 5 * 1024 * 1024);
-            $filas = sgsLeerExcelLideres($_FILES['archivo']['tmp_name']);
-        } catch (Throwable $e) {
-            throw new Exception('No se pudo leer el archivo. Debe ser un Excel (.xlsx) con dos columnas: técnico líder y partner.');
+        $alcance = null;
+        if (isset($_POST['phoenix_empresa'])) {
+            // Desde Phoenix (2026-11-30): las cuadrillas activas que leyó la pantalla; solo se inhabilitan las de esa empresa.
+            require_once __DIR__ . '/../../services/WinboService.php';
+            // Una o varias empresas (2026-11-30): «2,35». Se inhabilitan solo las cuadrillas de alguna de ellas.
+            $empresas = array_values(array_unique(array_map('intval', explode(',', (string)$_POST['phoenix_empresa']))));
+            if (!$empresas || array_diff($empresas, array_keys(WinboService::EMPRESAS_CUADRILLAS))) throw new Exception('Empresa de Phoenix no válida.');
+            $filas = [];
+            foreach (array_slice((array)json_decode((string)($_POST['filas'] ?? '[]'), true), 0, 3000) as $i => $x) {
+                $nombre = sgsNombreLider((string)($x['nombre'] ?? ''));
+                if ($nombre !== '') $filas[] = ['fila' => $i + 1, 'nombre' => $nombre, 'partner' => trim((string)($x['partner'] ?? '')), 'provincia' => trim((string)($x['provincia'] ?? ''))];
+            }
+            if (!$filas) throw new Exception('Phoenix no devolvió cuadrillas activas para esa empresa.');
+            $alcances = array_map('sgsAlcanceEmpresaPhoenix', $empresas);
+            $alcance = static function (array $l) use ($alcances): bool { foreach ($alcances as $a) if ($a($l)) return true; return false; };
+        } else {
+            if (empty($_FILES['archivo'])) throw new Exception('Seleccione el archivo Excel de técnicos líderes.');
+            try {
+                validateUploadedFile($_FILES['archivo'], ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+                    'application/zip' => 'xlsx', 'application/octet-stream' => 'xlsx'], 5 * 1024 * 1024);
+                $filas = sgsLeerExcelLideres($_FILES['archivo']['tmp_name']);
+            } catch (Throwable $e) {
+                throw new Exception('No se pudo leer el archivo. Debe ser un Excel (.xlsx) con dos columnas: técnico líder y partner.');
+            }
+            if (!$filas) throw new Exception('El archivo no tiene filas con técnicos.');
         }
-        if (!$filas) throw new Exception('El archivo no tiene filas con técnicos.');
         $aplicar = ($_POST['modo'] ?? '') === 'aplicar';
-        $r = sgsImportarLideres($pdo, $filas, $aplicar, (int)(Auth::getLoggedInUser()['id'] ?? 0));
+        $r = sgsImportarLideres($pdo, $filas, $aplicar, (int)(Auth::getLoggedInUser()['id'] ?? 0), $alcance);
         echo json_encode(['status' => 'success', 'aplicado' => $aplicar, 'message' => $aplicar ? 'Cambios aplicados.' : 'Vista previa lista.', 'data' => $r], JSON_UNESCAPED_UNICODE);
         exit;
     }
