@@ -69,6 +69,9 @@
             }
             return response;
         } catch (error) {
+            // Petición cancelada a propósito (AbortController, p. ej. al recargar una lista o cerrar un detalle): no es una
+            // caída de conexión, no se avisa ni se reporta (2026-12-04: salía el banner al eliminar una supervisión).
+            if (error?.name === 'AbortError') throw error;
             if (!isMonitoringRequest) {
                 report('Fallo de red', `No se pudo conectar con ${url}`, error?.stack || error?.message || '');
                 healthFailures = 2;
