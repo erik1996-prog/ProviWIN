@@ -160,6 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('cuadTipo').value = b.dataset.tipo || '';
     $('cuadEstadoVeh').value = b.dataset.estado || '';
     $('cuadOperativoEdit').value = b.dataset.operativo || 'Habilitado';
+    if ($('cuadT1Empresa')) $('cuadT1Empresa').value = b.dataset.empresa || '1';
     $('cuadProvincia').value = b.dataset.provincia || '';
     $('cuadError').classList.add('d-none');
     mCuadrilla.show();
@@ -361,9 +362,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // Nuevo técnico (2026-10-29): un técnico líder (T1) o de apoyo (T2) suelto, sin el Excel (api/tecnicos.php?action=crear_tecnico).
   const fNuevo = $('fNuevoTecnico');
   $('btnNuevoTecnico')?.addEventListener('click', () => {
-    fNuevo.reset(); $('ntError').classList.add('d-none');
+    fNuevo.reset(); $('ntError').classList.add('d-none'); $('ntEmpresaBox')?.classList.add('d-none');
     bootstrap.Modal.getOrCreateInstance($('mNuevoTecnico')).show();
   });
+  // La operadora solo aplica a los líderes (T1): se muestra al elegir ese tipo.
+  $('ntTipo')?.addEventListener('change', (ev) => $('ntEmpresaBox')?.classList.toggle('d-none', ev.target.value !== '1'));
   fNuevo?.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const error = $('ntError');

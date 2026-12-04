@@ -164,6 +164,8 @@ try {
         require_once __DIR__ . '/../../config/tecnicos_lideres.php';
         $tipo = (int)($_POST['tipo_tecnico'] ?? 0);
         if (!in_array($tipo, [1, 2], true)) throw new Exception('Elija si es técnico líder (T1) o de apoyo (T2).');
+        // Operadora de la cuadrilla (2026-12-03): solo para el líder (T1); WIN por defecto. Ultra/Perú Fibra = manuales.
+        $empresaId = $tipo === 1 ? sgsOperadoraValida($pdo, (int)($_POST['empresa_id'] ?? 1)) : 1;
         // 2026-11-04: el T1 con "Cargar Excel y agregar T1"; el T2 con "Agregar T2"
         if (!Auth::puede($tipo === 1 ? Auth::PERM_CUADRILLAS_IMPORT : Auth::PERM_CUADRILLAS_CREATE_T2, $usuario)) {
             http_response_code(403); throw new Exception($tipo === 1 ? 'No tiene permiso para agregar técnicos líderes (T1).' : 'No tiene permiso para agregar técnicos de apoyo (T2).');
@@ -191,7 +193,9 @@ try {
         $id = $t2
             ? sgsPromoverT2aT1($pdo, (int)$t2['id'], (string)($_POST['nombre_tecnico'] ?? ''), (int)($_POST['partner_id'] ?? 0), $zona['departamento'], $zona['provincia'], (string)($_POST['celular'] ?? ''))
             : sgsRegistrarTecnico($pdo, $tipo, (string)($_POST['nombre_tecnico'] ?? ''), $dni, (int)($_POST['partner_id'] ?? 0),
-                $zona['departamento'], $zona['provincia'], (string)($_POST['celular'] ?? ''));
+                $zona['departamento'], $zona['provincia'], (string)($_POST['celular'] ?? ''), $empresaId);
+        // La operadora se guarda en el líder (cubre también el T2 que se promueve a T1).
+        if ($tipo === 1) $pdo->prepare('UPDATE tecnicos SET empresa_id = :e WHERE id = :id')->execute([':e' => $empresaId, ':id' => $id]);
         if ($t2) {
             win_log_error('audit_technician_promoted', 'Técnico de apoyo (T2) pasado a técnico líder (T1)', ['target_id' => $id, 'partner_id' => (int)$_POST['partner_id']]);
             echo json_encode(['status' => 'success', 'message' => 'Pasó a técnico líder (T1) con su historial.', 'id' => $id], JSON_UNESCAPED_UNICODE);
@@ -347,6 +351,9 @@ try {
         $estadoVehiculo = in_array($_POST['vehiculo_estado'] ?? '', ['Mal estado', 'Regular', 'Buen estado'], true) ? $_POST['vehiculo_estado'] : null;
         $estadoOperativo = (string)($_POST['estado_operativo'] ?? '');
         if (!in_array($estadoOperativo, ['Habilitado', 'Inhabilitado', 'Blacklist'], true)) throw new Exception('Seleccione un estado operativo válido.');
+        // Operadora de la cuadrilla (2026-12-03): solo se toca si llega. WIN se actualiza desde Phoenix; Ultra/Perú Fibra, a mano.
+        require_once __DIR__ . '/../../config/tecnicos_lideres.php';
+        $empresaId = array_key_exists('empresa_id', $_POST) ? sgsOperadoraValida($pdo, (int)$_POST['empresa_id']) : null;
         // Zona (2026-10-15): se escribe la provincia y el sistema busca su departamento. Vacía = sin zona.
         require_once __DIR__ . '/../../config/zonas_peru.php';
         $provinciaTexto = mb_substr(trim((string)($_POST['provincia'] ?? '')), 0, 100);
@@ -455,8 +462,8 @@ try {
                 $vehiculoId = (int)$q->fetchColumn();
                 $pdo->prepare('UPDATE tecnicos SET vehiculo_id = NULL WHERE vehiculo_id = :v AND id <> :id')->execute([':v' => $vehiculoId, ':id' => $id]);
             }
-            $pdo->prepare('UPDATE tecnicos SET apoyo_id = :a, vehiculo_id = :v, estado_operativo = :e, provincia = :prov, departamento = :dep, fecha_actualizacion = NOW() WHERE id = :id')
-                ->execute([':a' => $apoyoId ?: null, ':v' => $vehiculoId, ':e' => $estadoOperativo, ':prov' => $zona['provincia'], ':dep' => $zona['departamento'], ':id' => $id]);
+            $pdo->prepare('UPDATE tecnicos SET apoyo_id = :a, vehiculo_id = :v, estado_operativo = :e, empresa_id = COALESCE(:emp, empresa_id), provincia = :prov, departamento = :dep, fecha_actualizacion = NOW() WHERE id = :id')
+                ->execute([':a' => $apoyoId ?: null, ':v' => $vehiculoId, ':e' => $estadoOperativo, ':emp' => $empresaId, ':prov' => $zona['provincia'], ':dep' => $zona['departamento'], ':id' => $id]);
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();

@@ -79,6 +79,9 @@ function sgsNovedades(): array {
         ['id' => 25, 'fecha' => '2026-12-03', 'icono' => 'bi-shield-exclamation', 'titulo' => 'Observaciones: penalizaciones y plazos',
          'texto' => 'Ahora se distingue la penalización por Silencio administrativo (el partner no respondió) de la de No aprobado (el supervisor no aprobó). El supervisor puede fijar una regularización inmediata con fecha y hora, y los líderes técnicos pueden reabrir, quitar penalizaciones y ampliar el plazo.',
          'url' => 'index.php?page=registro_observaciones', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_OBSERVATION_VIEW, $u)],
+        ['id' => 26, 'fecha' => '2026-12-03', 'icono' => 'bi-building', 'titulo' => 'Operadora de cada cuadrilla',
+         'texto' => 'Ahora cada cuadrilla indica su operadora (WIN, Ultra o Perú Fibra). Las de WIN se actualizan desde Phoenix; las de Ultra y Perú Fibra se cargan a mano y la sincronización ya no las toca. Puedes filtrarlas por operadora.',
+         'url' => 'index.php?page=cuadrillas', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CUADRILLAS_EDIT, $u)],
     ];
 }
 

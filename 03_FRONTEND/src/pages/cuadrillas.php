@@ -32,6 +32,8 @@ if (!Auth::puede(Auth::PERM_CUADRILLAS_VIEW, $user)) {
 $pdo = Database::getConnection();
 require_once BACKEND_PATH . '/config/examen_enlaces.php'; // SGS_EXAMEN_VIGENCIAS (cuándo se cierra el link)
 $partnerFiltro = (int)($_GET['partner_id'] ?? 0);
+$empresaFiltro = (int)($_GET['empresa'] ?? 0); // operadora de la cuadrilla (WIN/Ultra/Perú Fibra), 2026-12-03
+$operadoras = $pdo->query("SELECT id, nombre FROM empresas WHERE estado = 1 ORDER BY orden")->fetchAll(PDO::FETCH_KEY_PAIR);
 $busqueda = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 60);
 $estadoFiltro = in_array($_GET['estado'] ?? '', ['completas', 'incompletas'], true) ? $_GET['estado'] : '';
 $operativoFiltro = in_array($_GET['operativo'] ?? '', ['todos', 'Inhabilitado', 'Blacklist'], true) ? $_GET['operativo'] : '';
@@ -46,6 +48,7 @@ $params = [];
 if ($operativoFiltro === '') $where[] = "t.estado_operativo = 'Habilitado'";
 elseif ($operativoFiltro !== 'todos') { $where[] = 't.estado_operativo = :operativo'; $params[':operativo'] = $operativoFiltro; }
 if ($partnerFiltro > 0) { $where[] = 't.partner_id = :partner'; $params[':partner'] = $partnerFiltro; }
+if ($empresaFiltro > 0 && isset($operadoras[$empresaFiltro])) { $where[] = 'COALESCE(t.empresa_id, 1) = :empf'; $params[':empf'] = $empresaFiltro; }
 // Zona del usuario (2026-10-15): el supervisor ve solo las cuadrillas de sus departamentos. El personal administrativo y la
 // sede "Provincias" ven todas. Las que aún no tienen zona solo las ve el administrador general (2026-10-28).
 $veSinZona = sgsVeTecnicosSinZona($user);
@@ -67,7 +70,7 @@ if ($busqueda !== '') {
     $like = '%' . addcslashes($busqueda, '%_\\') . '%';
     $params += [':q1' => $like, ':q2' => $like, ':q3' => $like, ':q4' => $like];
 }
-$stmt = $pdo->prepare("SELECT t.id, t.nombre_tecnico, t.dni, t.celular, t.estado_operativo, t.apoyo_id, t.vehiculo_id, t.provincia, t.departamento, t.partner_id, p.nombre_partner,
+$stmt = $pdo->prepare("SELECT t.id, t.nombre_tecnico, t.dni, t.celular, t.estado_operativo, t.apoyo_id, t.vehiculo_id, t.provincia, t.departamento, t.partner_id, COALESCE(t.empresa_id, 1) AS empresa_id, p.nombre_partner,
         ta.nombre_tecnico AS apoyo_nombre, ta.dni AS apoyo_dni, ta.celular AS apoyo_celular, v.placa, v.tipo AS vehiculo_tipo, v.estado_conservacion AS vehiculo_estado,
         (SELECT COUNT(*) FROM supervisiones s WHERE s.tecnico1_id = t.id) AS supervisiones,
         (SELECT MAX(s.fecha_registro) FROM supervisiones s WHERE s.tecnico1_id = t.id) AS ultima_supervision
@@ -264,6 +267,13 @@ if ($zonasUsuario !== null) $provinciasEditor = array_filter($provinciasEditor, 
           <option value="<?= (int)$p['id'] ?>" <?= $partnerFiltro === (int)$p['id'] ? 'selected' : '' ?>><?= $e($p['nombre_partner']) ?></option>
           <?php endforeach; ?>
         </select></div>
+      <div class="sgs-filtro"><label class="form-label" for="cuadEmpresa">Operadora</label>
+        <select class="form-select" id="cuadEmpresa" name="empresa">
+          <option value="">Todas</option>
+          <?php foreach ($operadoras as $oid => $onombre): ?>
+          <option value="<?= (int)$oid ?>" <?= $empresaFiltro === (int)$oid ? 'selected' : '' ?>><?= $e($onombre) ?></option>
+          <?php endforeach; ?>
+        </select></div>
       <div class="sgs-filtro"><label class="form-label" for="cuadZona">Zona</label>
         <select class="form-select" id="cuadZona" name="zona">
           <option value="">Todas las zonas</option>
@@ -307,7 +317,10 @@ if ($zonasUsuario !== null) $provinciasEditor = array_filter($provinciasEditor, 
         . ' data-editar="' . (int)$f['id'] . '" data-nombre="' . $e($f['nombre_tecnico']) . '" data-partner-id="' . (int)$f['partner_id'] . '"'
         . ' data-dni="' . $e($f['dni']) . '" data-celular="' . $e($f['celular']) . '" data-apoyo="' . (int)$f['apoyo_id'] . '" data-placa="' . $e($f['placa']) . '"'
         . ' data-tipo="' . $e($f['vehiculo_tipo']) . '" data-estado="' . $e($f['vehiculo_estado']) . '" data-operativo="' . $e($f['estado_operativo']) . '"'
+        . ' data-empresa="' . (int)$f['empresa_id'] . '"'
         . ' data-provincia="' . $e($f['provincia'] ?: $f['departamento']) . '"><i class="bi bi-pencil"></i></button>' : '';
+    // Chip de operadora: solo se muestra cuando NO es WIN (empresa 1), para distinguir las manuales (Ultra, Perú Fibra).
+    $operadoraChip = static fn(array $f): string => ((int)$f['empresa_id'] !== 1 && isset($operadoras[(int)$f['empresa_id']])) ? ' <span class="badge bg-secondary">' . $e($operadoras[(int)$f['empresa_id']]) . '</span>' : '';
     // Link de examen solo para esta cuadrilla (T1 y su T2), 2026-11-05.
     $botonLinkExamen = static fn(array $f): string => $puedeExamen ? '<button type="button" class="sgs-icon-action" title="Link de examen para esta cuadrilla" aria-label="Link de examen para la cuadrilla de ' . $e($f['nombre_tecnico']) . '"'
         . ' data-link-examen="' . (int)$f['id'] . '" data-nombre="' . $e($f['nombre_tecnico']) . '"><i class="bi bi-link-45deg"></i></button>' : '';
@@ -321,7 +334,7 @@ if ($zonasUsuario !== null) $provinciasEditor = array_filter($provinciasEditor, 
       <?php if (!$filas): ?><tr><td colspan="6" class="text-center text-muted py-4"><i class="bi bi-inbox d-block fs-3 mb-1"></i>No hay técnicos líderes con estos filtros.</td></tr><?php endif; ?>
       <?php foreach ($filasPagina as $f): ?>
         <tr data-lider="<?= (int)$f['id'] ?>">
-          <td data-label="Técnico líder"><span class="fw-bold"><?= $e($f['nombre_tecnico']) ?></span><?= $estadoBadge($f['estado_operativo']) ?></td>
+          <td data-label="Técnico líder"><span class="fw-bold"><?= $e($f['nombre_tecnico']) ?></span><?= $estadoBadge($f['estado_operativo']) ?><?= $operadoraChip($f) ?></td>
           <td data-label="DNI y celular"><div><div class="<?= preg_match('/^\d{8}$/', (string)$f['dni']) ? '' : 'text-danger fw-bold' ?>"><?= preg_match('/^\d{8}$/', (string)$f['dni']) ? $e($f['dni']) : 'Sin DNI' ?></div><small class="text-muted"><?= $e($f['celular'] ?: 'Sin celular') ?></small></div></td>
           <td data-label="Partner y zona"><div><div><?= $e($partnerCuadrilla($f['nombre_partner'], $f['departamento'], $f['nombre_tecnico'])) ?></div><small class="text-muted"><i class="bi bi-geo-alt me-1"></i><?= $zonaTexto($f['provincia'], $f['departamento']) ?></small></div></td>
           <td data-label="Su cuadrilla"><div><div><?= $f['apoyo_nombre'] ? 'T2: ' . $e($f['apoyo_nombre']) : '<span class="text-muted">Sin T2</span>' ?></div><small class="text-muted"><?= $f['placa'] ? 'Vehículo ' . $e($f['placa']) : 'Sin vehículo' ?></small></div></td>
@@ -364,7 +377,7 @@ if ($zonasUsuario !== null) $provinciasEditor = array_filter($provinciasEditor, 
       <?php endif; ?>
       <?php foreach ($filasPagina as $f): ?>
         <tr data-lider="<?= (int)$f['id'] ?>">
-          <td data-label="Técnico líder"><div><div class="fw-bold"><?= $e($f['nombre_tecnico']) ?></div>
+          <td data-label="Técnico líder"><div><div class="fw-bold"><?= $e($f['nombre_tecnico']) ?><?= $operadoraChip($f) ?></div>
             <small class="text-muted">DNI <?= $e($f['dni'] ?: '—') ?></small>
             <?php if (($f['estado_operativo'] ?? 'Habilitado') !== 'Habilitado'): ?> <span class="badge <?= $claseOperativo[$f['estado_operativo']] ?? 'bg-secondary' ?>"><?= $e($f['estado_operativo']) ?></span><?php endif; ?></div></td>
           <td data-label="Partner y zona"><div><div><?= $e($partnerCuadrilla($f['nombre_partner'], $f['departamento'], $f['nombre_tecnico'])) ?></div>
@@ -418,6 +431,10 @@ if ($zonasUsuario !== null) $provinciasEditor = array_filter($provinciasEditor, 
           <select class="form-select" id="cuadT1Partner" name="t1_partner_id" required><option value="">Seleccione el partner</option>
             <?php foreach ($partners as $p): ?><option value="<?= (int)$p['id'] ?>"><?= $e($p['nombre_partner']) ?></option><?php endforeach; ?></select>
           <small class="text-muted">Si cambia el partner, el técnico de apoyo (T2) de esta cuadrilla pasa también al nuevo partner.</small></div>
+        <div class="mb-3"><label class="form-label" for="cuadT1Empresa">Operadora</label>
+          <select class="form-select" id="cuadT1Empresa" name="empresa_id">
+            <?php foreach ($operadoras as $oid => $onombre): ?><option value="<?= (int)$oid ?>"><?= $e($onombre) ?></option><?php endforeach; ?></select>
+          <small class="text-muted">WIN se actualiza desde Phoenix. Ultra y Perú Fibra son manuales: la sincronización no las toca.</small></div>
         <div class="row g-3 mb-3">
           <div class="col-sm-6"><label class="form-label" for="cuadT1Dni">DNI</label><input class="form-control" id="cuadT1Dni" name="t1_dni" inputmode="numeric" maxlength="8" placeholder="8 dígitos"></div>
           <div class="col-sm-6"><label class="form-label" for="cuadT1Cel">Celular</label><input class="form-control" id="cuadT1Cel" name="t1_celular" inputmode="tel" maxlength="9" placeholder="9XXXXXXXX"></div>
@@ -514,6 +531,10 @@ if ($zonasUsuario !== null) $provinciasEditor = array_filter($provinciasEditor, 
           <div class="col-sm-6"><label class="form-label" for="ntPartner">Partner</label>
             <select class="form-select" id="ntPartner" name="partner_id" required><option value="">Seleccione</option>
               <?php foreach ($partners as $p): ?><option value="<?= (int)$p['id'] ?>"><?= $e($p['nombre_partner']) ?></option><?php endforeach; ?></select></div>
+          <div class="col-sm-6 d-none" id="ntEmpresaBox"><label class="form-label" for="ntEmpresa">Operadora</label>
+            <select class="form-select" id="ntEmpresa" name="empresa_id">
+              <?php foreach ($operadoras as $oid => $onombre): ?><option value="<?= (int)$oid ?>"><?= $e($onombre) ?></option><?php endforeach; ?></select>
+            <small class="text-muted">Solo para líderes (T1). WIN viene de Phoenix; Ultra y Perú Fibra son manuales.</small></div>
           <div class="col-12"><label class="form-label" for="ntNombre">Nombres y apellidos</label>
             <input class="form-control text-uppercase" id="ntNombre" name="nombre_tecnico" maxlength="120" required placeholder="Ej.: P 1 KAJOMI SGI JUAN PEREZ (líder) o JUAN PEREZ (apoyo)"></div>
           <div class="col-sm-6"><label class="form-label" for="ntDni">DNI</label><input class="form-control" id="ntDni" name="dni" inputmode="numeric" maxlength="8" required placeholder="8 dígitos"></div>

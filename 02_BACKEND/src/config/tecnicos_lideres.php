@@ -22,25 +22,35 @@ function sgsNombreLider(string $nombre): string {
  * DNI de 8 dígitos y único, celular de 9 dígitos (opcional), partner activo y que la persona no esté ya registrada.
  * Devuelve su id; si algo no cumple, lanza Exception con el motivo.
  */
-function sgsRegistrarTecnico(PDO $pdo, int $tipo, string $nombre, string $dni, int $partnerId, ?string $departamento, ?string $provincia, ?string $celular = null): int {
+function sgsRegistrarTecnico(PDO $pdo, int $tipo, string $nombre, string $dni, int $partnerId, ?string $departamento, ?string $provincia, ?string $celular = null, int $empresaId = 1): int {
     // 2026-11-30 (pedido del usuario): un T1 con un DNI que ya es de otro T1 es la misma persona que cambió de nomenclatura (pasó
     // de SGA a SGI, a Postventa…): se actualiza ese registro (nombre, partner, zona y queda habilitado) y conserva su historial.
+    // 2026-12-03: $empresaId = operadora de la cuadrilla (WIN=1, Ultra=2, Perú Fibra=3); solo aplica a los líderes (T1).
     if ($tipo === 1 && preg_match('/^\d{8}$/', trim($dni))) {
         $st = $pdo->prepare("SELECT id FROM tecnicos WHERE dni = :dni AND COALESCE(tipo_tecnico, 1) = 1 AND estado_operativo <> 'Blacklist' LIMIT 1");
         $st->execute([':dni' => trim($dni)]);
         if ($mismo = (int)$st->fetchColumn()) {
             [$nombre, $dni, $celular] = sgsValidarDatosTecnico($pdo, 1, $nombre, $dni, $partnerId, $celular, $mismo);
-            $pdo->prepare("UPDATE tecnicos SET nombre_tecnico = :n, partner_id = :p, departamento = COALESCE(:dep, departamento), provincia = COALESCE(:prov, provincia),
+            $pdo->prepare("UPDATE tecnicos SET nombre_tecnico = :n, partner_id = :p, empresa_id = :emp, departamento = COALESCE(:dep, departamento), provincia = COALESCE(:prov, provincia),
                     celular = COALESCE(:cel, celular), estado_operativo = 'Habilitado' WHERE id = :id")
-                ->execute([':n' => $nombre, ':p' => $partnerId, ':dep' => $departamento ?: null, ':prov' => $provincia ?: null, ':cel' => $celular ?: null, ':id' => $mismo]);
+                ->execute([':n' => $nombre, ':p' => $partnerId, ':emp' => $empresaId, ':dep' => $departamento ?: null, ':prov' => $provincia ?: null, ':cel' => $celular ?: null, ':id' => $mismo]);
             return $mismo;
         }
     }
     [$nombre, $dni, $celular] = sgsValidarDatosTecnico($pdo, $tipo, $nombre, $dni, $partnerId, $celular);
-    $pdo->prepare("INSERT INTO tecnicos (nombre_tecnico, dni, celular, tipo_tecnico, estado_operativo, partner_id, departamento, provincia, fecha_registro)
-            VALUES (:n, :dni, :cel, :tipo, 'Habilitado', :p, :dep, :prov, NOW())")
-        ->execute([':n' => $nombre, ':dni' => $dni, ':cel' => $celular ?: null, ':tipo' => $tipo === 1 ? 1 : 2, ':p' => $partnerId, ':dep' => $departamento ?: null, ':prov' => $provincia ?: null]);
+    $pdo->prepare("INSERT INTO tecnicos (nombre_tecnico, dni, celular, tipo_tecnico, estado_operativo, partner_id, empresa_id, departamento, provincia, fecha_registro)
+            VALUES (:n, :dni, :cel, :tipo, 'Habilitado', :p, :emp, :dep, :prov, NOW())")
+        ->execute([':n' => $nombre, ':dni' => $dni, ':cel' => $celular ?: null, ':tipo' => $tipo === 1 ? 1 : 2, ':p' => $partnerId, ':emp' => $tipo === 1 ? $empresaId : 1, ':dep' => $departamento ?: null, ':prov' => $provincia ?: null]);
     return (int)$pdo->lastInsertId();
+}
+
+/** Operadora (empresa) válida y activa para una cuadrilla (2026-12-03): WIN=1, Ultra=2, Perú Fibra=3. Devuelve su id; si no, lanza Exception. */
+function sgsOperadoraValida(PDO $pdo, int $empresaId): int {
+    $st = $pdo->prepare('SELECT id FROM empresas WHERE id = :id AND estado = 1');
+    $st->execute([':id' => $empresaId]);
+    $id = (int)$st->fetchColumn();
+    if (!$id) throw new Exception('Elija una operadora válida (WIN, Ultra o Perú Fibra).');
+    return $id;
 }
 
 /**
@@ -243,8 +253,10 @@ function sgsTextoZona(?string $provincia, ?string $departamento): string {
 // $alcance (2026-11-30): si se pasa, solo se inhabilitan los líderes que cumplen esa condición (Phoenix actualiza una empresa a la vez).
 function sgsImportarLideres(PDO $pdo, array $filas, bool $aplicar, int $actorId, ?callable $alcance = null): array {
     $partners = $pdo->query("SELECT id, nombre_partner FROM partners WHERE estado = 1")->fetchAll(PDO::FETCH_ASSOC);
+    // 2026-12-03: la carga (Excel o Phoenix) solo mira y toca las cuadrillas de WIN (empresa_id = 1); las de Ultra y Perú Fibra
+    // son manuales y nunca se crean, renombran ni inhabilitan por una sincronización.
     $lideres = $pdo->query("SELECT t.id, t.nombre_tecnico, t.partner_id, t.estado_operativo, t.provincia, t.departamento, p.nombre_partner
-        FROM tecnicos t LEFT JOIN partners p ON p.id = t.partner_id WHERE COALESCE(t.tipo_tecnico, 1) = 1")->fetchAll(PDO::FETCH_ASSOC);
+        FROM tecnicos t LEFT JOIN partners p ON p.id = t.partner_id WHERE COALESCE(t.tipo_tecnico, 1) = 1 AND COALESCE(t.empresa_id, 1) = 1")->fetchAll(PDO::FETCH_ASSOC);
     $otrosNombres = array_flip(array_map('sgsNombreLider', $pdo->query("SELECT nombre_tecnico FROM tecnicos WHERE tipo_tecnico = 2")->fetchAll(PDO::FETCH_COLUMN)));
     $porNombre = []; $porPersona = [];
     foreach ($lideres as $l) {
@@ -344,7 +356,7 @@ function sgsImportarLideres(PDO $pdo, array $filas, bool $aplicar, int $actorId,
         $propia = !$pdo->inTransaction(); // las pruebas la llaman dentro de una transacción que luego deshacen
         if ($propia) $pdo->beginTransaction();
         try {
-            $ins = $pdo->prepare("INSERT INTO tecnicos (nombre_tecnico, tipo_tecnico, estado_operativo, partner_id, provincia, departamento, fecha_registro) VALUES (:n, 1, 'Habilitado', :p, :prov, :dep, NOW())");
+            $ins = $pdo->prepare("INSERT INTO tecnicos (nombre_tecnico, tipo_tecnico, estado_operativo, partner_id, empresa_id, provincia, departamento, fecha_registro) VALUES (:n, 1, 'Habilitado', :p, 1, :prov, :dep, NOW())");
             // Sin zona en la fila (:dep NULL) se conserva la que tenía.
             $upd = $pdo->prepare("UPDATE tecnicos SET nombre_tecnico = :n, partner_id = :p, estado_operativo = 'Habilitado',
                 provincia = IF(:dep1 IS NULL, provincia, :prov), departamento = COALESCE(:dep2, departamento), fecha_actualizacion = NOW() WHERE id = :id");
