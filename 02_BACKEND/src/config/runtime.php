@@ -190,40 +190,6 @@ function sgs_purge_old_logs(): void
 }
 
 /**
- * Inicio de órdenes (2026-11-19; 2026-11-21 pedido del usuario): despierta la lectura de Phoenix y los reportes de Telegram y
- * WhatsApp. Lo llama el programa «Vínculo Wincore» de la laptop en cada pregunta (api/puertos_agente.php); ya no las pantallas.
- * Como mucho una vez por minuto para todo el servidor (cada 15 s mientras hay una lectura a medias); saberlo lee solo pulso.json (unos bytes) y el trabajo corre DESPUÉS de
- * responder, así nadie espera. Sin sesión de Phoenix no hace nada.
- */
-function sgsDespertarInicioOrdenes(): void
-{
-    $p = json_decode((string)@file_get_contents(STORAGE_PATH . '/inicio_ordenes/pulso.json'), true);
-    $leyendo = is_array($p) && in_array($p['fase'] ?? '', ['grilla', 'historial'], true) && empty($p['error']);
-    win_run_periodic_task('inicio-ordenes', $leyendo ? 15 : 60, static function (): void {
-        require_once BACKEND_PATH . '/services/InicioOrdenesService.php';
-        InicioOrdenesService::turnoTrasLaVisita();
-    });
-}
-
-/**
- * Sesión de Phoenix iniciada en el SGS (2026-11-20, pedido del usuario): señal de vida cada 10 min para que Phoenix no la cierre por
- * no usarla (lo hace el servidor). La despierta el programa de la laptop en cada pregunta (api/puertos_agente.php), igual que los
- * reportes; corre después de responder. Sigue cerrándose a las 23:59.
- */
-function sgsMantenerPhoenix(): void
-{
-    if (!is_file(STORAGE_PATH . '/phoenix/sesion_aqui.json')) return;      // sin sesión iniciada aquí: nada que mantener
-    win_run_periodic_task('phoenix-vivo', 600, static function (): void {
-        register_shutdown_function(static function (): void {
-            if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-            elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
-            try { require_once BACKEND_PATH . '/services/WinboService.php'; WinboService::mantenerViva(); }
-            catch (Throwable $e) { win_log_error('phoenix_sesion', 'Falló la señal de vida de Phoenix', ['error' => $e->getMessage()]); }
-        });
-    });
-}
-
-/**
  * Certificados para curl (2026-11-21): en XAMPP (Windows) su lista propia; en el hosting, los del sistema. Solo se mira el archivo
  * en Windows: en el hosting, revisar una ruta C:/ choca con open_basedir y llenaba el registro con un aviso por consulta.
  */

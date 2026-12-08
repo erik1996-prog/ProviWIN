@@ -1,7 +1,7 @@
 <?php
 // 02_BACKEND/src/routes/api/puertos_agente.php - Programa "Vínculo Wincore" de la laptop (2026-11-19). Lógica: config/puertos_cto.php.
 // Sin sesión del navegador: el programa se identifica con la clave de su dueño (cabecera X-SGS-Clave).
-// Acciones: vincular, tomar, responder (id, datos), desactivar; phoenix_estado/iniciar y telegram_estado/token (2026-11-20/21).
+// Acciones: vincular, tomar, responder (id, datos), desactivar y telegram_estado/token (2026-11-21). Phoenix ya no: lo lee n8n (2026-12-05).
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 define('WIN_JSON_RESPONSE', true);
@@ -32,11 +32,6 @@ $usuario = $fila->fetch(PDO::FETCH_ASSOC);
 if (!$usuario || !Auth::puedeVincularWincore(['id' => (int)$usuario['id'], 'rol' => $usuario['rol'], 'is_win_directo' => true])) {
     $salir(403, ['status' => 'error', 'message' => 'Esta clave ya no tiene permiso para vincular Wincore.']);
 }
-// 2026-11-21 (pedido del usuario: "que los reportes salgan solos con la laptop"): el programa de la laptop pregunta aquí cada pocos
-// segundos (y, sin VPN, cada 2 min por Phoenix y Telegram), así que también despierta la lectura de Inicio de órdenes y sus reportes
-// y la señal de vida de Phoenix, como cualquier pantalla abierta. Sin costo extra: corren como mucho una vez por minuto para todos.
-sgsDespertarInicioOrdenes();
-sgsMantenerPhoenix();
 $hora = static fn(?int $t) => $t ? date('H:i', $t) : null;
 $post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 
@@ -61,35 +56,6 @@ switch ((string)($_GET['action'] ?? '')) {
         if (!$post) break;
         if (!sgsPuenteDeOtro($uid)) sgsPuenteDesactivar(!empty($_POST['usuario']));   // el programa al detenerse (solo el suyo)
         $salir(200, ['status' => 'success']);
-
-    // Phoenix desde el mismo programa (2026-11-20, pedido del usuario): el vigilante de la laptop pregunta si la sesión de Phoenix
-    // iniciada en el SGS está activa y, si no (pasó la medianoche o Phoenix la cerró), la inicia con el usuario y la contraseña
-    // de Phoenix guardados cifrados en la laptop. Aquí la contraseña solo se usa para entrar (WinboService::iniciarSesionAqui):
-    // no se guarda ni se escribe en registros; queda solo la sesión.
-    case 'phoenix_estado':
-    case 'phoenix_iniciar':
-        require_once __DIR__ . '/../../config/phoenix_sesion.php';
-        if (!Auth::puedeVincularPhoenix(['id' => (int)$usuario['id'], 'rol' => $usuario['rol'], 'is_win_directo' => true])) $salir(403, ['status' => 'error', 'message' => 'Esta cuenta no puede conectar Phoenix.']);
-        if ($_GET['action'] === 'phoenix_estado') {
-            $s = sgsPhoenixSesion();
-            $salir(200, ['status' => 'success', 'activa' => $s['activa'], 'vence' => $hora($s['vence'] ?? null)]);
-        }
-        if (!$post) break;
-        $usuarioPhoenix = trim((string)($_POST['phoenix_usuario'] ?? ''));
-        $clavePhoenix = (string)($_POST['phoenix_clave'] ?? '');
-        unset($_POST['phoenix_clave'], $_REQUEST['phoenix_clave']);
-        if ($usuarioPhoenix === '' || $clavePhoenix === '') $salir(422, ['status' => 'error', 'message' => 'Faltan el usuario o la contraseña de Phoenix.']);
-        require_once __DIR__ . '/../../services/WinboService.php';
-        try {
-            $vence = WinboService::iniciarSesionAqui($usuarioPhoenix, $clavePhoenix, (int)$usuario['id']);
-        } catch (Throwable $e) {
-            $clavePhoenix = '';
-            win_log_error('phoenix_sesion', 'El programa de la laptop no pudo iniciar Phoenix: ' . $e->getMessage());
-            // 422 = Phoenix rechazó el usuario o la contraseña (el programa deja de intentar); 424 = otro problema (reintenta luego)
-            $salir(str_contains($e->getMessage(), 'no aceptó') ? 422 : 424, ['status' => 'error', 'message' => $e instanceof RuntimeException ? $e->getMessage() : 'No se pudo entrar a Phoenix.']);
-        }
-        $clavePhoenix = '';
-        $salir(200, ['status' => 'success', 'activa' => true, 'vence' => $hora($vence)]);
 
     // Token del bot de Telegram desde el mismo programa (2026-11-21, pedido del usuario: "como Phoenix"). El vigilante pregunta si el
     // SGS ya tiene el token de hoy y, si no, lo entrega. Se comprueba con Telegram (getMe, no envía nada) y se guarda solo hasta las

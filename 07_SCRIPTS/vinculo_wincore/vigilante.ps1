@@ -7,8 +7,8 @@
 #   3 = Wincore no aceptó el usuario o la contraseña               → termina (hay que abrir «Vínculo Wincore» y escribirla de nuevo)
 #   4 = se cerró la sesión de Wincore o venció el vínculo         → vuelve a entrar en 15 s
 #   5 = sin VPN, sin internet o el SGS no responde                 → reintenta cada minuto, sin límite
-# Además (2026-11-20) mantiene conectada la sesión de Phoenix del SGS de 05:55 a 21:00 (RevisarPhoenix), si se guardó su usuario,
-# y (2026-11-21) entrega cada día al SGS el token del bot de Telegram (RevisarTelegram), si se guardó.
+# Además (2026-11-21) entrega cada día al SGS el token del bot de Telegram (RevisarTelegram), si se guardó. Phoenix ya no: desde
+# 2026-12-05 lo lee n8n en el VPS.
 # Para detenerlo: «Detener Vínculo Wincore» (crea el archivo .detener). La contraseña solo se descifra en memoria para pasarla al
 # programa por la entrada estándar: nunca queda en un archivo, en la lista de procesos ni en el registro.
 $ErrorActionPreference = 'Stop'
@@ -25,6 +25,34 @@ $propio = Test-Path $php
 if (-not $propio) { $php = 'C:\xampp\php\php.exe' }
 $extensiones = if ($propio) { "-n -d extension_dir=`"$(Join-Path $PSScriptRoot 'php\ext')`" -d extension=curl -d extension=openssl -d extension=mbstring " } else { '' }
 
+# Puente de Cobertura (2026-12-04): el mismo vigilante mantiene vivo el puente local de cobertura (appcrm) en
+# http://127.0.0.1:8777, usando el mismo PHP. Es independiente de Wincore y Telegram: no le reporta nada al SGS;
+# sirve la cara (cobertura-cara.html) y consulta appcrm con la sesión que capturas con el favorito «Capturar sesión».
+$coberturaPrograma = Join-Path $PSScriptRoot 'vinculo_cobertura.php'
+$coberturaCfg = Join-Path $PSScriptRoot 'vinculo_cobertura.json'
+$coberturaLog = Join-Path $local 'vinculo_cobertura.log'
+$script:cobertura = $null
+function RevisarCobertura {
+    if (-not (Test-Path $coberturaPrograma)) { return }
+    if ($script:cobertura -and -not $script:cobertura.HasExited) { return }
+    try {
+        $psi = New-Object Diagnostics.ProcessStartInfo $php
+        $psi.Arguments = "$extensiones`"$coberturaPrograma`" `"$coberturaCfg`" `"$coberturaLog`""
+        $psi.WorkingDirectory = $PSScriptRoot
+        $psi.UseShellExecute = $false
+        $psi.CreateNoWindow = $true
+        $script:cobertura = [Diagnostics.Process]::Start($psi)
+        Anotar 'Puente de Cobertura iniciado (http://127.0.0.1:8777).'
+    } catch { Anotar "No se pudo iniciar el puente de Cobertura: $($_.Exception.Message)" }
+}
+function DetenerCobertura {
+    if ($script:cobertura -and -not $script:cobertura.HasExited) {
+        try { Stop-Process -Id $script:cobertura.Id -Force -ErrorAction SilentlyContinue } catch { }
+    }
+    Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_cobertura.php*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    $script:cobertura = $null
+}
+
 function Anotar($texto) {
     $linea = "[$(Get-Date -Format 'dd/MM HH:mm:ss')] $texto"
     # El registro no crece sin fin: pasado 1 MB se empieza de nuevo
@@ -33,42 +61,7 @@ function Anotar($texto) {
 }
 function Estado($texto) { Set-Content -Path $estadoArchivo -Value $texto -Encoding UTF8 }
 
-# Phoenix (2026-11-20, pedido del usuario: "que se conecte solo, como Wincore"). Cada 2 min, de 05:55 a 21:00, pregunta al SGS si
-# la sesión de Phoenix iniciada allí está activa; si no (pasó la medianoche o Phoenix la cerró), la inicia con el usuario y la
-# contraseña de Phoenix guardados cifrados en esta laptop. La contraseña solo viaja (cifrada por https) para entrar: el SGS
-# guarda solo la sesión. Phoenix está en internet: no necesita la VPN. Si Phoenix rechaza la contraseña, deja de intentar.
-$estadoPhoenix = Join-Path $local 'vinculo_phoenix.estado'
-$script:ultimaPhoenix = [datetime]::MinValue
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-function RevisarPhoenix {
-    if (((Get-Date) - $script:ultimaPhoenix).TotalSeconds -lt 120) { return }
-    $script:ultimaPhoenix = Get-Date
-    $minuto = (Get-Date).Hour * 60 + (Get-Date).Minute
-    if ($minuto -lt 355 -or $minuto -ge 1260) { return }                       # de 05:55 a 21:00
-    try {
-        $acc = Get-Content $acceso -Raw -Encoding UTF8 | ConvertFrom-Json
-        if (-not $acc.phoenix_usuario -or -not $acc.phoenix_contrasena) { return }
-        if ((Test-Path $estadoPhoenix) -and ((Get-Content $estadoPhoenix -Raw).Trim() -eq 'rechazada')) { return }
-        $cfg = Get-Content $config -Raw -Encoding UTF8 | ConvertFrom-Json
-        $url = "$($cfg.sgs.TrimEnd('/'))/api/puertos_agente.php?action="
-        $e = Invoke-RestMethod -Uri ($url + 'phoenix_estado') -Method Post -Body @{ clave = $cfg.clave } -Headers @{ 'X-SGS-Clave' = $cfg.clave } -TimeoutSec 20
-        if ($e.activa) { return }
-        $segura = ConvertTo-SecureString $acc.phoenix_contrasena
-        $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($segura)
-        try {
-            $r = Invoke-RestMethod -Uri ($url + 'phoenix_iniciar') -Method Post -TimeoutSec 60 -Headers @{ 'X-SGS-Clave' = $cfg.clave } `
-                -Body @{ clave = $cfg.clave; phoenix_usuario = [string]$acc.phoenix_usuario; phoenix_clave = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
-            Anotar "Phoenix conectado solo hasta las $($r.vence)."
-            Set-Content -Path $estadoPhoenix -Value 'conectado' -Encoding UTF8
-        } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
-    } catch {
-        $codigo = try { [int]$_.Exception.Response.StatusCode } catch { 0 }
-        if ($codigo -eq 422) {
-            Anotar 'Phoenix no aceptó el usuario o la contraseña guardados: abre «Vínculo Wincore» y escríbelos de nuevo.'
-            Set-Content -Path $estadoPhoenix -Value 'rechazada' -Encoding UTF8
-        } elseif ($codigo -ne 0) { Anotar "Phoenix: el SGS respondió $codigo; se reintenta en 2 minutos." }
-    }
-}
 
 # Telegram (2026-11-21, pedido del usuario: "el token como Phoenix"). Cada 2 min, de 05:55 a 21:00, pregunta al SGS si ya tiene el
 # token del bot de hoy; si no (pasó la medianoche), se lo entrega. El token está guardado cifrado en esta laptop; el SGS lo comprueba
@@ -104,7 +97,7 @@ function RevisarTelegram {
         } elseif ($codigo -ne 0) { Anotar "Telegram: el SGS respondió $codigo; se reintenta en 2 minutos." }
     }
 }
-function RevisarSgs { RevisarPhoenix; RevisarTelegram }
+function RevisarSgs { RevisarTelegram; RevisarCobertura }
 
 # Certificado de Wincore: se conecta con Windows, que lo valida igual que Chrome (con las entidades de la laptop y las intermedias),
 # y guarda esa cadena para el programa. Solo si Windows la aceptó: la verificación nunca se apaga.
@@ -138,13 +131,14 @@ Remove-Item $detener -ErrorAction SilentlyContinue
 Set-Content -Path $pidArchivo -Value $PID
 $reinicios = New-Object System.Collections.Generic.List[datetime]
 Anotar 'Vigilante iniciado.'
+RevisarCobertura          # el puente de Cobertura arranca aunque todavía no esté configurado Wincore
 try {
     while (-not (Test-Path $detener)) {
         if (-not (Test-Path $config) -or -not (Test-Path $acceso)) { Anotar 'Falta la configuración o la contraseña guardada: abre «Vínculo Wincore».'; Estado 'sin_configurar'; break }
         $datos = Get-Content $acceso -Raw -Encoding UTF8 | ConvertFrom-Json
-        # Solo Phoenix y bot (2026-11-26): no se abre Wincore; cada pocos segundos se revisan Phoenix y Telegram (cada uno, cada 2 min).
-        if ($datos.solo_phoenix) {
-            Anotar 'Modo solo Phoenix y bot de Telegram (sin Wincore).'
+        # Sin Wincore (2026-11-26; «solo_phoenix» en equipos instalados antes del 2026-12-05): solo el bot de Telegram y Cobertura.
+        if ($datos.sin_wincore -or $datos.solo_phoenix) {
+            Anotar 'Modo sin Wincore: solo el bot de Telegram y el puente de Cobertura.'
             Estado 'funcionando'
             while (-not (Test-Path $detener)) { RevisarSgs; Start-Sleep -Seconds 5 }
             break
@@ -167,7 +161,7 @@ try {
             [Array]::Clear($bytes, 0, $bytes.Length)
         } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
         Estado 'funcionando'
-        while (-not $proceso.WaitForExit(5000)) { RevisarSgs }   # mientras atiende Wincore, cada 2 min revisa Phoenix y Telegram
+        while (-not $proceso.WaitForExit(5000)) { RevisarSgs }   # mientras atiende Wincore, cada 2 min revisa Telegram
         $codigo = $proceso.ExitCode
         if (Test-Path $detener) { break }
 
@@ -193,6 +187,7 @@ try {
         if (-not $seguir) { break }
     }
 } finally {
+    DetenerCobertura
     Remove-Item $pidArchivo, $detener -ErrorAction SilentlyContinue
     Anotar 'Vigilante detenido.'
 }

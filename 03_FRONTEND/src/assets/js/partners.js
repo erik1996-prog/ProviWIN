@@ -20,6 +20,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const mPartner = bootstrap.Modal.getOrCreateInstance($('mPartner'));
   const f = $('fPartner');
 
+  // 2026-12-08 (pedido del usuario): un usuario por partner. Sin usuario, el partner no ve sus observaciones y el formulario de
+  // supervisión no ofrece Observaciones ni Checklist para él.
+  const usuarioPartner = (p) => {
+    if (p.protegido) return '<span class="text-muted">—</span>';
+    if (p.cuenta) return `<span class="badge bg-success"><i class="bi bi-person-check me-1"></i>${esc(p.cuenta)}</span>`;
+    if (+p.habilitado) return '<span class="badge bg-secondary" title="Tiene usuarios por persona, aún no su cuenta de partner">Por persona</span>';
+    return '<span class="badge bg-warning">Sin usuario</span>' + (PUEDE.crearUsuario && +p.estado === 1
+      ? ` <a class="small ms-1" href="index.php?page=usuarios&cuenta_partner=${p.id}">Crear usuario</a>` : '');
+  };
   const pintar = () => {
     const q = $('ptBuscar').value.trim().toLowerCase();
     const activos = partners.filter((p) => +p.estado === 1);
@@ -39,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td data-label="Técnicos líderes" class="text-end">${num(p.lideres)}</td>
         <td data-label="Técnicos de apoyo" class="text-end">${num(p.apoyos)}</td>
         <td data-label="Supervisores" class="text-end">${num(p.usuarios)}</td>
+        <td data-label="Usuario del partner">${usuarioPartner(p)}</td>
         <td data-label="Supervisiones" class="text-end">${num(p.supervisiones)}</td>
         <td data-label="Estado"><span class="badge ${activo ? 'bg-success' : 'bg-secondary'}">${activo ? 'Activo' : 'Inactivo'}</span></td>
         <td class="text-end"><div class="sgs-row-actions justify-content-end">
@@ -46,11 +56,11 @@ document.addEventListener('DOMContentLoaded', () => {
           ${p.protegido || !PUEDE.editar ? '' : `<button type="button" class="sgs-icon-action ${activo ? 'sgs-icon-action--danger' : ''}" title="${activo ? 'Desactivar' : 'Activar'}" aria-label="${activo ? 'Desactivar' : 'Activar'} ${esc(p.nombre_partner)}" data-estado-id="${p.id}" data-activar="${activo ? 0 : 1}"><i class="bi ${activo ? 'bi-slash-circle' : 'bi-check-circle'}"></i></button>`}
           ${p.puede_eliminar && PUEDE.eliminar ? `<button type="button" class="sgs-icon-action sgs-icon-action--danger" title="Eliminar (no tiene registros)" aria-label="Eliminar ${esc(p.nombre_partner)}" data-eliminar="${p.id}"><i class="bi bi-trash3"></i></button>` : ''}
         </div></td></tr>`;
-    }).join('') : `<tr><td colspan="7" class="text-center text-muted py-4"><i class="bi bi-inbox d-block fs-3 mb-1"></i>No hay partners con estos filtros.</td></tr>`;
+    }).join('') : `<tr><td colspan="8" class="text-center text-muted py-4"><i class="bi bi-inbox d-block fs-3 mb-1"></i>No hay partners con estos filtros.</td></tr>`;
   };
   const cargar = async () => {
     try { partners = (await api('list')).data || []; pintar(); }
-    catch (e) { $('ptCuerpo').innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${esc(e.message)}</td></tr>`; }
+    catch (e) { $('ptCuerpo').innerHTML = `<tr><td colspan="8" class="text-center text-danger py-4">${esc(e.message)}</td></tr>`; }
   };
 
   const abrir = (p = null) => {

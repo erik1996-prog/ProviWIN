@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../config/notifications.php';
 require_once __DIR__ . '/../../config/supervision_personal.php';
 require_once __DIR__ . '/../../config/territorial.php';
 require_once __DIR__ . '/../../config/empresas.php';
+require_once __DIR__ . '/../../config/observation_records.php';
 
 Auth::requireLogin();
 $user = Auth::getLoggedInUser();
@@ -1269,6 +1270,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
 
         // 2. Si se activó la opción de registrar observación directamente
         if ($clasificacion !== 'Checklist' && !empty($input['chk_incluir_observacion'])) {
+            if (!sgsPartnerHabilitadoObservaciones($pdo, (int)$partnerId)) {
+                throw new Exception('El partner no está habilitado.');
+            }
             $obsGravedad = $input['obs_gravedad'] ?? 'Grave';
             $obsCatId = intval($input['obs_categoria_id'] ?? 0);
             $obsSubId = intval($input['obs_subopcion_id'] ?? 0);
@@ -1375,6 +1379,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
             foreach ($criterios as $criterioItem) {
                 if (trim((string)$criterioItem) === '') throw new Exception('El checklist llegó sin el nombre de sus ítems. Recargue la página (Ctrl + F5) y vuelva a llenarlo.');
             }
+            require_once __DIR__ . '/../../config/vencimientos.php';
+            $partnerHabilitadoObs = sgsPartnerHabilitadoObservaciones($pdo, (int)$partnerId);
+            if (!$partnerHabilitadoObs) {
+                foreach ($criterios as $indice => $criterioItem) {
+                    if (!isset(SGS_VENCIMIENTOS[trim((string)$criterioItem)]) && in_array($estadosChecklist[$indice], SGS_CHECKLIST_FALLAS, true)) {
+                        throw new Exception('El partner no está habilitado.');
+                    }
+                }
+            }
 
             $observacionGeneralChecklist = trim((string)($input['checklist_observacion_general'] ?? ''));
             if ($observacionGeneralChecklist === '') {
@@ -1430,6 +1443,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
             }
             foreach ($criterios as $indice => $criterio) {
                 if (isset(SGS_VENCIMIENTOS[trim($criterio)])) $estadosChecklist[$indice] = $estadoVenc[trim($criterio)] ?? 'No revisado';
+            }
+            if (!$partnerHabilitadoObs) {
+                foreach ($estadosChecklist as $estadoItem) {
+                    if (in_array($estadoItem, SGS_CHECKLIST_FALLAS, true)) {
+                        throw new Exception('El partner no está habilitado.');
+                    }
+                }
             }
             foreach ($criterios as $indice => $criterio) {
                 $fotoChecklist=null;
@@ -1512,7 +1532,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         exit;
     } catch (Exception $e) {
         $pdo->rollBack();
-        echo json_encode(['status' => 'error', 'message' => 'Error al registrar supervisión: ' . $e->getMessage()]);
+        $msg = $e->getMessage();
+        echo json_encode(['status' => 'error', 'message' => $msg === 'El partner no está habilitado.' ? $msg : ('Error al registrar supervisión: ' . $msg)]);
         exit;
     }
 }

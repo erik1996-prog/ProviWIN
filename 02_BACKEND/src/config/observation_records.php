@@ -7,6 +7,30 @@ function sgsChecklistFallaSql(string $alias = ''): string {
     return ($alias !== '' ? $alias . '.' : '') . "estado IN ('" . implode("','", SGS_CHECKLIST_FALLAS) . "')";
 }
 
+/** ¿El partner existe, está activo y tiene al menos un usuario habilitado con acceso al sistema? */
+function sgsPartnerHabilitadoObservaciones(PDO $pdo, int $partnerId, bool $fresh = false): bool {
+    if ($partnerId <= 0) return false;
+    static $cache = [];
+    if (!$fresh && array_key_exists($partnerId, $cache)) return $cache[$partnerId];
+    $st = $pdo->prepare("
+        SELECT 1
+        FROM partners p
+        WHERE p.id = :pid
+          AND p.estado = 1
+          AND EXISTS (
+              SELECT 1
+              FROM usuarios u
+              WHERE u.partner_id = p.id
+                AND u.activo = 1
+                AND COALESCE(u.por_activar, 0) = 0
+                AND TRIM(COALESCE(u.usuario, '')) <> ''
+          )
+        LIMIT 1
+    ");
+    $st->execute([':pid' => $partnerId]);
+    return $cache[$partnerId] = (bool)$st->fetchColumn();
+}
+
 function observationRegisterFilters(array $source): array {
     return [
         'partner_id' => max(0, (int)($source['partner_id'] ?? 0)),
@@ -59,7 +83,8 @@ function observationRecordsBaseQuery(array $user, array $filters): array {
         o.fecha_limite_respuesta,o.estado_respuesta,o.respuesta_partner,o.fecha_respuesta_partner,o.respondido_por_partner,ur.nombre_completo respondido_por_nombre,
         o.descargo_foto_1,o.descargo_comentario_1,o.descargo_foto_2,o.descargo_comentario_2,o.descargo_foto_3,o.descargo_comentario_3,o.sustentacion_evaluacion,o.fecha_evaluacion,
         NULL comentario_general,NULL firma_supervisor,s.clasificacion_supervision,
-        COALESCE(o.anulado, 0) anulado,o.anulado_motivo,o.anulado_por,o.anulado_en,uanul.nombre_completo anulado_por_nombre,o.penalidad_motivo
+        COALESCE(o.anulado, 0) anulado,o.anulado_motivo,o.anulado_por,o.anulado_en,uanul.nombre_completo anulado_por_nombre,o.penalidad_motivo,
+        s.pedido_codigo,s.numero_orden,c.nombre_categoria motivo,sub.descripcion_subopcion submotivo
       FROM observaciones_supervision o JOIN supervisiones s ON s.id=o.supervision_id
       LEFT JOIN partners p ON p.id=s.partner_id LEFT JOIN usuarios u ON u.id=s.supervisor_id LEFT JOIN usuarios ur ON ur.id=o.respondido_por_partner
       LEFT JOIN usuarios uanul ON uanul.id=o.anulado_por
@@ -80,7 +105,8 @@ function observationRecordsBaseQuery(array $user, array $filters): array {
           WHEN 5 THEN DATE_ADD(ct.fecha_registro, INTERVAL 4 DAY)
           ELSE DATE_ADD(ct.fecha_registro, INTERVAL 3 DAY)
         END),ct.estado_respuesta,ct.respuesta_general_partner,ct.fecha_respuesta_partner,ct.respondido_por_partner,ur.nombre_completo,cr.descargo_foto,cr.descargo_comentario,NULL,NULL,NULL,NULL,ct.sustentacion_evaluacion,ct.fecha_evaluacion,ct.observacion_general,ct.firma_supervisor,s.clasificacion_supervision,
-        COALESCE(ct.anulado, 0),ct.anulado_motivo,ct.anulado_por,ct.anulado_en,uanul.nombre_completo,NULL penalidad_motivo
+        COALESCE(ct.anulado, 0),ct.anulado_motivo,ct.anulado_por,ct.anulado_en,uanul.nombre_completo,NULL penalidad_motivo,
+        s.pedido_codigo,s.numero_orden,'Checklist técnico',cr.criterio
       FROM checklist_respuestas cr JOIN checklists_tecnicos ct ON ct.id=cr.checklist_id JOIN supervisiones s ON s.id=ct.supervision_id
       LEFT JOIN partners p ON p.id=s.partner_id LEFT JOIN usuarios u ON u.id=ct.supervisor_id LEFT JOIN usuarios ur ON ur.id=ct.respondido_por_partner
       LEFT JOIN usuarios uanul ON uanul.id=ct.anulado_por

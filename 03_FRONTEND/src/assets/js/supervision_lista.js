@@ -865,7 +865,18 @@
     [prefix + '_tec2_nom', prefix + '_tec2_dni'].forEach(id => { const c = document.getElementById(id); if (c) c.disabled = t1.disabled || !t1.value; });
   }
 
+  // 2026-12-08 (pedido del usuario): partner «habilitado» = tiene un usuario activo que puede ver sus observaciones. Si no lo tiene,
+  // el formulario no muestra Observaciones ni Checklist (nadie del partner podría verlas ni responderlas).
+  function partnerHabilitado(partnerId) {
+    if (!partnerId) return false;
+    const p = (window.SGS_SUPERVISION?.partners || []).find(item => String(item.id) === String(partnerId));
+    return p ? Boolean(Number(p.habilitado)) : false;
+  }
+  const CHECKLIST_FALLAS = ['Malo', 'No tiene', 'No', 'Para cambio', 'Mal estado'];
+  const checklistTieneFalla = (contenedor) => Boolean(contenedor && [...contenedor.querySelectorAll('input.checklist-estado:checked')].some(r => CHECKLIST_FALLAS.includes(r.value)));
+
   newPartner?.addEventListener('change', () => {
+    updateChecklistMode();
     poblarSelectsTecnicos();
     [newTec1Nom,newTec2Nom].forEach(el => el?.dispatchEvent(new Event('change')));
   });
@@ -1020,8 +1031,10 @@
     const esEnFrio = newTipoSupModalidad?.value === 'En frío';
     const sinBloquesAdicionales = ['Incidencia / Casos atípicos', 'Visita partner por capacitación'].includes(tipoActual)
       || (tipoActual === 'Proyecto de ordenamiento' && esEnFrio);
-    const permiteChecklist = esChecklist || (!sinBloquesAdicionales && !esEnFrio);
+    const partnerSinUsuario = !sinPartner && Boolean(newPartner?.value) && !partnerHabilitado(newPartner.value);
+    const permiteChecklist = esChecklist || (!sinBloquesAdicionales && !esEnFrio && !partnerSinUsuario);
     const incluyeChecklist = esChecklist || (permiteChecklist && Boolean(newChkChecklist?.checked));
+    const sinObservaciones = esChecklist || sinBloquesAdicionales || partnerSinUsuario;
 
     document.querySelectorAll('#form-inicio-supervision .checklist-vehicle-only').forEach(field => {
       field.style.display = incluyeChecklist ? '' : 'none';
@@ -1093,12 +1106,12 @@
     }
     const obsGeneral = document.getElementById('new_obs');
     if (obsGeneral) obsGeneral.disabled = esChecklist;
-    if (newSecObservaciones) newSecObservaciones.style.display = (esChecklist || sinBloquesAdicionales) ? 'none' : '';
+    if (newSecObservaciones) newSecObservaciones.style.display = sinObservaciones ? 'none' : '';
     if (newChkObs) {
-      if (esChecklist || sinBloquesAdicionales) newChkObs.checked = false;
-      newChkObs.disabled = esChecklist || sinBloquesAdicionales;
+      if (sinObservaciones) newChkObs.checked = false;
+      newChkObs.disabled = sinObservaciones;
     }
-    if (newBoxObs && (esChecklist || sinBloquesAdicionales)) newBoxObs.style.display = 'none';
+    if (newBoxObs && sinObservaciones) newBoxObs.style.display = 'none';
     if (newSecChecklist) newSecChecklist.style.display = incluyeChecklist ? 'block' : 'none';
 
     if (newSecChecklist) {
@@ -3175,6 +3188,13 @@
     document.getElementById('edit_empresa')?.addEventListener('change', e => cambiarEmpresa(document.getElementById('edit_partner'), e.target.value,
       () => filtrarPartners(document.getElementById('edit_partner'), rec.departamento, rec.provincia)));
     document.getElementById('edit_partner')?.addEventListener('change', function() {
+      // 2026-12-08: al pasar a un partner sin usuario se quitan Observaciones y Checklist (aplicarReglasEdicion los oculta).
+      if (this.value && !partnerHabilitado(this.value)) {
+        if (editChkObs) editChkObs.checked = false;
+        if (editBoxObs) editBoxObs.style.display = 'none';
+        if (editChkChecklist && editTipoSupervision?.value !== 'Checklist') editChkChecklist.checked = false;
+      }
+      aplicarReglasEdicion();
       [editTec1Nom,editTec2Nom].forEach((select,index) => {
         if (!select) return;
         if (index === 1) { select.innerHTML = '<option value="">Sin técnico de apoyo (T2)</option>' + opcionesApoyo(this.value, '', rec.departamento, rec.provincia, rec.clasificacion); select.dispatchEvent(new Event('change')); return; }
@@ -3248,8 +3268,11 @@
         cboEstadoEdit.disabled = sinEstado;
         cboEstadoEdit.required = !sinEstado;
       }
+      // Partner sin usuario: se ocultan, salvo que el registro ya las tenga marcadas (no se esconde lo ya ingresado).
+      const partnerSinUsuario = !sinPartner && Boolean(partner?.value) && !partnerHabilitado(partner.value);
       const sinObservacionesAdicionales = ['Incidencia / Casos atípicos', 'Visita partner por capacitación'].includes(tipo)
-        || (tipo === 'Proyecto de ordenamiento' && editTipoSupModalidad?.value === 'En frío');
+        || (tipo === 'Proyecto de ordenamiento' && editTipoSupModalidad?.value === 'En frío')
+        || (partnerSinUsuario && !editChkObs?.checked);
       if (editSecObservaciones) editSecObservaciones.style.display = sinObservacionesAdicionales ? 'none' : '';
       if (editChkObs) {
         editChkObs.disabled = sinObservacionesAdicionales;
@@ -3263,7 +3286,7 @@
         resumenGeneral.querySelectorAll('input,textarea').forEach(el => el.disabled = esGestionChecklist);
       }
       const permiteChecklist = !esOrdenPendiente && !['Incidencia / Casos atípicos', 'Visita partner por capacitación'].includes(tipo)
-        && editTipoSupModalidad?.value !== 'En frío';
+        && editTipoSupModalidad?.value !== 'En frío' && !(partnerSinUsuario && !editChkChecklist?.checked);
       if (editSecChecklistToggle) editSecChecklistToggle.style.display = permiteChecklist && !esGestionChecklist ? '' : 'none';
       if (editChkChecklist) {
         if (esGestionChecklist) editChkChecklist.checked = true;
@@ -3534,6 +3557,8 @@
       await enviarFormularioEdicion('En proceso', false, true);
     });
     savePartnerObservation?.addEventListener('click',async()=>{
+      const pidObs = document.getElementById('edit_partner')?.value || rec.partner_id;
+      if (!partnerHabilitado(pidObs)) { showToast('El partner no está habilitado.', 'error'); return; }
       const data=new FormData();
       data.append('supervision_id',rec.id);data.append('gravedad',document.getElementById('edit_obs_gravedad')?.value||'');data.append('categoria_id',document.getElementById('edit_obs_cat')?.value||'');data.append('subopcion_id',document.getElementById('edit_obs_sub')?.value||'');data.append('detalle_observacion',document.getElementById('edit_obs_det')?.value||'');if(document.getElementById('edit_obs_inmediata')?.checked&&document.getElementById('edit_obs_fecha')?.value){data.append('regularizacion_inmediata','1');data.append('fecha_limite_personalizada',document.getElementById('edit_obs_fecha').value);}
       for(let i=1;i<=3;i++){const photo=document.getElementById(`edit_foto${i}`);const comment=formDetalle.querySelector(`[name="foto_comentario_${i}"]`);if(photo?.files?.[0])data.append(`foto_${i}`,photo.files[0]);data.append(`foto_comentario_${i}`,comment?.value||'');}
@@ -3690,7 +3715,7 @@
     }
 
     const chkChecklist = document.getElementById('edit_chk_checklist');
-    if (chkChecklist?.checked) {
+    if (esChecklistPuro || chkChecklist?.checked) {
       const filas = [...form.querySelectorAll('#edit_sec_checklist .checklist-row:not(.checklist-venc)')];
       const filasIncompletas = filas.filter(fila => !fila.querySelector('input.checklist-estado:checked'));
       if (filasIncompletas.length) {
@@ -3699,6 +3724,10 @@
       const firmaChecklist = document.getElementById('edit_checklist_firma_data');
       if (firmaChecklist && !firmaChecklist.value) {
         marcarFaltante(document.getElementById('edit_checklist_firma_canvas') || firmaChecklist, 'Dibuje la firma del supervisor para validar el checklist.');
+      }
+      const pidEditChk = valor('edit_partner');
+      if (pidEditChk && !partnerHabilitado(pidEditChk) && checklistTieneFalla(document.getElementById('edit_sec_checklist'))) {
+        marcarFaltante(form.querySelector('#edit_sec_checklist input.checklist-estado:checked'), 'El partner no está habilitado.');
       }
     }
     const esCancelacionValidada = Boolean(form.querySelector('input[name="es_cancelacion"][value="1"]'));
@@ -3770,6 +3799,10 @@
       if (!document.getElementById('new_checklist_firma_data')?.value) agregar(document.getElementById('new_checklist_firma_canvas'), 'Firma del supervisor en el checklist');
       const comentario = document.getElementById('new_checklist_obs_general');
       if (vacio(comentario)) agregar(comentario);
+      if (newPartner?.value && !partnerHabilitado(newPartner.value) && checklistTieneFalla(document.getElementById('new_sec_checklist'))) {
+        const falla = formInicio.querySelector('#new_sec_checklist input.checklist-estado:checked');
+        agregar(falla, 'El partner no está habilitado.');
+      }
     }
     [...formInicio.querySelectorAll('[required]')]
       .filter(f => !f.disabled && f.type !== 'radio' && f.offsetParent !== null && vacio(f)).forEach(f => agregar(f));

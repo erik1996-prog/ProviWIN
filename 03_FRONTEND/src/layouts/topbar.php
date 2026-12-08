@@ -25,9 +25,11 @@ $verComo = Auth::verComoActivo(); // 2026-10-28: el administrador general ve el 
         $hasta = static fn(int $t) => 'activo hasta las ' . date('H:i', $t);
         $vinculos = [];                                      // [nombre, ícono, para qué, estado (null = sin conexión)]
         if (Auth::puedeVincularPhoenix($user)) {
-            require_once BACKEND_PATH . '/config/phoenix_sesion.php';
-            $p = sgsPhoenixSesion();
-            $vinculos[] = ['Phoenix', 'bi-plug', 'Sesión de Phoenix (la usan Órdenes cercanas e Inicio de órdenes)', $p['activa'] ? $hasta($p['vence']) : null];
+            // 2026-12-05: Phoenix lo lee n8n en el VPS; «activo» si entregó una lectura en los últimos 40 min (pulso.json, unos bytes).
+            $pulso = json_decode((string)@file_get_contents(STORAGE_PATH . '/inicio_ordenes/pulso.json'), true);
+            $t = (int)($pulso['actualizado'] ?? 0);
+            $vinculos[] = ['Phoenix', 'bi-plug', 'Phoenix por n8n (Inicio de órdenes, Órdenes cercanas, número de orden y cuadrillas)',
+                $t && time() - $t <= 2400 ? 'n8n, leído a las ' . date('H:i', $t) : null];
         }
         require_once BACKEND_PATH . '/config/telegram_token.php';
         $b = sgsTelegramTokenEstado();

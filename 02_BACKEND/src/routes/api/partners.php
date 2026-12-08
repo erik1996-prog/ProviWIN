@@ -41,6 +41,11 @@ try {
                 (SELECT COUNT(*) FROM tecnicos t WHERE t.partner_id = p.id AND COALESCE(t.tipo_tecnico, 1) = 1 AND t.estado_operativo = 'Habilitado') AS lideres,
                 (SELECT COUNT(*) FROM tecnicos t WHERE t.partner_id = p.id AND t.tipo_tecnico = 2) AS apoyos,
                 (SELECT COUNT(*) FROM usuarios u WHERE u.partner_id = p.id AND u.activo = 1) AS usuarios,
+                -- 2026-12-08: cuenta del partner (un usuario por partner: sin apellidos) y si alguien del partner puede ingresar.
+                (SELECT u.usuario FROM usuarios u WHERE u.partner_id = p.id AND u.activo = 1 AND COALESCE(u.apellidos, '') = ''
+                    AND TRIM(COALESCE(u.usuario, '')) <> '' ORDER BY u.id LIMIT 1) AS cuenta,
+                EXISTS(SELECT 1 FROM usuarios u WHERE u.partner_id = p.id AND u.activo = 1 AND COALESCE(u.por_activar, 0) = 0
+                    AND TRIM(COALESCE(u.usuario, '')) <> '') AS habilitado,
                 (SELECT COUNT(*) FROM supervisiones s WHERE s.partner_id = p.id) AS supervisiones,
                 (SELECT COUNT(*) FROM tecnicos t WHERE t.partner_id = p.id) + (SELECT COUNT(*) FROM usuarios u WHERE u.partner_id = p.id) AS referencias_extra,
                 (SELECT GROUP_CONCAT(pe.empresa_id) FROM partner_empresas pe WHERE pe.partner_id = p.id) AS empresas

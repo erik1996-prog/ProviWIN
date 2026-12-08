@@ -26,7 +26,7 @@ $puedeVincular = Auth::puedeVincularWincore($effectiveViewUser);
         <?php if ($puedeVincular): ?>
         <details class="pc-vinculo mt-3" id="pcVinculo">
           <summary><i class="bi bi-pc-display me-1"></i>Programa «Vínculo Wincore» <small class="text-muted">(en tu laptop con la VPN)</small></summary>
-          <p class="small text-muted mt-2 mb-2">El programa de tu laptop atiende las consultas de puertos y conecta Phoenix y el bot solo, cada día. Se identifica con tu clave: créala una vez y pégala en el programa.</p>
+          <p class="small text-muted mt-2 mb-2">El programa de tu laptop atiende las consultas de puertos y entrega el token del bot solo, cada día. Se identifica con tu clave: créala una vez y pégala en el programa.</p>
           <span class="d-block small text-muted mb-2" id="pcAgenteEstado" role="status">Revisando…</span>
           <div class="alert alert-warning py-2 px-3 small mb-2 d-none" id="pcAgenteClave">
             <strong>Copia tu clave y pégala en el programa.</strong> Solo se muestra ahora:

@@ -2,8 +2,7 @@
 // 05_TEST/integration/inicio_ordenes_test.php - (2026-11-19) Inicio de órdenes, pasado de Python (C:\xampp\htdocs\inicio-ordenes) a PHP.
 //   - Regla de primera atención (dashboard de recableados): Cumple, Seguimiento, Incumple, fuera de regla y pendiente en vivo.
 //   - Órdenes en curso (desde cuándo) y cancelaciones del día con motivo, imputable y si estaba en campo.
-//   - Grilla: página 1 con títulos, páginas 2+ como <tr> sueltos, Región / Zona en dos líneas y aviso claro si faltan columnas.
-//   - Historial de Winbo (fecha en inglés con AM/PM) al formato del Excel.
+//   - Lectura que entrega n8n (2026-12-05: n8n lee Phoenix; aquí se recibe).
 //   - Telegram: tildes "Ã“" → "Ó", lista fija de facilidades técnicas y textos del formato aprobado.
 //   - La API no responde sin sesión del SGS. Winbo y Telegram no se llaman.
 // La comparación completa con la versión Python sobre un Excel real (0 diferencias en 5 días) se hizo aparte al pasarla.
@@ -49,25 +48,6 @@ $c = $t['cancelaciones'][0] ?? [];
 $check('Cancelación: motivo, imputable y estaba en camino', ($c['motivo'] ?? '') === 'CTO O NAP SATURADA' && $c['imputable'] === 'Partner' && $c['enCampo'] === true && $c['estadoPrevio'] === 'En camino', $c);
 $check('Curva de 06:00 a 12:00 cada 15 min', count($t['curva']) === 25 && $t['curva'][9]['hora'] === '08:15' && $t['curva'][9]['iniciadas'] === 3, $t['curva'][9] ?? null);
 
-// Grilla
-$cab = '<tr><th>Código De Seguimiento Cliente</th><th>Cuadrilla</th><th>Provincia</th><th>Localidad</th><th>Estado OT</th><th>Fecha Visita</th><th>Región / Zona</th><th>Proveedeor</th></tr>';
-$tr = static fn(string $id) => "<tr onclick=\"abrirModal5(&quot;$id&quot;)\"><td>P$id</td><td>CUAD SGI</td><td>HUANCAYO</td><td>HUANCAYO</td><td>Iniciada</td><td>19/11/2026 08:00</td><td><p>CENTRO</p><p>El Tambo</p></td><td>OLMA</td></tr>";
-[$f1, $c1] = InicioOrdenesService::filasGrilla("<table>$cab{$tr('101')}</table>", null);
-$check('Grilla página 1: id, departamento, zona y fecha de visita', ($f1[0]['ordenId'] ?? '') === '101' && $f1[0]['departamento'] === 'JUNÍN'
-    && $f1[0]['zona'] === 'EL TAMBO' && $f1[0]['region'] === 'CENTRO' && $f1[0]['fvisita'] === '2026-11-19 08:00', $f1[0] ?? null);
-[$f2] = InicioOrdenesService::filasGrilla($tr('102') . $tr('103'), $c1);
-$check('Grilla página 2+: filas <tr> sueltas con los títulos de la página 1', array_column($f2, 'ordenId') === ['102', '103'], $f2);
-try { InicioOrdenesService::filasGrilla('<table><tr><th>Cuadrilla</th></tr>' . $tr('104') . '</table>', null); $msg = ''; }
-catch (RuntimeException $e) { $msg = $e->getMessage(); }
-$check('Si faltan columnas lo dice claro', str_contains($msg, 'no trae las columnas') && str_contains($msg, 'Fecha Visita') && str_contains($msg, 'Columnas'), $msg);
-
-// Historial de Winbo
-$hist = (new ReflectionMethod(InicioOrdenesService::class, 'historial'));
-$hist->setAccessible(true);
-$h = $hist->invoke(null, ['html' => '<table><tr><th>Fecha</th><th>Estado</th><th>x</th><th>Usuario</th><th>Datos</th><th>Obs</th></tr>'
-    . '<tr><td>11/19/2026 8:05:30 AM</td><td>Iniciada</td><td></td><td>Juan</td><td></td><td>ok; listo</td></tr>'
-    . '<tr><td>11/19/2026 7:50:00 AM</td><td>En camino</td><td></td><td>Juan</td><td>Cuadrilla Asignada: C1</td><td></td></tr></table>']);
-$check('Historial: del más viejo al más nuevo, con el formato del Excel', $h === 'Fecha: 19/11/2026 07:50:00 Estado: En camino Usuario: Juan Observacion:  Cuadrilla Asignada: C1;Fecha: 19/11/2026 08:05:30 Estado: Iniciada Usuario: Juan Observacion: ok, listo', $h);
 
 // Telegram
 $check('Tildes: "REPROGRAMACIÃ“N" → "REPROGRAMACIÓN"', sgsIoArreglarTildes('REPROGRAMACIÃ“N') === 'REPROGRAMACIÓN' && sgsIoArreglarTildes('CANCELACIÃ³N') === 'CANCELACIóN');
@@ -101,7 +81,8 @@ $check('Primera orden: texto del reporte', str_contains($tp, 'Estimados, buenos 
     && str_contains($tp, '📍 <b><u>PIURA</u></b> · 2 cuadrillas') && str_contains($tp, 'En camino desde las 07:30 · inició a las 08:09') && str_ends_with($tp, 'Para su seguimiento correspondiente.'), $tp);
 // Un mensaje por partner y por SGI/SGA (con los grupos de prueba: uno SGI y uno SGA para todos los partners).
 $o = static fn(string $prov, string $cuad, string $desde) => ['estado' => 'Iniciada', 'desde' => "2026-11-19T$desde", 'proveedor' => $prov,
-    'cuadrilla' => $cuad, 'orden' => 'P', 'zona' => '', 'provincia' => '', 'grupo' => sgsIoGrupo($cuad)];
+    'cuadrilla' => $cuad, 'orden' => 'P', 'zona' => '', 'provincia' => '', 'grupo' => sgsIoGrupo($cuad),
+    'producto' => str_ends_with($cuad, 'SGA') ? 'Averías provincia' : 'Equipos en comodato'];   // 2026-12-04: el grupo sale del producto
 $ms = sgsIoMensajes(['enCurso' => [$o('OLMA SGI', 'A SGI', '11:00:00'), $o('OLMA SGA', 'B SGA', '11:00:00'), $o('ALFITELL SGI', 'C SGI', '10:00:00'),
                                    $o('ALFITELL SGI', 'D SGI', '12:00:00'), $o('OLMA SGI', 'E SGI', '14:00:00')]], 'alertas', $ahora);
 $deGrupo = static fn(array $ms, string $g) => array_values(array_filter($ms, static fn($m) => str_contains($m['grupo'], $g)));
@@ -115,52 +96,22 @@ $check('Un mensaje por partner: ALFITELL SGI, OLMA SGI y OLMA SGA', array_column
 // 2026-11-25 (pedido del usuario): si no hay nadie en el reporte, no se manda nada a ningún grupo.
 $check('Primera orden sin nadie: no se manda ningún mensaje', sgsIoMensajes(['cuadrillas' => [['camino' => null, 'inicio' => null, 'motivo' => '', 'proveedor' => 'ALFITELL SGI', 'grupo' => 'SGI']]], 'primera', $ahora) === []);
 $check('Sin alertas: no se manda ningún mensaje', sgsIoMensajes(['enCurso' => []], 'alertas', $ahora) === []);
-// Sin foto de fachada (en prueba): solo a los grupos con "fachada": true, con la lista ya revisada en Phoenix.
-$fl = [array_merge($o('OLMA SGI', 'A SGI', '13:50:00'), ['m' => 40, 'partner' => 'OLMA', 'provincia' => 'PIURA']), $o('OLMA SGA', 'B SGA', '12:00:00') + ['m' => 150, 'partner' => 'OLMA']];
-$marcados = array_values(array_filter(sgsIoTelegramGrupos(), static fn($g) => !empty($g['fachada'])));
-if (!$marcados) {
-    try { sgsIoMensajes(['enCurso' => []], 'fachada', $ahora, $fl); $sinEnvio = false; } catch (RuntimeException $x) { $sinEnvio = true; }
-    $check('Fachada sin grupos marcados: no arma ningún mensaje (no se envía nada)', $sinEnvio && !sgsIoFachadaConfigurada());
-} else {
-    $mf = sgsIoMensajes(['enCurso' => []], 'fachada', $ahora, $fl);
-    $check('Fachada: solo a los grupos marcados', array_diff(array_unique(array_column($mf, 'grupo')), array_column($marcados, 'nombre')) === [], array_column($mf, 'grupo'));
-}
-$tf = sgsIoArmarFachada([$fl[0]], 'SGI', [], $ahora);
-$check('Fachada: texto del reporte', str_contains($tf, 'iniciadas sin foto de fachada') && str_contains($tf, '📍 <b><u>PIURA</u></b> · 1 orden')
-    && str_contains($tf, 'Iniciada hace <b>40 min</b> (desde las 13:50)') && str_contains(sgsIoArmarFachada([$fl[1]], 'SGA', [], $ahora), 'Iniciada hace <b>2 h 30 min</b>')
-    && str_contains(sgsIoArmarFachada($fl, 'SGA', [], $ahora), '2 órdenes sin foto'), $tf);
-$check('Fachada: cada hora a las :30 de 08:30 a 20:30 y no se envía a mano', count(InicioOrdenesService::CORTES_FACHADA) === 13 && InicioOrdenesService::CORTES_FACHADA[0] === '08:30'
-    && InicioOrdenesService::CORTES_FACHADA[12] === '20:30' && !isset(SGS_IO_REPORTES['fachada']));
-$check('Trabajo de cada turno acotado (sistema liviano)', InicioOrdenesService::TURNO_SEGUNDOS <= 20 && InicioOrdenesService::TURNO_SEGUNDOS_CORTE <= 45);
-$check('Lectura de Winbo cada 30 minutos', InicioOrdenesService::VUELTA === 1800);
+$check('Fachada: lo manda n8n, no se envía desde el sistema', !isset(SGS_IO_REPORTES['fachada']) && !function_exists('sgsIoArmarFachada'));
 
-// Despertar liviano (pulso.json) y cortes: se respaldan y se devuelven los archivos reales. No se envía nada.
+// Lectura que entrega n8n (2026-12-05): se guarda tal cual; la de otro día se rechaza. Se respaldan y devuelven los archivos reales.
 $dirIo = STORAGE_PATH . '/inicio_ordenes';
 @mkdir($dirIo, 0700, true);
 $respaldo = [];
-foreach (['pulso.json', 'telegram.json', 'fachada.json'] as $a) $respaldo[$a] = @file_get_contents("$dirIo/$a");
+foreach (['pulso.json', 'estado.json'] as $a) $respaldo[$a] = @file_get_contents("$dirIo/$a");
 try {
     $svc = new InicioOrdenesService();
-    $toca = new ReflectionMethod($svc, 'toca'); $toca->setAccessible(true);
-    $corte = new ReflectionMethod($svc, 'cortePendiente'); $corte->setAccessible(true);
-    $fachada = new ReflectionMethod($svc, 'fachadaPendiente'); $fachada->setAccessible(true);
-    $pulso = static fn(array $p) => file_put_contents("$dirIo/pulso.json", json_encode($p + ['dia' => date('Y-m-d'), 'fase' => 'espera', 'error' => false, 'turno' => time()]));
-    @unlink("$dirIo/pulso.json");
-    $check('Sin pulso: toca leer', $toca->invoke($svc) === true);
-    $pulso(['actualizado' => time() - 60]);
-    $c = $corte->invoke($svc) ?? $fachada->invoke($svc);
-    $check('Leído hace 1 min: solo toca si hay un corte pendiente', $toca->invoke($svc) === ($c !== null), $c);
-    $pulso(['actualizado' => time() - 1900]);
-    $check('Leído hace más de 30 min: toca leer', $toca->invoke($svc) === true);
-    $pulso(['actualizado' => time() - 60, 'fase' => 'historial']);
-    $check('Lectura a medias: toca seguir', $toca->invoke($svc) === true);
-    $pulso(['actualizado' => time() - 3000, 'error' => true, 'turno' => time() - 60]);
-    $check('Con error: espera 5 min antes de reintentar', $toca->invoke($svc) === false);
-    if ($c !== null) {
-        file_put_contents("$dirIo/telegram.json", json_encode(['hora' => date('Y-m-d ') . $c['corte'], 'enviado' => '00:00']));
-        file_put_contents("$dirIo/fachada.json", json_encode(['hora' => date('Y-m-d ') . $c['corte'], 'enviado' => '00:00']));
-        $check("Corte {$c['corte']} ya enviado: no queda pendiente", ($corte->invoke($svc) ?? $fachada->invoke($svc)) === null);
-    }
+    $hoy = (new DateTimeImmutable('now', new DateTimeZone('America/Lima')))->format('Y-m-d');
+    $check('Lectura de otro día: se rechaza', $svc->recibirLectura(['dia' => '2000-01-01', 'ordenes' => [$filas[0]]]) === null);
+    $check('Lectura de hoy: se guarda', $svc->recibirLectura(['dia' => $hoy, 'leido' => time(), 'ordenes' => [$filas[0], $filas[1], ['sin' => 'id']]]) === 2);
+    $e = (new InicioOrdenesService())->estado();
+    $check('Estado: hora de la lectura, órdenes y sin atraso', $e['ordenes'] === 2 && $e['actualizado'] !== null && $e['atrasado'] === false, $e);
+    $pulso = json_decode((string)file_get_contents("$dirIo/pulso.json"), true);
+    $check('pulso.json chico con la hora de la lectura (lo lee la barra superior)', ($pulso['dia'] ?? '') === $hoy && (int)$pulso['actualizado'] > 0, $pulso);
 } finally {
     foreach ($respaldo as $a => $txt) $txt === false ? @unlink("$dirIo/$a") : file_put_contents("$dirIo/$a", $txt);
 }

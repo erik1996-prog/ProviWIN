@@ -191,6 +191,8 @@ function sgsAplicarPendientesSupervision(PDO $pdo, int $supervisionId, ?int $lid
  */
 function sgsObservacionesPorVencimiento(PDO $pdo, int $supervisionId, ?int $partnerId, ?int $liderId, ?int $vehiculoId, int $actorId): int {
     if (!$liderId && !$vehiculoId) return 0;
+    require_once __DIR__ . '/observation_records.php';
+    if ($partnerId && !sgsPartnerHabilitadoObservaciones($pdo, (int)$partnerId)) return 0;
     $creadas = 0;
     foreach (sgsVencimientosCuadrilla($pdo, (int)$liderId, $vehiculoId, false, $supervisionId) as $item) {
         if ($item['estado'] !== 'malo' || !$item['sujeto_id']) continue;

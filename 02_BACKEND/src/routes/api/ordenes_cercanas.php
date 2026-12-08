@@ -52,7 +52,8 @@ try {
     if ($action === 'casas') {
         $ids = explode(',', (string)($_GET['ids'] ?? ''));
         // 2026-11-26: con la casa, el último cambio de estado de esas órdenes (hora y tiempo en el estado).
-        $salir(200, ['status' => 'success', 'casas' => (object)$winbo->casas($ids), 'estados' => (object)$winbo->ultimosEstados($ids)]);
+        $r = $winbo->casasYEstados($ids);
+        $salir(200, ['status' => 'success', 'casas' => (object)$r['casas'], 'estados' => (object)$r['estados']]);
     }
     if ($action === 'inicio') {
         // Un escaneo cada 10 minutos por usuario (2026-11-26, pedido del usuario: no sobrecargar Phoenix ni el hosting). Las

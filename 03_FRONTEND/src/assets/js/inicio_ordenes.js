@@ -27,31 +27,23 @@
   function pintarEstado(e) {
     const p = $('ioEstado'), a = $('ioAviso');
     let texto, tipo = '';
-    if (!e.sesion) { texto = 'Sin sesión de Phoenix'; tipo = 'bad'; }
-    else if (e.error) { texto = 'Error al leer Winbo'; tipo = 'bad'; }
-    else if (e.avance) { texto = e.avance + '…'; tipo = 'warn'; }
-    else if (e.actualizado) { texto = `Leído ${e.actualizado} · próxima ${e.enHorario ? e.proxima : 'al pulsar Actualizar'}`; tipo = 'ok'; }
-    else { texto = e.enHorario ? 'Esperando la primera lectura' : `Fuera del horario de lectura (${e.horario})`; }
-    p.textContent = texto; p.dataset.tipo = tipo; p.title = e.error || '';
-    let msg = '', clase = 'alert-warning';
-    if (!e.sesion) msg = 'No hay sesión de Phoenix: esta pantalla no puede leer las órdenes. Se conecta sola con el programa <b>Vínculo Wincore</b> de la laptop (de 05:55 a 21:00).';
-    else if (e.error) { msg = esc(e.error); clase = 'alert-danger'; }
+    // 2026-12-05: Phoenix lo lee n8n (cada 15 min) y lo entrega al sistema; aquí solo se muestra la última lectura.
+    if (e.atrasado) { texto = `Última lectura ${e.actualizado}`; tipo = 'warn'; }
+    else if (e.actualizado) { texto = `Leído ${e.actualizado} por n8n`; tipo = 'ok'; }
+    else { texto = e.enHorario ? 'Esperando la primera lectura de n8n' : `Fuera del horario de lectura (${e.horario})`; }
+    p.textContent = texto; p.dataset.tipo = tipo;
+    let msg = '';
+    if (e.atrasado) msg = `n8n no entrega una lectura nueva desde las ${esc(e.actualizado)}. Revisa que el flujo <b>Phoenix SGS</b> esté activo en n8n.`;
     else if (e.aviso) msg = esc(e.aviso);
-    a.className = `alert ${clase}` + (msg ? '' : ' d-none');
+    a.className = 'alert alert-warning' + (msg ? '' : ' d-none');
     a.innerHTML = msg;
-    $('ioActualizar').disabled = !e.sesion;
   }
 
-  // Mientras se está leyendo Winbo (Actualizar o la primera lectura del día) se pregunta cada 5 s en vez de cada 60 s: cada
-  // pregunta hace seguir la lectura en el servidor sin pausas, así termina pronto (2026-11-20, pedido del usuario).
-  let seguir = null;
   async function cargar() {
-    clearTimeout(seguir);
     try {
       datos = await api('tablero');
       pintarEstado(datos.estado);
       pintar();
-      if (datos.estado.avance && !document.hidden) seguir = setTimeout(cargar, 5000);
     } catch (x) {
       $('ioPie').textContent = x.message;
     }
@@ -118,7 +110,7 @@
         <td data-label="Estado" class="io-est io-est--${ec}">${esc(c.estado)}${c.atrasada ? '<small class="d-block text-muted">pasó 08:10 sin inicio</small>' : ''}</td>
         <td data-label="Resultado"><span class="badge ${badge}">${texto}</span>${k === 'excl' && c.motivo ? `<small class="d-block text-muted">${esc(c.motivo)}</small>` : ''}</td>
       </tr>`;
-    }).join('') || vacio(datos.estado.sesion ? 'Sin cuadrillas para mostrar todavía.' : 'Sin sesión de Phoenix.');
+    }).join('') || vacio('Sin cuadrillas para mostrar todavía.');
     pintarCurso();
     pintarPie();
   }
@@ -182,19 +174,17 @@
   }
 
   function pintarPie() {
-    const e = datos.estado, u = e.ultimoEnvio;
-    const envio = u && u.enviado ? ` · último corte ${u.hora.slice(11)}, enviado ${u.enviado} (${(u.resultados || []).filter((r) => r.ok).length} de ${(u.resultados || []).length} mensajes)` : '';
-    $('ioPie').textContent = `${datos.ordenes} órdenes de hoy de GESTIÓN PROVINCIA, en vivo (no se guarda nada) · lectura de Winbo de ${e.horario}`
-      + ` · reporte de alertas a Telegram por partner en los cortes de ${e.telegramCortes.join(', ')}${envio} · la pantalla se refresca cada minuto.`;
+    const e = datos.estado;
+    $('ioPie').textContent = `${datos.ordenes} órdenes de hoy de GESTIÓN PROVINCIA, en vivo (no se guarda nada) · n8n lee Phoenix cada 15 min de ${e.horario}`
+      + ` · n8n manda los reportes a Telegram por partner en los cortes de ${e.telegramCortes.join(', ')} · la pantalla se refresca cada minuto.`;
   }
 
   // ── Botones ───────────────────────────────────────────────
   $('ioActualizar').addEventListener('click', async () => {
     const b = $('ioActualizar');
     b.disabled = true;
-    try { await api('actualizar', new FormData()); $('ioEstado').textContent = 'Leyendo Winbo…'; $('ioEstado').dataset.tipo = 'warn'; setTimeout(cargar, 3000); }
-    catch (x) { aviso(x.message, 'error'); }
-    finally { setTimeout(() => { b.disabled = false; }, 8000); }
+    try { await cargar(); }
+    finally { b.disabled = false; }
   });
 
   // "Enviar reporte": al abrir el menú se leen los grupos; cada opción envía ese reporte ahora a todos los grupos.

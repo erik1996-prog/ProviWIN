@@ -53,6 +53,7 @@ final class UsuarioValidator
             'perfil_id' => max(0, (int)($in['perfil_id'] ?? 0)),
             'rol' => trim((string)($in['rol'] ?? '')), // sin perfil_id: el perfil base de ese rol (UsuarioService::guardar)
             'partner_id' => max(0, (int)($in['partner_id'] ?? 0)),
+            'cuenta_partner' => ($in['organizacion'] ?? '') === 'partner' && !empty($in['cuenta_partner']) && $in['cuenta_partner'] !== 'false',
             'todas_zonas' => !empty($in['todas_zonas']),
             'area_trabajo' => self::text($in['area_trabajo'] ?? '', 100),
             'procesos_copiados' => self::procesos($in['procesos'] ?? []),
@@ -62,8 +63,17 @@ final class UsuarioValidator
             'pedir_cambio' => !empty($in['pedir_cambio']) && $in['pedir_cambio'] !== 'false', // la pantalla lo envía marcado por defecto
             'zonas' => array_values(array_unique(array_filter(array_map(static fn($z) => mb_strtoupper(trim((string)$z)), (array)($in['zonas'] ?? []))))),
         ];
-        if (strlen($d['dni']) !== 8) throw new ValidationException('El DNI debe tener 8 dígitos.', 'dni');
-        if ($d['nombres'] === '' || $d['apellidos'] === '') throw new ValidationException('Ingrese nombres y apellidos.', 'nombres');
+        if ($d['cuenta_partner']) {
+            if ($d['dni'] !== '' && strlen($d['dni']) !== 11) {
+                throw new ValidationException('Si ingresas el RUC del partner, debe tener 11 dígitos (o déjalo vacío).', 'dni');
+            }
+            $d['dni'] = $d['dni'] !== '' ? $d['dni'] : null;
+            $d['apellidos'] = '';
+            if ($d['nombres'] === '') throw new ValidationException('Ingrese el nombre del partner.', 'nombres');
+        } else {
+            if (strlen($d['dni']) !== 8) throw new ValidationException('El DNI debe tener 8 dígitos.', 'dni');
+            if ($d['nombres'] === '' || $d['apellidos'] === '') throw new ValidationException('Ingrese nombres y apellidos.', 'nombres');
+        }
         // 2026-10-12: el correo es libre (cada persona trae el suyo); ya no se fuerza @win.pe ni @partner.pe.
         if (!filter_var($d['email'], FILTER_VALIDATE_EMAIL)) throw new ValidationException('Ingrese un correo electrónico válido.', 'email');
         // Turnos anteriores (Mañana, Tarde, Rotativo) pasan a Día, igual que en el cambio de base 2026-10-12.

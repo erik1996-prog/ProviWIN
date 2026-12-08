@@ -134,6 +134,24 @@ function sgsIoMasComunes(array $valores): array {
     return array_map(static fn($k) => [$k, $c[$k]], $orden);
 }
 
+/**
+ * Grupo al que va una orden SEGÚN SU PRODUCTO (2026-12-04, pedido del usuario). Ya no se mira si la cuadrilla es SGI o SGA, sino el
+ * producto de la orden (una cuadrilla SGA puede hacer una instalación y al revés):
+ *   · SGI  → grupos de ALERTAS: Equipos en comodato · Garantía · Internet fibra óptica SGI provincia.
+ *   · SGA  → grupos de REPORTES: Averías provincia · Postventa · Reiterada.
+ *   · otros productos (Motowin postventa, Perú Fibra, Planta externa, …) → '' (no se envían a ningún grupo).
+ * Compara sin tildes y por cómo empieza, para no depender de cómo esté escrito exactamente ("Motowin postventa" NO cuenta como
+ * "Postventa"). REQUISITO: en Winbo > Órdenes de Trabajo > Columnas debe estar marcada la columna "Producto"; sin ella no se clasifica.
+ */
+function sgsIoGrupoProducto($producto): string {
+    $p = mb_strtoupper(trim(sgsIoSinTildes((string)$producto)), 'UTF-8');
+    if ($p === '') return '';
+    $empieza = static fn(string $x) => str_starts_with($p, $x);
+    if ($empieza('EQUIPOS EN COMODATO') || $empieza('GARANTIA') || str_contains($p, 'FIBRA OPTICA SGI')) return 'SGI';
+    if ($empieza('AVERIAS PROVINCIA') || $empieza('POSTVENTA') || $empieza('REITERADA')) return 'SGA';
+    return '';
+}
+
 function sgsIoIniciadas2h(array $enCurso, DateTimeInterface $ahora): array {
     $out = [];
     foreach ($enCurso as $o) {
@@ -251,31 +269,6 @@ function sgsIoArmarPrimera(array $cuads, string $nombre, array $menciones, DateT
 }
 
 
-/**
- * Sin foto de fachada (2026-11-20, pedido del usuario; EN PRUEBA: solo a los grupos con "fachada": true en 09_CONFIG). Órdenes
- * Iniciadas hace 5 min o más cuya tarea de fachada aún no tiene foto (la lista la arma InicioOrdenesService::fachadaCortes).
- */
-function sgsIoArmarFachada(array $ords, string $nombre, array $menciones, DateTimeInterface $ahora): string {
-    usort($ords, static fn($a, $b) => $b['m'] <=> $a['m']);
-    $L = sgsIoMenciones($menciones);
-    array_push($L, 'Estimados, ' . sgsIoSaludo($ahora) . '.',
-        'Se envía el reporte de las órdenes <b>iniciadas sin foto de fachada</b> de las cuadrillas ' . sgsIoDeQuien($nombre) . '(5 minutos o más desde que iniciaron).',
-        '📅 ' . $ahora->format('d/m/Y') . ' · corte ' . $ahora->format('H:i'), '');
-    $L[] = '📊 <b>Resumen:</b> 📷 ' . count($ords) . (count($ords) !== 1 ? ' órdenes' : ' orden') . ' sin foto de fachada';
-    $L = array_merge($L, ['', SGS_IO_LINEA, '📷 <b>SIN FOTO DE FACHADA (' . count($ords) . ')</b>'],
-        sgsIoPorZona($ords, 'orden', 'órdenes', static fn($o) => sgsIoOt($o['orden']) . ' · Iniciada hace <b>' . ($o['m'] < 60 ? $o['m'] . ' min' : sgsIoDur($o['m']))
-            . '</b> (desde las ' . substr($o['desde'], 11, 5) . ')'));
-    array_push($L, '', SGS_IO_LINEA, 'Por favor, recordar a las cuadrillas subir la foto de fachada al iniciar.');
-    return implode("\n", $L);
-}
-
-/** ¿Algún grupo recibe el reporte de fachada? (en prueba: "fachada": true en el grupo) */
-function sgsIoFachadaConfigurada(): bool {
-    if (!sgsTelegramToken()) return false;
-    foreach (sgsIoTelegramGrupos() as $g) if (!empty($g['fachada'])) return true;
-    return false;
-}
-
 /** Observación en una línea: Winbo deja '\n' escritos como texto y saltos reales. */
 function sgsIoLimpiarObs($s, int $largo = 160): string {
     $s = str_replace(['\\n', "\n"], ' ', sgsIoArreglarTildes($s));
@@ -359,16 +352,11 @@ function sgsIoMencionesPartner(string $partner): array {
  * órdenes en el reporte, a ese grupo NO se le manda nada (antes iba un mensaje "✅").
  * Devuelve [['grupo', 'chat_id', 'partner', 'ordenes', 'texto'], …].
  */
-function sgsIoMensajes(array $tablero, string $reporte, DateTimeInterface $ahora, ?array $lista = null): array {
-    if (!isset(SGS_IO_REPORTES[$reporte]) && $reporte !== 'fachada') throw new RuntimeException('Reporte desconocido.');
+function sgsIoMensajes(array $tablero, string $reporte, DateTimeInterface $ahora): array {
+    if (!isset(SGS_IO_REPORTES[$reporte])) throw new RuntimeException('Reporte desconocido.');
     $gs = sgsIoTelegramGrupos();
-    // Fachada (en prueba): solo los grupos marcados; la lista ya viene revisada en Phoenix. No está en SGS_IO_REPORTES (no se
-    // envía a mano desde la pantalla, porque necesita revisar las fotos).
-    if ($reporte === 'fachada') $gs = array_values(array_filter($gs, static fn($g) => !empty($g['fachada'])));
     if (!$gs) throw new RuntimeException('No hay grupos configurados en 09_CONFIG/inicio_ordenes_telegram.json.');
-    if ($reporte === 'fachada') {
-        $todas = $lista ?? [];
-    } elseif ($reporte === 'alertas') {
+    if ($reporte === 'alertas') {
         $todas = sgsIoIniciadas2h($tablero['enCurso'] ?? [], $ahora);
     } elseif ($reporte === 'primera') {
         $todas = sgsIoPrimeraSinIniciar($tablero['cuadrillas'] ?? []);
@@ -384,7 +372,8 @@ function sgsIoMensajes(array $tablero, string $reporte, DateTimeInterface $ahora
         $ps = array_map(static fn($p) => mb_strtoupper((string)$p, 'UTF-8'), $g['partners'] ?? []);
         $tipo = mb_strtoupper((string)($g['tipo'] ?? ''), 'UTF-8');          // "SGI", "SGA" o vacío = todos
         $ords = in_array('*', $ps, true) ? $todas : array_values(array_filter($todas, static fn($o) => in_array($o['partner'], $ps, true)));
-        if (in_array($tipo, ['SGI', 'SGA'], true)) $ords = array_values(array_filter($ords, static fn($o) => ($o['grupo'] ?? '') === $tipo));
+        // 2026-12-04 (pedido del usuario): el grupo (Alertas=SGI / Reportes=SGA) se decide por el PRODUCTO de la orden, no por la cuadrilla.
+        if (in_array($tipo, ['SGI', 'SGA'], true)) $ords = array_values(array_filter($ords, static fn($o) => sgsIoGrupoProducto($o['producto'] ?? '') === $tipo));
         $menc = is_array($g['menciones'] ?? null) ? $g['menciones'] : [];
         $porPartner = [];
         foreach ($ords as $o) $porPartner[$o['partner']][] = $o;
@@ -399,17 +388,16 @@ function sgsIoMensajes(array $tablero, string $reporte, DateTimeInterface $ahora
                       'texto' => match ($reporte) {
                           'alertas' => sgsIoArmarAlertas($os, $nombre, $m, $ahora),
                           'primera' => sgsIoArmarPrimera($os, $nombre, $m, $ahora),
-                          'fachada' => sgsIoArmarFachada($os, $nombre, $m, $ahora),
                           default => sgsIoArmarFacilidades($os, $nombre, $m, $ahora)}];
     }
     return $out;
 }
 
 /** Envía el reporte elegido: un mensaje por partner y grupo (sgsIoMensajes). Devuelve el resultado de cada mensaje. */
-function sgsIoEnviarATodos(array $tablero, string $reporte = 'alertas', ?DateTimeInterface $ahora = null, ?array $lista = null): array {
+function sgsIoEnviarATodos(array $tablero, string $reporte = 'alertas', ?DateTimeInterface $ahora = null): array {
     $ahora = $ahora ?? new DateTimeImmutable('now', new DateTimeZone('America/Lima'));
-    if (!sgsTelegramToken()) throw new RuntimeException('Falta el token del bot: enciende el programa «Vínculo Wincore» de la laptop (entrega el token cada día).');
-    $mensajes = sgsIoMensajes($tablero, $reporte, $ahora, $lista);
+    if (!sgsTelegramToken()) throw new RuntimeException('Falta el token del bot: enciende el programa «Vínculo Sistema» de la laptop (entrega el token cada día).');
+    $mensajes = sgsIoMensajes($tablero, $reporte, $ahora);
     @set_time_limit(180);
     $res = [];
     foreach ($mensajes as $msj) {

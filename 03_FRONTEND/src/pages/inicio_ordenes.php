@@ -50,7 +50,7 @@ $filtros = static function (string $pre, string $buscar, string $ayuda): void { 
   <div class="sgs-page-actions">
     <span class="io-estado" id="ioEstado" data-tipo="">Cargando…</span>
     <?php $segmento('ioVistas', 'Vista', ['' => 'Primera atención', 'curso' => 'Órdenes en curso <span class="sgs-seg-count" id="ioNAlertas" title="Con alerta">0</span>']); ?>
-    <button type="button" class="btn btn-outline-secondary" id="ioActualizar" title="Leer Winbo ahora"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar</button>
+    <button type="button" class="btn btn-outline-secondary" id="ioActualizar" title="Volver a cargar la última lectura"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar</button>
     <div class="dropdown">
       <button type="button" class="btn btn-win dropdown-toggle" id="ioEnviar" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-send me-1" aria-hidden="true"></i>Enviar reporte</button>
       <div class="dropdown-menu dropdown-menu-end" id="ioMenuReporte"><span class="dropdown-item-text text-muted small">Cargando grupos…</span></div>

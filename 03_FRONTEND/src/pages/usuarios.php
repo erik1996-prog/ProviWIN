@@ -138,11 +138,11 @@ $editaPerfiles = Auth::esCuentaPrincipal($miId);
         <input type="hidden" name="id" value="0">
         <div class="alert alert-danger d-none" id="uError"></div>
 
-        <div class="usr-section">Datos personales</div>
+        <div class="usr-section" id="uDatosTitulo">Datos personales</div>
         <div class="row g-3 mb-3">
-          <div class="col-md-4"><label class="form-label">DNI *</label><input class="form-control" name="dni" maxlength="8" inputmode="numeric" required></div>
-          <div class="col-md-4"><label class="form-label">Nombres *</label><input class="form-control" name="nombres" required></div>
-          <div class="col-md-4"><label class="form-label">Apellidos *</label><input class="form-control" name="apellidos" required></div>
+          <div class="col-md-4" id="wrapDni"><label class="form-label" id="lblDni" for="uDni">DNI *</label><input class="form-control" id="uDni" name="dni" maxlength="8" inputmode="numeric" required></div>
+          <div class="col-md-4" id="wrapNombres"><label class="form-label" id="lblNombres" for="uNombres">Nombres *</label><input class="form-control" id="uNombres" name="nombres" required></div>
+          <div class="col-md-4" id="wrapApellidos"><label class="form-label" for="uApellidos">Apellidos *</label><input class="form-control" id="uApellidos" name="apellidos" required></div>
           <div class="col-md-4"><label class="form-label" for="uEmail">Correo *</label><input class="form-control" type="email" id="uEmail" name="email" maxlength="150" autocomplete="off" required></div>
           <div class="col-md-4"><label class="form-label">Teléfono personal</label><input class="form-control" name="telefono_personal"></div>
           <div class="col-md-4"><label class="form-label">Teléfono corporativo</label><input class="form-control" name="telefono_corporativo"></div>
@@ -154,6 +154,7 @@ $editaPerfiles = Auth::esCuentaPrincipal($miId);
           <div class="col-md-6"><label class="form-label">Organización *</label>
             <select class="form-select" name="organizacion"><option value="directo">WIN · Personal directo</option><option value="partner">Partner (contrata)</option></select></div>
           <div class="col-md-6" id="wrapPartner"><label class="form-label">Partner *</label><select class="form-select" name="partner_id"><option value="0">Seleccione…</option></select></div>
+          <div class="col-12 d-none" id="wrapCuentaPartner"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="uCuentaPartner" name="cuenta_partner" value="1"><label class="form-check-label" for="uCuentaPartner">Cuenta por partner / empresa (sin persona natural: no pide apellidos ni DNI)</label></div></div>
           <div class="col-md-6"><label class="form-label" for="uArea">Área de trabajo</label><select class="form-select" id="uArea" name="area_trabajo" aria-describedby="uAreaAyuda"><option value="">—</option></select>
             <div class="form-text" id="uAreaAyuda">Instalaciones o VT (visitas técnicas): el supervisor solo ve las pendientes de su área. Con ambas, ve todas.</div></div>
           <div class="col-md-6"><label class="form-label" for="uPerfil">Perfil *</label><select class="form-select" id="uPerfil" name="perfil_id" aria-describedby="uPerfilAyuda"></select>

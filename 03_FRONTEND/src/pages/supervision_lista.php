@@ -32,7 +32,9 @@ $empresasUsuario = sgsEmpresasDelUsuario($effectiveViewUser);
 // Partners supervisables (con las empresas para las que trabajan). WIN DIRECTO se conserva para registrar usuarios internos.
 try {
     $stmtPart = $pdo->query("
-        SELECT id, nombre_partner, (SELECT GROUP_CONCAT(pe.empresa_id) FROM partner_empresas pe WHERE pe.partner_id = partners.id) AS empresas
+        SELECT id, nombre_partner,
+               (SELECT GROUP_CONCAT(pe.empresa_id) FROM partner_empresas pe WHERE pe.partner_id = partners.id) AS empresas,
+               EXISTS(SELECT 1 FROM usuarios u WHERE u.partner_id = partners.id AND u.activo = 1 AND COALESCE(u.por_activar, 0) = 0 AND TRIM(COALESCE(u.usuario, '')) <> '') AS habilitado
         FROM partners
         WHERE estado = 1
           AND UPPER(TRIM(nombre_partner)) NOT IN ('WIN', 'WIN DIRECTO')
@@ -40,7 +42,7 @@ try {
     ");
     $partnersList = $stmtPart->fetchAll();
 } catch (Throwable) {
-    $stmtPart = $pdo->query("SELECT id, nombre_partner, '1' AS empresas FROM partners WHERE estado = 1 AND UPPER(TRIM(nombre_partner)) NOT IN ('WIN', 'WIN DIRECTO') ORDER BY nombre_partner ASC");
+    $stmtPart = $pdo->query("SELECT id, nombre_partner, '1' AS empresas, EXISTS(SELECT 1 FROM usuarios u WHERE u.partner_id = partners.id AND u.activo = 1 AND COALESCE(u.por_activar, 0) = 0 AND TRIM(COALESCE(u.usuario, '')) <> '') AS habilitado FROM partners WHERE estado = 1 AND UPPER(TRIM(nombre_partner)) NOT IN ('WIN', 'WIN DIRECTO') ORDER BY nombre_partner ASC");
     $partnersList = $stmtPart->fetchAll();
 }
 $stmtTipificacionesCancelacion = $pdo->query("SELECT descripcion FROM tipificaciones_cancelacion WHERE estado = 1 ORDER BY descripcion ASC");

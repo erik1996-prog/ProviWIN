@@ -89,6 +89,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         echo json_encode(['status' => 'error', 'message' => 'No tiene acceso a la supervisión indicada.']);
         exit;
     }
+    if (!sgsPartnerHabilitadoObservaciones($pdo, (int)($supervision['partner_id'] ?? 0))) {
+        http_response_code(422);
+        echo json_encode(['status' => 'error', 'message' => 'El partner no está habilitado.']);
+        exit;
+    }
 
     // Procesar Carga de Fotos: al menos una, hasta 3 (2026-10-19).
     if (!array_filter([1, 2, 3], fn($n) => isset($_FILES['foto_' . $n]) && $_FILES['foto_' . $n]['error'] === UPLOAD_ERR_OK)) {

@@ -286,7 +286,7 @@ class Auth {
             self::PERM_CLIMA_TEAMS => ['boton'=>'Enviar corte a Teams','group'=>'Clima','label'=>'Enviar ya el corte de lluvias al grupo de Teams','action'=>'editar'],
             self::PERM_ORDENES_CERCANAS => ['boton'=>'Órdenes cercanas','group'=>'Supervisiones','label'=>'Ver las órdenes de Winbo cercanas a su ubicación (solo personal de WIN)'],
             self::PERM_PUERTOS_CTO => ['boton'=>'Consultar puertos','group'=>'Supervisiones','label'=>'Consultar los puertos de una CTO en Wincore mientras haya un vínculo con Wincore activo (solo personal de WIN)'],
-            self::PERM_VINCULOS => ['boton'=>'Conectar desde su laptop','group'=>'Supervisiones','requiere'=>false,'label'=>'Conectar Wincore, Phoenix y el bot de Telegram desde su laptop con el programa «Vínculo Wincore», con sus propias cuentas (solo personal de WIN; un perfil administrador también necesita marcarlo)','action'=>'editar'],
+            self::PERM_VINCULOS => ['boton'=>'Conectar desde su laptop','group'=>'Supervisiones','requiere'=>false,'label'=>'Conectar Wincore y el bot de Telegram desde su laptop con el programa «Vínculo Sistema», con sus propias cuentas (solo personal de WIN; un perfil administrador también necesita marcarlo)','action'=>'editar'],
             // 2026-11-01: antes "reservados" (fijos del tipo Administrador); ahora se dan por perfil como los demás
             self::PERM_SUPERVISION_IMPORT => ['boton'=>'Subir pendientes','group'=>'Supervisiones','label'=>'Subir pendientes (Excel de cancelaciones), corregirlas y marcarlas con prioridad alta (con "Sus zonas y su área", solo las suyas)','action'=>'editar'],
             self::PERM_SUPERVISION_DELETE => ['group'=>'Supervisiones','label'=>'Eliminar supervisiones','action'=>'eliminar'],
@@ -447,7 +447,7 @@ class Auth {
             SELECT u.*, p.nombre_partner 
             FROM usuarios u
             LEFT JOIN partners p ON u.partner_id = p.id
-            WHERE (u.usuario = :u OR u.dni = :d OR u.email = :e) AND u.activo = 1
+            WHERE (u.usuario = :u OR (u.dni IS NOT NULL AND u.dni = :d) OR u.email = :e) AND u.activo = 1
             LIMIT 1
         ");
         $stmt->execute([':u' => $term, ':d' => $term, ':e' => $term]);
@@ -503,7 +503,7 @@ class Auth {
 
     private static function cargarSesionDe(array $user): void {
         $_SESSION['user_id'] = $user['id'];
-        $_SESSION['user_dni'] = $user['dni'];
+        $_SESSION['user_dni'] = (string)($user['dni'] ?? '');
         $_SESSION['user_nombres'] = $user['nombres'] ?? '';
         $_SESSION['user_apellidos'] = $user['apellidos'] ?? '';
         $_SESSION['user_usuario'] = $user['usuario'] ?? '';
@@ -641,7 +641,7 @@ class Auth {
 
     /**
      * Conectar desde una laptop (2026-11-21, pedido del usuario: "a veces lo voy a usar en otra laptop"): la cuenta principal y quien
-     * tenga el permiso "Conectar desde su laptop" en su perfil. Sirve para Wincore, Phoenix y el bot de Telegram.
+     * tenga el permiso "Conectar desde su laptop" en su perfil. Sirve para Wincore y el bot de Telegram (Phoenix va por n8n desde 2026-12-05).
      */
     public static function puedeVincularLaptop(array $u): bool {
         return self::cuentaPrincipalId() === (int)($u['id'] ?? 0) || self::puede(self::PERM_VINCULOS, $u);

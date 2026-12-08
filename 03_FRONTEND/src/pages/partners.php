@@ -51,7 +51,7 @@ if (!Auth::puede(Auth::PERM_PARTNERS_VIEW)) {
     </div>
     <p class="text-muted small">Un partner inactivo deja de aparecer para elegir (supervisiones, usuarios, técnicos), pero conserva todo su historial. Solo se puede eliminar un partner que no tenga nada registrado.</p>
     <div class="table-responsive"><table class="table table-hover mb-0 align-middle sgs-tabla-tarjetas">
-      <thead><tr><th>Partner</th><th class="text-end" title="Técnicos líderes habilitados">Líderes</th><th class="text-end" title="Técnicos de apoyo">Apoyos</th><th class="text-end">Supervisores</th><th class="text-end">Supervisiones</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+      <thead><tr><th>Partner</th><th class="text-end" title="Técnicos líderes habilitados">Líderes</th><th class="text-end" title="Técnicos de apoyo">Apoyos</th><th class="text-end">Supervisores</th><th title="Cuenta del partner para ver y responder sus observaciones">Usuario del partner</th><th class="text-end">Supervisiones</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
       <tbody id="ptCuerpo"><tr><td colspan="7" class="text-center text-muted py-4">Cargando…</td></tr></tbody>
     </table></div>
   </div>
@@ -80,5 +80,6 @@ if (!Auth::puede(Auth::PERM_PARTNERS_VIEW)) {
   </div></div>
 </div>
 
-<script>window.SGS_PARTNERS = <?= json_encode(['editar' => $puedeEditarP, 'eliminar' => $puedeEliminarP, 'empresas' => sgsEmpresas()], JSON_UNESCAPED_UNICODE) ?>;</script>
+<script>window.SGS_PARTNERS = <?= json_encode(['editar' => $puedeEditarP, 'eliminar' => $puedeEliminarP, 'empresas' => sgsEmpresas(),
+    'crearUsuario' => Auth::can(Auth::PERM_USERS_MANAGE)], JSON_UNESCAPED_UNICODE) ?>;</script>
 <script src="03_FRONTEND/src/assets/js/partners.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>

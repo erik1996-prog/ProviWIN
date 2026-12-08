@@ -3,18 +3,20 @@
 # "Vínculo Wincore" y "Detener Vínculo Wincore". No necesita XAMPP ni permisos de administrador. Se puede repetir para actualizar.
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$Host.UI.RawUI.WindowTitle = 'Instalar Vínculo Wincore · SGS'
-$destino = Join-Path $env:LOCALAPPDATA 'VinculoWincore'
+$Host.UI.RawUI.WindowTitle = 'Instalar Vínculo Sistema · SGS'
+$destino = Join-Path $env:LOCALAPPDATA 'VinculoWincore'   # se mantiene la carpeta interna para no re-pedir las claves ya guardadas
 Write-Host ''
-Write-Host '  INSTALAR VÍNCULO WINCORE · SGS' -ForegroundColor DarkYellow
+Write-Host '  INSTALAR VÍNCULO SISTEMA · SGS' -ForegroundColor DarkYellow
 Write-Host ''
 try {
     # Si está funcionando, se detiene antes de reemplazar sus archivos
     $pidArchivo = Join-Path $env:LOCALAPPDATA 'SGS\vinculo_wincore.pid'
     if (Test-Path $pidArchivo) { Stop-Process -Id ([int](Get-Content $pidArchivo -Raw)) -Force -ErrorAction SilentlyContinue; Remove-Item $pidArchivo -ErrorAction SilentlyContinue }
-    Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_wincore.php*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_wincore.php*' -or $_.CommandLine -like '*vinculo_cobertura.php*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     New-Item -ItemType Directory -Force -Path $destino | Out-Null
     Get-ChildItem -Path $PSScriptRoot -Force | Where-Object { $_.Name -notin 'Instalar.cmd', 'Instalar.ps1' } | Copy-Item -Destination $destino -Recurse -Force
+    # Se quitan los lanzadores del nombre anterior que pudieran haber quedado en la carpeta (ya no se usan).
+    foreach ($viejo in 'Vinculo Wincore.cmd', 'Vinculo Wincore.ps1', 'Detener Vinculo Wincore.cmd', 'Detener Vinculo Wincore.ps1') { Remove-Item (Join-Path $destino $viejo) -Force -ErrorAction SilentlyContinue }
     Write-Host "  Programa copiado en $destino"
 
     # Prueba: el PHP del paquete arranca y tiene lo necesario para conectarse por https
@@ -31,9 +33,14 @@ try {
     Write-Host '  Comprobado: el programa puede conectarse por https.'
 
     $escritorio = [Environment]::GetFolderPath('Desktop')
+    $inicio = [Environment]::GetFolderPath('Startup')
     $ws = New-Object -ComObject WScript.Shell
-    foreach ($a in @(@('Vínculo Wincore', 'Vinculo Wincore.cmd', 13, 'Atiende las consultas de puertos del SGS con la VPN'),
-                     @('Detener Vínculo Wincore', 'Detener Vinculo Wincore.cmd', 27, 'Detiene el Vínculo Wincore'))) {
+    # Se quitan los accesos del nombre anterior («Vínculo Wincore») para que no queden dos iguales ni arranquen dos a la vez.
+    foreach ($viejo in @((Join-Path $escritorio 'Vínculo Wincore.lnk'), (Join-Path $escritorio 'Detener Vínculo Wincore.lnk'), (Join-Path $inicio 'Vínculo Wincore (al encender).lnk'))) {
+        Remove-Item $viejo -Force -ErrorAction SilentlyContinue
+    }
+    foreach ($a in @(@('Vínculo Sistema', 'Vinculo Sistema.cmd', 13, 'Wincore, bot de Telegram y puente de Cobertura del SGS'),
+                     @('Detener Vínculo Sistema', 'Detener Vinculo Sistema.cmd', 27, 'Detiene el Vínculo Sistema'))) {
         $acceso = $ws.CreateShortcut((Join-Path $escritorio ($a[0] + '.lnk')))
         $acceso.TargetPath = Join-Path $destino $a[1]
         $acceso.WorkingDirectory = $destino
@@ -41,20 +48,19 @@ try {
         $acceso.Description = $a[3]
         $acceso.Save()
     }
-    Write-Host '  Accesos directos creados en el escritorio: «Vínculo Wincore» y «Detener Vínculo Wincore».'
+    Write-Host '  Accesos directos creados en el escritorio: «Vínculo Sistema» y «Detener Vínculo Sistema».'
     # Al encender la laptop (2026-11-20): arranca solo, oculto y sin preguntar (si ya se configuró una vez).
-    $inicio = [Environment]::GetFolderPath('Startup')
-    $acceso = $ws.CreateShortcut((Join-Path $inicio 'Vínculo Wincore (al encender).lnk'))
+    $acceso = $ws.CreateShortcut((Join-Path $inicio 'Vínculo Sistema (al encender).lnk'))
     $acceso.TargetPath = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $acceso.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $destino 'Vinculo Wincore.ps1')`" auto"
+    $acceso.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $destino 'Vinculo Sistema.ps1')`" auto"
     $acceso.WorkingDirectory = $destino
     $acceso.WindowStyle = 7
-    $acceso.Description = 'Arranca el Vínculo Wincore al encender la laptop'
+    $acceso.Description = 'Arranca el Vínculo Sistema al encender la laptop'
     $acceso.Save()
-    Write-Host '  Arranca solo al encender la laptop (para quitarlo: Windows + R → shell:startup y borra «Vínculo Wincore (al encender)»).'
+    Write-Host '  Arranca solo al encender la laptop (para quitarlo: Windows + R → shell:startup y borra «Vínculo Sistema (al encender)»).'
     Write-Host ''
     Write-Host '  Listo. Ya puedes borrar la carpeta del paquete que copiaste.' -ForegroundColor Green
-    Write-Host '  Para usarlo: conecta la VPN y abre «Vínculo Wincore» en el escritorio.'
+    Write-Host '  Para usarlo: conecta la VPN y abre «Vínculo Sistema» en el escritorio.'
 } catch {
     Write-Host "  No se pudo instalar: $($_.Exception.Message)" -ForegroundColor Red
 }

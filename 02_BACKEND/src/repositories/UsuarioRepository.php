@@ -51,13 +51,25 @@ final class UsuarioRepository
         return $u ?: null;
     }
 
-    public function existeDuplicado(string $dni, string $email, string $usuario, int $exceptoId): ?string
+    public function existeDuplicado(?string $dni, string $email, string $usuario, int $exceptoId): ?string
     {
-        $st = $this->pdo->prepare("SELECT dni, email, usuario FROM usuarios WHERE (dni = :d OR email = :e OR usuario = :u) AND id <> :id LIMIT 1");
-        $st->execute([':d' => $dni, ':e' => $email, ':u' => $usuario, ':id' => $exceptoId]);
+        $dni = trim((string)$dni);
+        $conds = ['email = :e'];
+        $params = [':e' => $email, ':id' => $exceptoId];
+        if ($dni !== '') {
+            $conds[] = 'dni = :d';
+            $params[':d'] = $dni;
+        }
+        if ($usuario !== '') {
+            $conds[] = 'usuario = :u';
+            $params[':u'] = $usuario;
+        }
+        $st = $this->pdo->prepare('SELECT dni, email, usuario FROM usuarios WHERE (' . implode(' OR ', $conds) . ') AND id <> :id LIMIT 1');
+        $st->execute($params);
         $r = $st->fetch();
         if (!$r) return null;
-        return $r['dni'] === $dni ? 'DNI' : (mb_strtolower((string)$r['email']) === $email ? 'correo' : 'usuario');
+        if ($dni !== '' && (string)$r['dni'] === $dni) return strlen($dni) === 11 ? 'RUC' : 'DNI';
+        return mb_strtolower((string)$r['email']) === $email ? 'correo' : 'usuario';
     }
 
     public function usuarioDisponible(string $base): string
@@ -177,7 +189,7 @@ final class UsuarioRepository
 
     public function partners(): array
     {
-        return $this->pdo->query("SELECT id, nombre_partner FROM partners WHERE estado = 1 ORDER BY nombre_partner")->fetchAll();
+        return $this->pdo->query("SELECT id, nombre_partner, ruc FROM partners WHERE estado = 1 ORDER BY nombre_partner")->fetchAll();
     }
 
     public function partnerWinDirectoId(): ?int
@@ -218,8 +230,9 @@ final class UsuarioRepository
 
     private function campos(array $d): array
     {
+        $dni = trim((string)($d['dni'] ?? ''));
         return [
-            ':dni' => $d['dni'], ':nom' => $d['nombres'], ':ape' => $d['apellidos'], ':nc' => $d['nombres'] . ' ' . $d['apellidos'],
+            ':dni' => $dni !== '' ? $dni : null, ':nom' => $d['nombres'], ':ape' => $d['apellidos'], ':nc' => trim($d['nombres'] . ' ' . $d['apellidos']),
             ':usr' => $d['usuario'], ':email' => $d['email'], ':tp' => $d['telefono_personal'] ?: null, ':tc' => $d['telefono_corporativo'] ?: null,
             ':rol' => $d['rol'], ':perfil' => $d['perfil_id'], ':pid' => $d['partner_id'] ?: null, ':sede' => $d['sede'] ?: null, ':zona' => $d['sede'] === 'PROVINCIAS' || $d['sede'] === '' ? 'Provincias' : mb_convert_case(mb_strtolower($d['sede']), MB_CASE_TITLE),
             ':area' => $d['area_trabajo'] ?: null, ':procesos' => ($d['procesos_copiados'] ?? '') ?: null,

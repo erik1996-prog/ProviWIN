@@ -287,6 +287,7 @@ final class UsuarioService
             'email' => $u['email'], 'telefono_personal' => $u['telefono_personal'], 'telefono_corporativo' => $u['telefono_corporativo'],
             'rol' => $u['rol'], 'perfil_id' => (int)$u['perfil_id'], 'organizacion' => $esDirecto ? 'directo' : 'partner',
             'partner_id' => $esDirecto ? 0 : (int)$u['partner_id'],
+            'cuenta_partner' => !$esDirecto && trim((string)($u['apellidos'] ?? '')) === '',
             'area_trabajo' => $u['area_trabajo'],
             'procesos' => array_values(array_filter(array_map('trim', explode(',', (string)($u['procesos_copiados'] ?? ''))))),
             'modalidad' => $u['modalidad'], 'turno' => $u['turno'], 'activo' => (int)$u['activo'],
@@ -351,12 +352,16 @@ final class UsuarioService
         }
 
         if ($d['usuario'] === '') {
-            $base = mb_strtolower(mb_substr(iconv('UTF-8', 'ASCII//TRANSLIT', $d['nombres']) ?: $d['nombres'], 0, 1) . preg_replace('/[^a-z]/', '', mb_strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', explode(' ', $d['apellidos'])[0]) ?: '')));
+            if (!empty($d['cuenta_partner']) || $d['apellidos'] === '') {
+                $base = substr((string)preg_replace('/[^a-z0-9]/', '', mb_strtolower((string)(iconv('UTF-8', 'ASCII//TRANSLIT', $d['nombres']) ?: $d['nombres']))), 0, 18);
+            } else {
+                $base = mb_strtolower(mb_substr(iconv('UTF-8', 'ASCII//TRANSLIT', $d['nombres']) ?: $d['nombres'], 0, 1) . preg_replace('/[^a-z]/', '', mb_strtolower(iconv('UTF-8', 'ASCII//TRANSLIT', explode(' ', $d['apellidos'])[0]) ?: '')));
+            }
             $d['usuario'] = $this->usuarios->usuarioDisponible($base !== '' ? $base : 'usuario');
         }
 
         if ($dup = $this->usuarios->existeDuplicado($d['dni'], $d['email'], $d['usuario'], $id)) {
-            throw new ValidationException("Ya existe otro usuario con el mismo $dup.", $dup === 'correo' ? 'email' : ($dup === 'DNI' ? 'dni' : 'usuario'));
+            throw new ValidationException("Ya existe otro usuario con el mismo $dup.", $dup === 'correo' ? 'email' : (in_array($dup, ['DNI', 'RUC'], true) ? 'dni' : 'usuario'));
         }
 
         $this->pdo->beginTransaction();
@@ -378,7 +383,7 @@ final class UsuarioService
             throw $e;
         }
         return ['id' => $id, 'usuario' => $d['usuario'], 'por_activar' => !$quedaActivo && ($previo === null || $completaAcceso),
-            'nombre' => $d['nombres'] . ' ' . $d['apellidos']];
+            'nombre' => trim($d['nombres'] . ' ' . $d['apellidos'])];
     }
 
     /** Lo que registra o edita un líder debe quedar dentro de su equipo: perfiles que puede asignar, sus zonas y su área. */

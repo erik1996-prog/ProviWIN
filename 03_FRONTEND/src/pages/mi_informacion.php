@@ -99,10 +99,12 @@ try {
     win_log_error('perfil_actividad_error', $e->getMessage(), ['user_id' => $profileUserId]);
 }
 
+$esCuentaPartner = !$isDirectStaff && trim((string)($profile['apellidos'] ?? '')) === '';
+$docPerfil = (string)($profile['dni'] ?? '');
 $grupos = [
-    ['Datos personales', 'bi-person', [
-        ['Nombres', $profile['nombres'] ?? ''], ['Apellidos', $profile['apellidos'] ?? ''], ['DNI', $profile['dni'] ?? ''],
-    ]],
+    [$esCuentaPartner ? 'Datos del partner' : 'Datos personales', 'bi-person', $esCuentaPartner
+        ? [['Nombre del partner', $profile['nombres'] ?? ''], ['RUC', $docPerfil !== '' ? $docPerfil : 'No registrado']]
+        : [['Nombres', $profile['nombres'] ?? ''], ['Apellidos', $profile['apellidos'] ?? ''], ['DNI', $docPerfil]]],
     ['Contacto', 'bi-telephone', [
         ['Correo electrónico', $profile['email'] ?? '', 'mailto'],
         ['Teléfono personal', $profile['telefono_personal'] ?? '', 'tel'],

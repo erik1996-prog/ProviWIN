@@ -3,7 +3,7 @@
 # vuelve a arrancarlo. Si no responde en 25 s, se cierra a la fuerza. Al encender la laptop vuelve a arrancar solo (si está en el
 # inicio de Windows); para que no, borra «Vínculo Wincore (al encender)» de la carpeta de inicio (Windows + R → shell:startup).
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$Host.UI.RawUI.WindowTitle = 'Detener Vínculo Wincore · SGS'
+$Host.UI.RawUI.WindowTitle = 'Detener Vínculo Sistema · SGS'
 $local = Join-Path $env:LOCALAPPDATA 'SGS'
 $registro = Join-Path $local 'vinculo_wincore.log'
 $pidArchivo = Join-Path $local 'vinculo_wincore.pid'
@@ -13,10 +13,10 @@ $programas = @(Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Ob
 Write-Host ''
 if (-not $vigilante -and -not $programas) {
     Remove-Item $pidArchivo -ErrorAction SilentlyContinue
-    Write-Host '  El Vínculo Wincore no está funcionando.' -ForegroundColor Yellow
+    Write-Host '  El Vínculo Sistema no está funcionando.' -ForegroundColor Yellow
     Start-Sleep -Seconds 3; exit 0
 }
-Write-Host '  Deteniendo el Vínculo Wincore…'
+Write-Host '  Deteniendo el Vínculo Sistema…'
 New-Item -ItemType File -Force -Path ($registro + '.detener') | Out-Null
 $fin = (Get-Date).AddSeconds(25)
 while ((Get-Date) -lt $fin) {
@@ -25,8 +25,8 @@ while ((Get-Date) -lt $fin) {
     if (-not $siguen -and -not $vivo) { break }
     Start-Sleep -Milliseconds 500
 }
-Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_wincore.php*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_wincore.php*' -or $_.CommandLine -like '*vinculo_cobertura.php*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 if ($vigilante) { Stop-Process -Id $vigilante.Id -Force -ErrorAction SilentlyContinue }
 Remove-Item $pidArchivo, ($registro + '.detener') -ErrorAction SilentlyContinue
-Write-Host '  Vínculo Wincore detenido. Los supervisores ya no pueden consultar puertos hasta que lo vuelvas a abrir.' -ForegroundColor Green
+Write-Host '  Vínculo Sistema detenido (Wincore, bot de Telegram y puente de Cobertura).' -ForegroundColor Green
 Start-Sleep -Seconds 4

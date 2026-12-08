@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validación de Cobertura — WIN</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{
+    --win:#e8540c; --win-dark:#c9440a; --ink:#1f2937; --muted:#6b7280;
+    --ok:#16a34a; --no:#dc2626; --warn:#b45309; --line:#e5e7eb; --bg:#f4f5f7; --card:#fff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+  header{background:var(--win);color:#fff;padding:14px 22px;display:flex;align-items:center;gap:14px}
+  header .logo{font-weight:800;font-size:26px;letter-spacing:-1px}
+  header h1{font-size:16px;margin:0;font-weight:600;flex:1;text-transform:uppercase;letter-spacing:.5px}
+  header .demo{font-size:11px;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:20px}
+  .wrap{max-width:1120px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:420px 1fr;gap:18px}
+  @media(max-width:880px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);overflow:hidden}
+  .card .hd{padding:14px 18px;border-bottom:1px solid var(--line);font-weight:700}
+  .card .bd{padding:18px}
+  .step-label{font-size:12px;font-weight:700;color:var(--win);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px}
+  /* tipo */
+  .tipos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .tipo{border:2px solid var(--line);border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;transition:.15s;background:#fff}
+  .tipo:hover{border-color:#f6b48a}
+  .tipo.sel{border-color:var(--win);background:#fff7ed}
+  .tipo .ic{font-size:30px;line-height:1}
+  .tipo .t{font-weight:700;margin-top:8px}
+  .tipo .s{font-size:12px;color:var(--muted);margin-top:2px}
+  /* campos */
+  .campo{margin-top:14px}
+  .campo label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+  .campo input,.campo select{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;background:#fff}
+  .campo input:focus,.campo select:focus{outline:none;border-color:var(--win)}
+  .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ac{position:relative}
+  .ac .list{position:absolute;left:0;right:0;top:calc(100% + 2px);background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.12);z-index:30;max-height:220px;overflow:auto;display:none}
+  .ac .list.show{display:block}
+  .ac .list div{padding:9px 12px;cursor:pointer;font-size:14px}
+  .ac .list div:hover{background:#fff7ed}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .acciones{display:flex;gap:10px;margin-top:18px}
+  .btn{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}
+  .btn.go{background:var(--win);color:#fff;flex:1}
+  .btn.go:hover{background:var(--win-dark)}
+  .btn.go:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:#eef2f7;color:#334155}
+  /* mapa */
+  #map{height:300px;width:100%;background:#e5e7eb}
+  .mapwrap{position:relative}
+  .pin-hint{position:absolute;left:10px;top:10px;z-index:400;background:rgba(17,24,39,.8);color:#fff;font-size:12px;padding:5px 10px;border-radius:16px;pointer-events:none}
+  /* resultado */
+  #res{min-height:120px}
+  .vac{color:var(--muted);text-align:center;padding:40px 10px}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:17px;padding:8px 14px;border-radius:10px}
+  .badge.ok{background:#dcfce7;color:var(--ok)}
+  .badge.no{background:#fee2e2;color:var(--no)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .chip{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;background:#f1f5f9;color:#334155}
+  .chip.ok{background:#dcfce7;color:#166534}.chip.no{background:#fee2e2;color:#991b1b}.chip.warn{background:#fef3c7;color:#92400e}
+  table.cajas{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  table.cajas th,table.cajas td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  table.cajas th{background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  table.cajas tr.best td{background:#f0fdf4}
+  .copiar{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer}
+  .msg{margin-top:10px;font-size:14px;color:var(--ink)}
+  .checks{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px}
+  .chk{font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;color:#166534}
+  .chk.bad{color:#991b1b}.chk.warn{color:#92400e}
+  .alt-h{font-weight:700;margin:4px 0 8px;font-size:14px}
+  .cajas tbody tr{cursor:pointer}
+  .cajas tr.sel td{background:#fff7ed;box-shadow:inset 3px 0 0 var(--win)}
+  .detalle{margin-top:14px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .detalle .dh{font-weight:700;margin-bottom:8px}
+  .detalle .drow{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;border-bottom:1px dashed #eef2f7}
+  .detalle .drow:last-child{border-bottom:0}
+  .detalle .drow span:first-child{color:var(--muted)}
+  .detalle .acc{margin-top:10px;display:flex;gap:8px}
+  .detalle .acc button{border:1px solid #cbd5e1;background:#fff;border-radius:7px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer}
+  .spin{display:inline-block;width:16px;height:16px;border:3px solid #f6b48a;border-top-color:var(--win);border-radius:50%;animation:g .8s linear infinite;vertical-align:-3px}
+  @keyframes g{to{transform:rotate(360deg)}}
+  .oculto{display:none!important}
+/* Etiquetas de CTO sobre el mapa (estilo KMZ): cajita blanca con el código */
+.cto-label{ background:#fff; color:#111827; border:1px solid #9ca3af; border-radius:6px;
+  padding:1px 6px; font-size:11px; font-weight:700; line-height:1.4; white-space:nowrap;
+  box-shadow:0 1px 3px rgba(0,0,0,.25); }
+.cto-label::before{ display:none; }  /* sin flechita */
+.cto-label-sel{ background:#1d4ed8; color:#fff; border-color:#1d4ed8; }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">win</span>
+  <h1>Validación de cobertura y factibilidad</h1>
+  <span class="demo" id="modo">● Demo (datos de ejemplo)</span>
+</header>
+
+<div class="wrap">
+  <!-- Columna izquierda: formulario -->
+  <div class="card">
+    <div class="hd">Nueva consulta</div>
+    <div class="bd">
+      <!-- Paso 1: tipo -->
+      <div class="step-label">1 · Tipo de zona</div>
+      <div class="tipos">
+        <div class="tipo" data-tipo="7" id="t-h">
+          <div class="ic">🏠</div><div class="t">Horizontal</div><div class="s">Hogar / casa</div>
+        </div>
+        <div class="tipo" data-tipo="8" id="t-v">
+          <div class="ic">🏢</div><div class="t">Vertical</div><div class="s">Edificio / condominio</div>
+        </div>
+      </div>
+
+      <!-- Paso 2 Horizontal -->
+      <div id="form-h" class="oculto">
+        <div class="step-label" style="margin-top:18px">2 · Coordenadas</div>
+        <div class="dos">
+          <div class="campo" style="margin-top:0"><label>Latitud</label><input id="h-lat" placeholder="-12.0805" inputmode="decimal"></div>
+          <div class="campo" style="margin-top:0"><label>Longitud</label><input id="h-lon" placeholder="-75.2041" inputmode="decimal"></div>
+        </div>
+        <div class="hint">O haz clic en el mapa para ubicar el punto.</div>
+      </div>
+
+      <!-- Paso 2 Vertical -->
+      <div id="form-v" class="oculto">
+        <div class="step-label" style="margin-top:18px">2 · Ubicación del condominio</div>
+        <div class="campo ac" style="margin-top:0">
+          <label>Distrito</label>
+          <input id="v-distrito" placeholder="Escribe el distrito (ej. Cerro)" autocomplete="off">
+          <div class="list" id="v-distrito-list"></div>
+        </div>
+        <div class="campo ac">
+          <label>Condominio / urbanización</label>
+          <input id="v-condo-input" placeholder="Primero elige un distrito" autocomplete="off" disabled>
+          <div class="list" id="v-condo-list"></div>
+        </div>
+        <div class="campo">
+          <label>Torre / manzana <span style="font-weight:400;text-transform:none">(opcional)</span></label>
+          <select id="v-torre" disabled><option>—</option></select>
+        </div>
+        <div class="hint" id="v-coords"></div>
+      </div>
+
+      <div class="acciones" id="acciones" class="oculto">
+        <button class="btn ghost" id="btn-limpiar">Limpiar</button>
+        <button class="btn go" id="btn-validar" disabled>Validar</button>
+      </div>
+      <label class="auto-mov" id="auto-mov" style="display:none;align-items:center;gap:7px;margin-top:9px;font-size:13px;color:#374151;cursor:pointer">
+        <input type="checkbox" id="chk-auto" checked> Revalidar solo al mover el pin
+      </label>
+    </div>
+  </div>
+
+  <!-- Columna derecha: mapa + resultado -->
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <div class="card">
+      <div class="mapwrap">
+        <div id="map"></div>
+        <div class="pin-hint" id="pin-hint">Elige un tipo para empezar</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="hd">Resultado</div>
+      <div class="bd"><div id="res"><div class="vac">Aquí aparecerá la cobertura, la distancia y las CTOs.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  "use strict";
+  // ======= CONFIG =======
+  // Si el puente (Vínculo Cobertura) está corriendo → datos REALES.
+  // Si no responde → modo demo (datos de ejemplo). Se decide solo al cargar.
+  // Si la cara la sirve el puente (http://127.0.0.1:8777), usamos dirección
+  // relativa = mismo origen = sin bloqueos del navegador. Si se abre como
+  // archivo suelto (file://), intentamos la dirección absoluta (puede bloquearse).
+  var BRIDGE = (location.protocol === 'http:' || location.protocol === 'https:') ? '' : 'http://127.0.0.1:8777';
+  var LIVE = false;
+
+  // ======= DATOS DE EJEMPLO (capturados del sistema real) =======
+  var DEMO_DISTRITOS = [
+    {id:"150504", texto:"Cerro Azul, Cañete, Lima"},
+    {id:"40104",  texto:"Cerro Colorado, Arequipa, Arequipa"},
+    {id:"200503", texto:"Arenal, Paita, Piura"}
+  ];
+  var DEMO_CONDOS = {
+    "40104":[
+      {id:"7617",  nomAgrupacion:"VALLE BLANCO 75", desDireccion:"Calle Las Dalias s/n // Av. Garcilazo de la Vega", latDireccion:"-16.391357", longDireccion:"-71.56343879"},
+      {id:"11294", nomAgrupacion:"RESIDENCIAL LOS ANGELES", desDireccion:"Av. Pumacahua 450", latDireccion:"-16.427946", longDireccion:"-71.571340"},
+      {id:"11300", nomAgrupacion:"CONDOMINIO SOL DE CERRO COLORADO", desDireccion:"Calle Alto Libertad 120", latDireccion:"-16.38990", longDireccion:"-71.55120"}
+    ]
+  };
+  var DEMO_TORRES = {
+    "11294":[{id:"39457",nombre:"MZ A"},{id:"39458",nombre:"MZ B"},{id:"39459",nombre:"MZ C"}]
+  };
+  // Dos respuestas reales de validate (con y sin cobertura)
+  var DEMO_VALIDATE_OK = {"tieneCobertura":true,"mensajeCobertura":"Cobertura disponible","dentroRestriccion":false,
+    "geometriaCobertura":[{"points":[{"latitude":-16.4270,"longitude":-71.5720},{"latitude":-16.4270,"longitude":-71.5700},{"latitude":-16.4290,"longitude":-71.5700},{"latitude":-16.4290,"longitude":-71.5720}]}],
+    "factibilidad":[
+      {"caja":{"codSitio":"WN-13C-2057015","nodo":"AREQUIPA","tipo":"CTO","distancia":42,"latSitio":"-16.42810","lonSitio":"-71.57050","arrayPoste":{"status":0},"dataRecorrido":{"recorrido":[{"latitud":"-16.42795","longitud":"-71.57099"},{"latitud":"-16.42810","longitud":"-71.57050"}]}}},
+      {"caja":{"codSitio":"WN-13C-2057016","nodo":"AREQUIPA","tipo":"CTO","distancia":135,"latSitio":"-16.42870","lonSitio":"-71.57160","arrayPoste":{"status":0},"dataRecorrido":{"recorrido":[{"latitud":"-16.42795","longitud":"-71.57099"},{"latitud":"-16.42840","longitud":"-71.57130"},{"latitud":"-16.42870","longitud":"-71.57160"}]}}},
+      {"caja":{"codSitio":"WN-13C-2057023","nodo":"AREQUIPA","tipo":"CTO","distancia":218,"latSitio":"-16.42690","lonSitio":"-71.57230","arrayPoste":{"status":-4,"message":"No hay suficientes postes"},"dataRecorrido":{"recorrido":[{"latitud":"-16.42795","longitud":"-71.57099"},{"latitud":"-16.42740","longitud":"-71.57180"},{"latitud":"-16.42690","longitud":"-71.57230"}]}}}
+    ]};
+  var DEMO_VALIDATE_NO = {"tieneCobertura":false,"mensajeCobertura":"Las coordenadas ingresadas se encuentran fuera de la zona de cobertura.","dentroRestriccion":false,"geometriaCobertura":[],
+    "factibilidad":[
+      {"caja":{"codSitio":"WN-13C-2089747","nodo":"HUANCAYO CENTRO","tipo":"CTO","distancia":269,"latSitio":"-12.079236","lonSitio":"-75.188683","arrayPoste":{"status":-4,"message":"No hay suficientes postes"},"dataRecorrido":{"recorrido":[{"latitud":"-12.07896","longitud":"-75.18737"},{"latitud":"-12.07868","longitud":"-75.18772"},{"latitud":"-12.07924","longitud":"-75.18866"}]}}},
+      {"caja":{"codSitio":"WN-13C-2089746","nodo":"HUANCAYO CENTRO","tipo":"CTO","distancia":343,"latSitio":"-12.079902","lonSitio":"-75.188761","arrayPoste":{"status":-4,"message":"No hay suficientes postes"},"dataRecorrido":{"recorrido":[{"latitud":"-12.07896","longitud":"-75.18737"},{"latitud":"-12.07973","longitud":"-75.18874"},{"latitud":"-12.0799","longitud":"-75.18876"}]}}}
+    ]};
+
+  // ======= API (demo o real) =======
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+  var API = {
+    districts: async function(q){
+      if(!LIVE){ await sleep(250); q=(q||"").toLowerCase(); return DEMO_DISTRITOS.filter(function(d){return d.texto.toLowerCase().indexOf(q)>=0;}); }
+      var r = await fetch(BRIDGE+"/location/districts?query="+encodeURIComponent(q)); return await r.json();
+    },
+    condominiums: async function(districtId){
+      if(!LIVE){ await sleep(350); return {data:(DEMO_CONDOS[districtId]||[])}; }
+      var r = await fetch(BRIDGE+"/location/condominiums?districtId="+encodeURIComponent(districtId)); return await r.json();
+    },
+    towers: async function(condominiumId){
+      if(!LIVE){ await sleep(300); return {data:(DEMO_TORRES[condominiumId]||[])}; }
+      var r = await fetch(BRIDGE+"/location/towers?condominiumId="+encodeURIComponent(condominiumId)); return await r.json();
+    },
+    validate: async function(body){
+      if(!LIVE){ await sleep(1200); return (Number(body.latitud)<-14) ? DEMO_VALIDATE_OK : DEMO_VALIDATE_NO; }
+      // Sin cabecera Content-Type a propósito: así es una petición "simple" y el
+      // navegador no pide permiso previo (preflight), que algunos Chrome bloquean.
+      var r = await fetch(BRIDGE+"/coverage/validate",{method:"POST",body:JSON.stringify(body)});
+      return await r.json();
+    }
+  };
+  function setModo(m){
+    var el=document.getElementById('modo');
+    el.style.cursor='pointer'; el.title='Clic para reconectar con el puente';
+    if(m==='live'){ el.textContent='● Conectado (datos reales)'; el.style.background='rgba(255,255,255,.28)'; }
+    else if(m==='sinsesion'){ el.textContent='● Conectado · esperando sesión — pulsa «Capturar sesión»'; el.style.background='rgba(217,119,6,.65)'; }
+    else if(m==='caida'){ el.textContent='● Conectado · sesión caída — vuelve a capturar'; el.style.background='rgba(220,38,38,.55)'; }
+    else if(m==='buscando'){ el.textContent='● Buscando el puente…'; el.style.background='rgba(255,255,255,.2)'; }
+    else { el.textContent='● Demo (clic para reconectar)'; el.style.background='rgba(255,255,255,.2)'; }
+  }
+  async function unIntento(ms){
+    try{
+      var c=new AbortController(); var t=setTimeout(function(){c.abort();},ms);
+      var r=await fetch(BRIDGE+"/status",{signal:c.signal,cache:"no-store"}); clearTimeout(t);
+      if(r.ok){ var j=await r.json(); LIVE=true; setModo(j&&j.sinSesion?'sinsesion':(j&&j.caida?'caida':'live')); return true; }
+    }catch(e){}
+    return false;
+  }
+  async function probarPuente(){
+    setModo('buscando');
+    // reintenta varias veces por si el puente está ocupado con una señal de vida (~10 s)
+    for(var i=0;i<6;i++){ if(await unIntento(2500)){ arrancarVigilancia(); return; } await sleep(1500); }
+    LIVE=false; setModo('demo');
+  }
+  // Mientras esté conectado, refresca el estado cada 8 s: así, al capturar la sesión,
+  // el letrero pasa solo de «esperando sesión» a «datos reales» sin recargar la página.
+  var _vig=null;
+  function arrancarVigilancia(){ if(_vig) return; _vig=setInterval(function(){ if(LIVE) unIntento(2500); }, 8000); }
+
+  // ======= ESTADO =======
+  var st = { tipo:null, lat:null, lon:null, districtId:null, idCondominio:null, idTorre:null };
+
+  // ======= MAPA (a prueba de fallos: si la librería no carga, el resto sigue) =======
+  var map=null, marker=null, poly=null;
+  try{
+    if(window.L){
+      map = L.map('map',{zoomControl:true}).setView([-12.0653,-75.2049], 13);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Mapa © Esri'}).addTo(map);
+      map.on('click', function(e){ if(st.tipo!=='7') return; setPunto(e.latlng.lat,e.latlng.lng,true); });
+    }
+  }catch(e){ map=null; }
+  if(!map){ var md=document.getElementById('map'); if(md){ md.style.display='flex'; md.style.alignItems='center'; md.style.justifyContent='center'; md.style.color='#6b7280'; md.textContent='(El mapa no cargó; el resto funciona igual)'; } }
+  function ponerMarcador(lat,lon,arrastrable){
+    if(!map) return;
+    if(marker) map.removeLayer(marker);
+    marker=L.marker([lat,lon],{draggable:!!arrastrable}).addTo(map);
+    map.panTo([lat,lon]);
+    if(arrastrable){ marker.on('dragend',function(e){ var p=e.target.getLatLng(); setPunto(p.lat,p.lng,true); }); }
+  }
+  function dibujarPoligono(geo){
+    if(!map) return;
+    if(poly){ map.removeLayer(poly); poly=null; }
+    if(!geo||!geo.length) return;
+    var pts=(geo[0].points||[]).map(function(p){return [p.latitude,p.longitude];});
+    if(pts.length){ poly=L.polygon(pts,{color:'#16a34a',weight:2,fillColor:'#22c55e',fillOpacity:.15}).addTo(map); }
+  }
+  // Estado del resultado
+  var cajasAct=[], markersAct=[], rutaAct=null, overlays=[];
+  function limpiarOverlays(){ if(!map) return; if(rutaAct){ try{map.removeLayer(rutaAct);}catch(e){} rutaAct=null; } overlays.forEach(function(l){ try{map.removeLayer(l);}catch(e){} }); overlays=[]; markersAct=[]; }
+  function dibujarResultadoMapa(d){
+    if(!map) return;
+    limpiarOverlays();
+    dibujarPoligono(d.geometriaCobertura);
+    var bounds=[];
+    if(isFinite(st.lat)&&isFinite(st.lon)) bounds.push([st.lat,st.lon]);
+    cajasAct.forEach(function(ent,idx){
+      var c=(ent&&ent.caja)||{};
+      var la=parseFloat(c.latSitio), lo=parseFloat(c.lonSitio);
+      if(isFinite(la)&&isFinite(lo)){
+        var mk=L.circleMarker([la,lo],{radius:7,color:'#fff',weight:2,fillColor:'#e8540c',fillOpacity:1}).addTo(map);
+        mk.bindTooltip((c.codSitio||'—'),{permanent:true,direction:'top',className:'cto-label',offset:[0,-7]});
+        mk.on('click',function(){ seleccionarCaja(idx); });
+        markersAct[idx]=mk; overlays.push(mk); bounds.push([la,lo]);
+      }
+    });
+    if(bounds.length>1){ try{ map.fitBounds(L.latLngBounds(bounds).pad(0.35)); }catch(e){} }
+  }
+  // Traza la ruta SOLO de la caja seleccionada (como el sistema original)
+  function trazarRuta(idx){
+    if(!map) return;
+    if(rutaAct){ try{map.removeLayer(rutaAct);}catch(e){} rutaAct=null; }
+    markersAct.forEach(function(m){ if(m){ m.setStyle({fillColor:'#e8540c',radius:7}); var e=m.getTooltip&&m.getTooltip(); var el=e&&e.getElement&&e.getElement(); if(el) el.classList.remove('cto-label-sel'); } });
+    var ent=cajasAct[idx]; var c=(ent&&ent.caja)||null; if(!c) return;
+    if(markersAct[idx]){ markersAct[idx].setStyle({fillColor:'#1d4ed8',radius:9}); var e2=markersAct[idx].getTooltip&&markersAct[idx].getTooltip(); var el2=e2&&e2.getElement&&e2.getElement(); if(el2) el2.classList.add('cto-label-sel'); }
+    var rec=((c.dataRecorrido||{}).recorrido)||[];
+    var linea=rec.map(function(p){return [parseFloat(p.latitud),parseFloat(p.longitud)];}).filter(function(p){return isFinite(p[0])&&isFinite(p[1]);});
+    if(linea.length>1){ rutaAct=L.polyline(linea,{color:'#1d4ed8',weight:4,opacity:.9}).addTo(map); try{map.fitBounds(rutaAct.getBounds().pad(0.5));}catch(e){} }
+    else if(markersAct[idx]){ map.panTo(markersAct[idx].getLatLng()); }
+  }
+
+  function setPunto(lat,lon,desdeMapa){
+    st.lat=lat; st.lon=lon;
+    if(st.tipo==='7'){ $('#h-lat').value=Number(lat).toFixed(6); $('#h-lon').value=Number(lon).toFixed(6); }
+    ponerMarcador(lat,lon,st.tipo==='7');
+    refrescarBoton();
+    if(desdeMapa && typeof revalidarPorMovimiento==='function') revalidarPorMovimiento();
+  }
+
+  // ======= UTIL =======
+  function $(s){return document.querySelector(s);}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+  // ======= TIPO =======
+  function elegirTipo(t){
+    st = { tipo:t, lat:null, lon:null, districtId:null, idCondominio:null, idTorre:null };
+    $('#t-h').classList.toggle('sel', t==='7');
+    $('#t-v').classList.toggle('sel', t==='8');
+    $('#form-h').classList.toggle('oculto', t!=='7');
+    $('#form-v').classList.toggle('oculto', t!=='8');
+    $('#acciones').classList.remove('oculto');
+    $('#pin-hint').textContent = t==='7' ? 'Haz clic en el mapa o escribe las coordenadas' : 'Elige distrito y condominio';
+    $('#res').innerHTML='<div class="vac">Aquí aparecerá la cobertura, la distancia y las CTOs.</div>';
+    if(map){ limpiarOverlays(); if(poly){map.removeLayer(poly);poly=null;} if(marker){map.removeLayer(marker);marker=null;} }
+    // reset vertical
+    $('#v-distrito').value=''; $('#v-condo-input').value=''; $('#v-condo-input').placeholder='Primero elige un distrito'; $('#v-condo-input').disabled=true;
+    $('#v-condo-list').classList.remove('show'); window.__condosList=null; window.__condos={};
+    $('#v-torre').innerHTML='<option>—</option>'; $('#v-torre').disabled=true; $('#v-coords').textContent='';
+    refrescarBoton();
+  }
+  $('#t-h').onclick=function(){elegirTipo('7');};
+  $('#t-v').onclick=function(){elegirTipo('8');};
+
+  // ======= HORIZONTAL inputs =======
+  function leerCoordH(){
+    var la=parseFloat($('#h-lat').value), lo=parseFloat($('#h-lon').value);
+    if(isFinite(la)&&isFinite(lo)){ st.lat=la; st.lon=lo; ponerMarcador(la,lo,true); }
+    else { st.lat=null; st.lon=null; }
+    refrescarBoton();
+  }
+  $('#h-lat').addEventListener('change',leerCoordH);
+  $('#h-lon').addEventListener('change',leerCoordH);
+
+  // ======= VERTICAL: distrito (autocompletar) =======
+  var tDist=null;
+  $('#v-distrito').addEventListener('input', function(){
+    var q=this.value.trim();
+    st.districtId=null; st.idCondominio=null; st.idTorre=null;
+    var ci=$('#v-condo-input'); ci.disabled=true; ci.value=''; ci.placeholder='Primero elige un distrito';
+    window.__condosList=null; window.__condos={};
+    $('#v-torre').disabled=true; $('#v-torre').innerHTML='<option>—</option>'; $('#v-coords').textContent=''; refrescarBoton();
+    clearTimeout(tDist);
+    if(q.length<2){ $('#v-distrito-list').classList.remove('show'); return; }
+    tDist=setTimeout(async function(){
+      var ds = await API.districts(q);
+      var box=$('#v-distrito-list');
+      box.innerHTML = (ds||[]).map(function(d){return '<div data-id="'+esc(d.id)+'" data-t="'+esc(d.texto)+'">'+esc(d.texto)+'</div>';}).join('') || '<div style="color:#999">Sin resultados</div>';
+      box.classList.add('show');
+    }, 300);
+  });
+  $('#v-distrito-list').addEventListener('click', async function(e){
+    var el=e.target.closest('div[data-id]'); if(!el) return;
+    $('#v-distrito').value=el.getAttribute('data-t');
+    st.districtId=el.getAttribute('data-id');
+    $('#v-distrito-list').classList.remove('show');
+    // cargar condominios de ese distrito (en memoria, para filtrar al escribir)
+    var inp=$('#v-condo-input'); inp.disabled=true; inp.value=''; inp.placeholder='Cargando condominios…';
+    st.idCondominio=null; st.idTorre=null; $('#v-coords').textContent='';
+    $('#v-torre').innerHTML='<option>—</option>'; $('#v-torre').disabled=true;
+    var r=await API.condominiums(st.districtId);
+    window.__condosList=(r&&r.data)||[];
+    window.__condos={}; window.__condosList.forEach(function(c){window.__condos[c.id]=c;});
+    inp.disabled=false; inp.placeholder='Escribe o elige el condominio ('+window.__condosList.length+')';
+    refrescarBoton();
+  });
+  document.addEventListener('click',function(e){ if(!e.target.closest('.ac')){ $('#v-distrito-list').classList.remove('show'); $('#v-condo-list').classList.remove('show'); } });
+
+  // ======= VERTICAL: condominio (escribible, filtra en memoria) =======
+  function pintarCondos(filtro){
+    var lista=window.__condosList||[];
+    filtro=(filtro||'').toLowerCase();
+    var res=lista.filter(function(c){return !filtro || (c.nomAgrupacion||'').toLowerCase().indexOf(filtro)>=0 || (c.desDireccion||'').toLowerCase().indexOf(filtro)>=0;}).slice(0,50);
+    var box=$('#v-condo-list');
+    box.innerHTML = res.length ? res.map(function(c){return '<div data-id="'+esc(c.id)+'"><b>'+esc(c.nomAgrupacion)+'</b><br><small style="color:#6b7280">'+esc(c.desDireccion||'')+'</small></div>';}).join('') : '<div style="color:#999">Sin coincidencias</div>';
+    box.classList.add('show');
+  }
+  $('#v-condo-input').addEventListener('focus', function(){ if(window.__condosList) pintarCondos(this.value); });
+  $('#v-condo-input').addEventListener('input', function(){
+    st.idCondominio=null; st.idTorre=null; $('#v-coords').textContent='';
+    $('#v-torre').innerHTML='<option>—</option>'; $('#v-torre').disabled=true;
+    refrescarBoton();
+    if(window.__condosList) pintarCondos(this.value);
+  });
+  $('#v-condo-list').addEventListener('click', async function(e){
+    var el=e.target.closest('div[data-id]'); if(!el) return;
+    var id=el.getAttribute('data-id'); var c=(window.__condos||{})[id];
+    st.idCondominio=id; st.idTorre=null;
+    $('#v-condo-input').value=c?c.nomAgrupacion:'';
+    $('#v-condo-list').classList.remove('show');
+    if(c){ st.lat=parseFloat(c.latDireccion); st.lon=parseFloat(c.longDireccion);
+      $('#v-coords').innerHTML='📍 '+esc(c.desDireccion||'')+'<br>'+st.lat.toFixed(6)+', '+st.lon.toFixed(6);
+      ponerMarcador(st.lat,st.lon,false);
+    }
+    // torres
+    var sel=$('#v-torre'); sel.disabled=true; sel.innerHTML='<option>Cargando…</option>';
+    var r=await API.towers(id); var ts=(r&&r.data)||[];
+    sel.innerHTML='<option value="">Sin torre (opcional)</option>'+ts.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.nombre)+'</option>';}).join('');
+    sel.disabled=false;
+    refrescarBoton();
+  });
+  $('#v-torre').addEventListener('change',function(){ st.idTorre=this.value||null; });
+
+  // ======= BOTÓN VALIDAR =======
+  function listo(){
+    if(st.tipo==='7') return isFinite(st.lat)&&isFinite(st.lon);
+    if(st.tipo==='8') return !!st.idCondominio && isFinite(st.lat)&&isFinite(st.lon);
+    return false;
+  }
+  function refrescarBoton(){ $('#btn-validar').disabled=!listo(); }
+  $('#btn-limpiar').onclick=function(){ if(st.tipo) elegirTipo(st.tipo); };
+
+  // ======= VALIDACIÓN (botón + automática al mover el pin) =======
+  var validando=false, revalidarPend=false, debTimer=null, autoOn=false;
+  async function validar(silencioso){
+    if(!listo()) return;
+    if(validando){ revalidarPend=true; return; }   // no solapar: si llega otra mientras corre, se encola la última
+    validando=true;
+    if(!silencioso){ $('#res').innerHTML='<div class="vac"><span class="spin"></span><br><br>Validando cobertura…</div>'; }
+    else { $('#res').style.opacity='.5'; }          // revalidación al mover: no borra lo anterior, solo lo atenúa
+    var body={ latitud:st.lat, longitud:st.lon, checkFactibilidad:true, tipoDomicilio:Number(st.tipo), idCondominio:st.idCondominio?Number(st.idCondominio):null, idTorre:st.idTorre?Number(st.idTorre):null };
+    try{
+      var d=await API.validate(body);
+      // Guardamos la entrada COMPLETA de factibilidad (caja + puertos), ordenada por distancia
+      cajasAct=(d.factibilidad||[]).slice().sort(function(a,b){
+        var da=(a.caja&&a.caja.distancia!=null)?a.caja.distancia:1e9, db=(b.caja&&b.caja.distancia!=null)?b.caja.distancia:1e9; return da-db;
+      });
+      dibujarResultadoMapa(d);
+      pintarResultado(d);
+      if(st.tipo==='7'){ autoOn=$('#chk-auto').checked; $('#auto-mov').style.display='flex'; }  // tras la 1ª validación se habilita mover
+    }catch(e){ if(!silencioso) $('#res').innerHTML='<div class="vac" style="color:#dc2626">Error: '+esc(e.message||e)+'</div>'; }
+    finally{
+      $('#res').style.opacity=''; validando=false;
+      if(revalidarPend){ revalidarPend=false; validar(true); }   // procesa la última posición pendiente
+    }
+  }
+  function revalidarPorMovimiento(){
+    if(!autoOn || st.tipo!=='7' || !$('#chk-auto').checked) return;
+    clearTimeout(debTimer); debTimer=setTimeout(function(){ validar(true); }, 450);  // antirrebote
+  }
+  $('#btn-validar').onclick=function(){ validar(false); };
+  $('#chk-auto').addEventListener('change', function(){ autoOn=this.checked; });
+
+  // ======= RESULTADO =======
+  function pintarResultado(d){
+    var factDisp = cajasAct.length>0 && !d.factibilidadError;
+    var h='<div class="checks">';
+    h+='<span class="chk '+(d.tieneCobertura?'':'bad')+'">'+(d.tieneCobertura?'✅ Cobertura disponible':'❌ Sin cobertura')+'</span>';
+    h+='<span class="chk '+(d.dentroRestriccion?'warn':'')+'">'+(d.dentroRestriccion?'⚠ Zona restringida':'✅ Sin zona de restricción')+'</span>';
+    h+='<span class="chk '+(factDisp?'':'bad')+'">'+(factDisp?'✅ Factibilidad disponible':'❌ Sin factibilidad')+'</span>';
+    h+='</div>';
+    if(d.mensajeCobertura && !d.tieneCobertura) h+='<div class="msg">'+esc(d.mensajeCobertura)+'</div>';
+    if(cajasAct.length){
+      h+='<div class="alt-h">Alternativas encontradas: '+cajasAct.length+'</div>';
+      h+='<table class="cajas"><thead><tr><th></th><th>CTO/NAP</th><th>Referencia</th><th>Torre - Piso</th><th>Distancia</th></tr></thead><tbody>';
+      h+=cajasAct.map(function(ent,idx){
+        var c=(ent&&ent.caja)||{};
+        var ref=c.referencia||c.nombreProyecto||c.nodo||'';
+        var tp=(c.torre!=null&&c.torre!==''?c.torre:'0')+' - Piso '+(c.nroPiso!=null&&c.nroPiso!==''?c.nroPiso:'0');
+        return '<tr data-idx="'+idx+'"><td><input type="radio" name="caja"'+(idx===0?' checked':'')+'></td>'+
+          '<td><b>'+esc(c.codSitio||'')+'</b></td><td>'+esc(ref)+'</td><td>'+esc(tp)+'</td>'+
+          '<td>'+(c.distancia!=null?c.distancia+' m':'')+'</td></tr>';
+      }).join('')+'</tbody></table><div class="detalle" id="detalle"></div>';
+    } else {
+      h+='<div class="msg">No se encontraron cajas cercanas.</div>';
+    }
+    $('#res').innerHTML=h;
+    $('#res').querySelectorAll('tr[data-idx]').forEach(function(tr){ tr.onclick=function(){ seleccionarCaja(+tr.getAttribute('data-idx')); }; });
+    if(cajasAct.length) seleccionarCaja(0);
+  }
+
+  function seleccionarCaja(idx){
+    var ent=cajasAct[idx]; if(!ent) return;
+    var c=ent.caja||{};
+    $('#res').querySelectorAll('tr[data-idx]').forEach(function(tr){ var on=(+tr.getAttribute('data-idx')===idx); tr.classList.toggle('sel',on); var r=tr.querySelector('input[type=radio]'); if(r) r.checked=on; });
+    var det=$('#detalle');
+    if(det){
+      var la=c.latSitio||'', lo=c.lonSitio||'';
+      var ap=c.arrayPoste||{};
+      var postes=Array.isArray(ap.data)? ap.data.length : 0;
+      // Mostrar SOLO lo que manda el sistema: si hay mensaje (p.ej. "No hay suficientes postes"), se muestra tal cual;
+      // si el sistema no manda nada (status 0, mensaje vacío), NO inventamos "Suficientes".
+      var msgP = (ap.message && (''+ap.message).trim()) ? (''+ap.message).trim()
+               : (ap.status===0 ? 'Sin observación del sistema' : '—');
+      var posteAlerta = /no hay suficientes/i.test(msgP) || (ap.status!=null && ap.status!==0);
+      var pd = (ent.puertosDisponibles!=null) ? ent.puertosDisponibles : '—';
+      var listaPuertos = (Array.isArray(ent.puerto)?ent.puerto:[]).filter(function(p){return (p.puerto||'')!=='';});
+      var h='<div class="dh">Detalle de la caja seleccionada: '+esc(c.codSitio||'')+'</div>'+
+        '<div class="drow"><span>Nodo</span><span>'+esc(c.nodo||'')+'</span></div>'+
+        '<div class="drow"><span>Referencia</span><span>'+esc(c.referencia||c.nombreProyecto||'')+'</span></div>'+
+        '<div class="drow"><span>Latitud</span><span>'+esc(la)+'</span></div>'+
+        '<div class="drow"><span>Longitud</span><span>'+esc(lo)+'</span></div>'+
+        '<div class="drow"><span>Distancia</span><span>'+(c.distancia!=null?c.distancia+' m':'—')+'</span></div>'+
+        '<div class="drow"><span>Puertos disponibles</span><span><b>'+esc(pd)+'</b>'+(listaPuertos.length?' ('+listaPuertos.map(function(p){return esc(p.puerto);}).join(', ')+')':'')+'</span></div>'+
+        '<div class="drow"><span>Postes de apoyo</span><span'+(posteAlerta?' style="color:#dc2626;font-weight:600"':'')+'>'+esc(msgP)+'</span></div>'+
+        (postes? '<div class="drow"><span>Postes identificados</span><span>'+postes+'</span></div>' : '');
+      if(Array.isArray(ap.data) && ap.data.length){
+        h+='<div class="drow" style="display:block"><span>Postes:</span><div style="margin-top:4px;font-size:13px">'+
+          ap.data.map(function(p){ return '• '+esc(p.propietario||'—')+(p.distancia!=null?' · '+p.distancia+' m':''); }).join('<br>')+'</div></div>';
+      }
+      h+='<div class="acc"><button id="det-copiar">Copiar código</button><button id="det-maps">Ver en Google Maps</button><button id="det-raw" title="Copia el JSON crudo de esta caja">Copiar datos (JSON)</button></div>';
+      det.innerHTML=h;
+      $('#det-copiar').onclick=function(){ var t=c.codSitio||''; (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('#det-copiar').textContent='✔ Copiado';setTimeout(function(){$('#det-copiar').textContent='Copiar código';},1200);}).catch(function(){prompt('Copia:',t);}); };
+      $('#det-maps').onclick=function(){ if(isFinite(parseFloat(la))&&isFinite(parseFloat(lo))) window.open('https://www.google.com/maps/search/?api=1&query='+la+','+lo,'_blank','noopener'); };
+      $('#det-raw').onclick=function(){ var t=JSON.stringify(ent,null,2); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('#det-raw').textContent='✔ JSON copiado';setTimeout(function(){$('#det-raw').textContent='Copiar datos (JSON)';},1500);}).catch(function(){prompt('Copia el JSON:',t);}); };
+    }
+    trazarRuta(idx);
+  }
+
+  // clic en el aviso = reconectar manualmente
+  document.getElementById('modo').addEventListener('click', function(){ if(!LIVE) probarPuente(); });
+  // arranque: probar si el puente está prendido (datos reales) o quedarse en demo
+  probarPuente();
+})();
+</script>
+</body>
+</html>

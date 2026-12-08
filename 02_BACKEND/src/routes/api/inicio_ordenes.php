@@ -1,7 +1,6 @@
 <?php
 // 02_BACKEND/src/routes/api/inicio_ordenes.php - Inicio de órdenes (2026-11-19). Solo la cuenta principal (Auth::puedeInicioOrdenes).
-//   GET  tablero     → primera atención, curva, órdenes en curso y cómo va la lectura de Winbo (y despierta un turno si toca).
-//   POST actualizar  → empieza una vuelta nueva ya (después de responder).
+//   GET  tablero     → primera atención, curva, órdenes en curso y la última lectura que entregó n8n (2026-12-05).
 //   GET  grupos      → grupos de Telegram configurados y reportes que se pueden enviar.
 //   POST enviar      → manda ahora el reporte elegido (alertas o facilidades) a todos los grupos.
 // Lógica: services/InicioOrdenesService.php, config/inicio_ordenes.php y config/inicio_ordenes_telegram.php.
@@ -28,17 +27,9 @@ $svc = new InicioOrdenesService();
 
 switch ((string)($_GET['action'] ?? '')) {
     case 'tablero':
-        // Con una lectura en curso, cada pregunta de la pantalla (cada 5 s) la hace seguir sin esperar el minuto (2026-11-20).
-        if (InicioOrdenesService::leyendo()) InicioOrdenesService::turnoTrasLaVisita(true);
-        else win_run_periodic_task('inicio-ordenes', 60, static fn() => InicioOrdenesService::turnoTrasLaVisita());
         $t = $svc->tablero();
         unset($t['cancelaciones']);                    // solo las usa el reporte de facilidades
         $salir(200, ['status' => 'success', 'estado' => $svc->estado()] + $t);
-    case 'actualizar':
-        if (!$post) $salir(405, ['status' => 'error', 'message' => 'Método no permitido.']);
-        if (InicioOrdenesService::sinSesion()) $salir(424, ['status' => 'error', 'message' => InicioOrdenesService::SIN_SESION]);
-        InicioOrdenesService::turnoTrasLaVisita(true);
-        $salir(200, ['status' => 'success']);
     case 'grupos':
         $salir(200, ['status' => 'success', 'configurado' => sgsIoTelegramConfigurado(), 'reportes' => SGS_IO_REPORTES,
             'grupos' => array_map(static fn($g) => ['nombre' => (string)($g['nombre'] ?? ''), 'partners' => array_values((array)($g['partners'] ?? [])),

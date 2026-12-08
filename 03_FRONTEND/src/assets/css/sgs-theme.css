@@ -4242,3 +4242,8 @@ body.sgs-nov-abierto { overflow: hidden; }
 .sgs-mapa-leyenda-fila { display: flex; align-items: center; gap: 6px; padding: 3px 8px; color: var(--sgs-ink-2); }
 .sgs-mapa-leyenda-fila small { margin-left: auto; padding-left: 8px; color: var(--sgs-muted); font-variant-numeric: tabular-nums; }
 .sgs-mapa-leyenda--fija .sgs-mapa-leyenda-lista { max-height: none; }
+
+/* 79. Filtro único de fechas de Registro de observaciones (2026-12-08, pedido del usuario): rango con calendario o un mes. */
+.obs-fechas > .form-select { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obs-fechas-panel { min-width: 320px; }
+.obs-fechas-panel .sgs-segmented { display: inline-flex; }

@@ -7,7 +7,8 @@ if(observationFilters){
     let filterTimer;
     const applyObservationFilters=()=>observationFilters.requestSubmit();
     // Cada filtro se aplica apenas cambia (sin botón "Filtrar"); lo escrito espera a que se deje de teclear.
-    observationFilters.querySelectorAll('input[type="radio"],input[type="date"],select').forEach(control=>control.addEventListener('change',applyObservationFilters));
+    // Las fechas del calendario (data-obs-fecha) se aplican con su botón «Aplicar», no al cambiar.
+    observationFilters.querySelectorAll('input[type="radio"],input[type="date"]:not([data-obs-fecha]),select').forEach(control=>control.addEventListener('change',applyObservationFilters));
     observationFilters.querySelectorAll('input[type="text"],input[type="search"]').forEach(control=>control.addEventListener('input',()=>{
         clearTimeout(filterTimer);
         filterTimer=setTimeout(applyObservationFilters,550);
@@ -37,6 +38,72 @@ if(observationFilters){
     });
 }
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+// 2026-12-08 (pedido del usuario): un solo filtro de fechas con calendario: rango (desde–hasta) o un mes completo. Va por
+// delegación porque el listado (con el formulario) se reemplaza al filtrar.
+document.addEventListener('click', event => {
+    const modo = event.target.closest('[data-obs-fechas-modo]');
+    if (modo) {
+        const panel = modo.closest('.obs-fechas-panel');
+        panel.querySelectorAll('[data-obs-fechas-modo]').forEach(b => b.classList.toggle('active', b === modo));
+        panel.querySelectorAll('[data-obs-fechas-panel]').forEach(p => p.classList.toggle('d-none', p.dataset.obsFechasPanel !== modo.dataset.obsFechasModo));
+        return;
+    }
+    const boton = event.target.closest('[data-obs-fechas-aplicar],[data-obs-fechas-quitar]');
+    if (!boton) return;
+    const form = boton.closest('form'), panel = boton.closest('.obs-fechas-panel');
+    let desde = '', hasta = '';
+    if (boton.hasAttribute('data-obs-fechas-aplicar')) {
+        if (panel.querySelector('[data-obs-fechas-modo="mes"]').classList.contains('active')) {
+            const mes = panel.querySelector('#obsFechaMes').value;
+            if (!mes) { window.showToast('Elige un mes.', 'error'); return; }
+            const [anio, numero] = mes.split('-').map(Number);
+            desde = `${mes}-01`;
+            hasta = `${mes}-${String(new Date(anio, numero, 0).getDate()).padStart(2, '0')}`;
+        } else {
+            desde = panel.querySelector('#obsFechaDesde').value;
+            hasta = panel.querySelector('#obsFechaHasta').value;
+            if (desde && hasta && desde > hasta) { window.showToast('La fecha «Desde» no puede ser posterior a «Hasta».', 'error'); return; }
+        }
+    }
+    form.elements.fecha_desde.value = desde;
+    form.elements.fecha_hasta.value = hasta;
+    bootstrap.Dropdown.getInstance(form.querySelector('#obsFechas'))?.hide();
+    form.requestSubmit();
+});
+
+// Excel de penalidades (2026-12-08): primero se buscan en Phoenix (por n8n, de a 20) el DNI y el cliente de las órdenes que aún
+// no se tienen; lo hallado queda guardado, así la siguiente descarga sale al instante. Si Phoenix falla, el Excel sale igual.
+document.addEventListener('click', async event => {
+    const boton = event.target.closest('#obsExcelPenalidades');
+    if (!boton || boton.disabled) return;
+    const original = boton.innerHTML;
+    const base = 'api/observaciones_export.php?formato=penalidades' + (boton.dataset.query ? '&' + boton.dataset.query : '');
+    boton.disabled = true;
+    try {
+        const info = await (await fetch(base + '&faltan=1')).json().catch(() => ({}));
+        if (info.status !== 'success') throw new Error(info.message || 'No se pudo preparar el Excel.');
+        if (info.phoenix) {
+            for (let i = 0; i < info.faltan.length; i += 20) {
+                boton.innerHTML = `<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Buscando en Phoenix ${Math.min(i + 20, info.faltan.length)} de ${info.faltan.length}…`;
+                const datos = new FormData();
+                info.faltan.slice(i, i + 20).forEach(n => datos.append('numeros[]', n));
+                const r = await fetch('api/observaciones_export.php?accion=clientes', { method: 'POST', body: datos, headers: { 'X-CSRF-Token': csrfToken } });
+                if (!r.ok) {
+                    const j = await r.json().catch(() => ({}));
+                    window.showToast((j.message || 'No se pudo consultar Phoenix') + '. El Excel sale sin DNI ni cliente de esas órdenes.', 'error');
+                    break;
+                }
+            }
+        }
+        window.location.href = base;
+    } catch (error) {
+        window.showToast(error.message, 'error');
+    } finally {
+        boton.disabled = false;
+        boton.innerHTML = original;
+    }
+});
 const obsEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]));
 function openChecklistDetail(row){
     let detail;

@@ -9,7 +9,7 @@ param([string]$modo = '')
 $auto = $modo -eq 'auto'
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$Host.UI.RawUI.WindowTitle = 'Vínculo Wincore · SGS'
+$Host.UI.RawUI.WindowTitle = 'Vínculo Sistema · SGS'
 $config = Join-Path $env:APPDATA 'SGS\vinculo_wincore.json'
 $acceso = Join-Path $env:APPDATA 'SGS\vinculo_wincore_acceso.json'
 $local = Join-Path $env:LOCALAPPDATA 'SGS'
@@ -26,8 +26,8 @@ if (Test-Path $pidArchivo) {
     if ($anterior -and $anterior.ProcessName -like 'powershell*') {
         if (-not $auto) {
             Write-Host ''
-            Write-Host '  El Vínculo Wincore ya está funcionando en segundo plano.' -ForegroundColor Green
-            Write-Host '  Para detenerlo usa el acceso directo «Detener Vínculo Wincore» o Desactivar en el SGS.'
+            Write-Host '  El Vínculo Sistema ya está funcionando en segundo plano.' -ForegroundColor Green
+            Write-Host '  Para detenerlo usa el acceso directo «Detener Vínculo Sistema» o Desactivar en el SGS.'
             Start-Sleep -Seconds 4
         }
         exit 0
@@ -43,8 +43,8 @@ if ($auto -and ($faltaConfig -or $faltaAcceso)) { exit 0 }      # al encender, s
 
 if (-not $auto) {
     Write-Host ''
-    Write-Host '  VÍNCULO WINCORE · SGS' -ForegroundColor DarkYellow
-    Write-Host '  Atiende las consultas de puertos de los supervisores en segundo plano, con la VPN conectada.'
+    Write-Host '  VÍNCULO SISTEMA · SGS' -ForegroundColor DarkYellow
+    Write-Host '  Atiende puertos (Wincore), entrega el token del bot de Telegram y abre el puente de Cobertura, en segundo plano.'
     Write-Host ''
 }
 if ($faltaConfig) {
@@ -59,11 +59,11 @@ if ($faltaConfig) {
 }
 if ($faltaAcceso) {
     if ($estado -eq 'contrasena') { Write-Host '  Wincore no aceptó la contraseña guardada: escríbela de nuevo.' -ForegroundColor Yellow }
-    # 2026-11-26: vacío = este equipo es solo para Phoenix y el bot de Telegram (sin Wincore ni VPN).
-    $usuario = ([string](Read-Host '  Usuario de Wincore (déjalo vacío si este equipo es solo para Phoenix y el bot)')).Trim()
+    # 2026-11-26: vacío = este equipo es solo para el bot de Telegram y Cobertura (sin Wincore ni VPN).
+    $usuario = ([string](Read-Host '  Usuario de Wincore (déjalo vacío si este equipo es solo para el bot)')).Trim()
     if (-not $usuario) {
-        [IO.File]::WriteAllText($acceso, (@{ solo_phoenix = $true } | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
-        Write-Host '  Este equipo queda solo para Phoenix y el bot de Telegram (sin Wincore).' -ForegroundColor DarkGray
+        [IO.File]::WriteAllText($acceso, (@{ sin_wincore = $true } | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
+        Write-Host '  Este equipo queda solo para el bot de Telegram y Cobertura (sin Wincore).' -ForegroundColor DarkGray
     } else {
     $segura = Read-Host '  Contraseña de Wincore' -AsSecureString
     if (-not $segura -or $segura.Length -eq 0) { Write-Host '  Falta la contraseña.' -ForegroundColor Red; Salir 1 }
@@ -74,32 +74,15 @@ if ($faltaAcceso) {
     }
 }
 
-# Phoenix en el mismo programa (2026-11-20): se pregunta una vez si también se conecta Phoenix solo (de 05:55 a 21:00). Su usuario
-# y contraseña se guardan igual, cifrados solo en esta laptop. Si Phoenix los rechazó, se vuelven a pedir.
-$estadoPhoenix = Join-Path $local 'vinculo_phoenix.estado'
-if (-not $auto -and (Test-Path $acceso)) {
+# 2026-12-05: Phoenix ya no va por la laptop (lo lee n8n). Si quedó guardado su usuario y contraseña de antes, se borran.
+if (Test-Path $acceso) {
     $acc = Get-Content $acceso -Raw -Encoding UTF8 | ConvertFrom-Json
-    $rechazada = (Test-Path $estadoPhoenix) -and ((Get-Content $estadoPhoenix -Raw).Trim() -eq 'rechazada')
-    if ($rechazada -or (-not $acc.phoenix_usuario -and -not $acc.phoenix_no)) {
-        Write-Host ''
-        if ($rechazada) { Write-Host '  Phoenix no aceptó el usuario o la contraseña guardados: escríbelos de nuevo.' -ForegroundColor Yellow; $quiere = 'S' }
-        else { $quiere = ([string](Read-Host '  ¿Conectar también Phoenix automáticamente cada día? (S/N)')).Trim().ToUpper() }
+    if ($acc.PSObject.Properties.Name -match '^phoenix_') {
         $nuevo = @{}
-        $acc.PSObject.Properties | ForEach-Object { $nuevo[$_.Name] = $_.Value }
-        if ($quiere -eq 'S') {
-            $pu = ([string](Read-Host '  Usuario de Phoenix')).Trim()
-            $ps = Read-Host '  Contraseña de Phoenix' -AsSecureString
-            if ($pu -and $ps -and $ps.Length -gt 0) {
-                $nuevo['phoenix_usuario'] = $pu
-                $nuevo['phoenix_contrasena'] = ConvertFrom-SecureString $ps
-                $nuevo.Remove('phoenix_no')
-                $ps.Dispose()
-                Remove-Item $estadoPhoenix -ErrorAction SilentlyContinue
-                Write-Host '  Phoenix guardado cifrado en esta laptop: se conectará solo cada día desde las 05:55.' -ForegroundColor DarkGray
-            }
-        } else { $nuevo['phoenix_no'] = $true }
+        $acc.PSObject.Properties | Where-Object { $_.Name -notmatch '^phoenix_' } | ForEach-Object { $nuevo[$_.Name] = $_.Value }
         [IO.File]::WriteAllText($acceso, ($nuevo | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
     }
+    Remove-Item (Join-Path $local 'vinculo_phoenix.estado') -ErrorAction SilentlyContinue
 }
 
 # Telegram en el mismo programa (2026-11-21, pedido del usuario): el token del bot se guarda cifrado solo en esta laptop y el
@@ -147,7 +130,7 @@ while ((Get-Date) -lt $fin) {
     $estado = if (Test-Path $estadoArchivo) { (Get-Content $estadoArchivo -Raw -Encoding UTF8).Trim() } else { '' }
     if ($nuevo -match 'Vinculado con el SGS hasta las ([0-9:]+)') {
         Write-Host ''
-        Write-Host "  Listo: Vínculo Wincore activo hasta las $($Matches[1])." -ForegroundColor Green
+        Write-Host "  Listo: Vínculo Sistema activo hasta las $($Matches[1])." -ForegroundColor Green
         Write-Host '  Funciona en segundo plano y vuelve a entrar solo si Wincore cierra la sesión. Esta ventana se cierra sola.'
         Start-Sleep -Seconds 5; exit 0
     }
@@ -155,7 +138,7 @@ while ((Get-Date) -lt $fin) {
         Write-Host ''
         Write-Host '  No se pudo activar:' -ForegroundColor Red
         ($nuevo -split "`r?`n" | Where-Object { $_ } | Select-Object -Last 2) | ForEach-Object { Write-Host "  $_" }
-        Write-Host '  Vuelve a abrir «Vínculo Wincore»: te pedirá de nuevo lo que falta.' -ForegroundColor DarkGray
+        Write-Host '  Vuelve a abrir «Vínculo Sistema»: te pedirá de nuevo lo que falta.' -ForegroundColor DarkGray
         Salir 1
     }
     if ($nuevo -match 'Se vuelve a conectar solo en 60') {

@@ -203,7 +203,7 @@ function sgsIoArmarTablero(array $filas, string $dia, ?string $ahora = null): ar
         $lista[] = [
             'departamento' => ($ref['departamento'] ?? '') ?: 'Sin dato', 'zona' => ($ref['zona'] ?? '') ?: 'Sin dato',
             'cuadrilla' => $nombre, 'proveedor' => ($prov[$nombre] ?? '') ?: (($rg['proveedor'] ?? '') ?: 'Sin dato'),
-            'grupo' => sgsIoGrupo($nombre),
+            'grupo' => sgsIoGrupo($nombre), 'producto' => ($ref['producto'] ?? ''),
             'provincia' => ($ref['provincia'] ?? '') ?: (($loc[$nombre] ?? '') ?: (($rg['provincia'] ?? '') ?: 'Sin dato')),
             'agendadas' => count($ags), 'primeraAgendada' => $ags[0] ?? null,
             'estado' => $estado, 'atrasada' => $tarde && $estado !== 'Inició',
@@ -248,7 +248,7 @@ function sgsIoOrdenesEnCurso(array $filas, array $regla): array {
         foreach (array_reverse($ev) as $e) if ($e['cuadrilla']) { $asignada = $e['cuadrilla']; break; }
         $cuad = $f['cuadrilla'] ?: ($asignada ?: 'Sin cuadrilla');
         $out[] = ['ordenId' => $f['ordenId'], 'orden' => $f['orden'], 'cuadrilla' => $cuad, 'proveedor' => $f['proveedor'] ?: 'Sin dato',
-                  'grupo' => sgsIoGrupo($cuad), 'provincia' => $f['provincia'] ?: 'Sin dato', 'tipoTrabajo' => $f['tipoTrabajo'] ?? '',
+                  'grupo' => sgsIoGrupo($cuad), 'producto' => $f['producto'] ?? '', 'provincia' => $f['provincia'] ?: 'Sin dato', 'tipoTrabajo' => $f['tipoTrabajo'] ?? '',
                   'departamento' => ($f['departamento'] ?? '') ?: 'Sin dato', 'zona' => ($f['zona'] ?? '') ?: 'Sin dato',
                   'visita' => substr((string)($f['fvisita'] ?? ''), 11, 5), 'estado' => $estado, 'revision' => $ult === 'REVISION',
                   'desde' => sgsIoIso($desde), 'camino' => ($camino && $estado === 'Iniciada') ? substr($camino, 11, 8) : null,
@@ -285,7 +285,7 @@ function sgsIoCancelacionesDelDia(array $filas, string $dia): array {
             $cuad = $f['cuadrilla'] ?? '';
             $imp = preg_match('/Imputable\s*:\s*([A-Za-zÁÉÍÓÚÑáéíóúñ ]+)/u', $sg['texto'], $im) ? preg_split('/\s+/', trim($im[1]))[0] : '';
             $out[] = ['ordenId' => $f['ordenId'] ?? null, 'orden' => $f['orden'] ?? null, 'cuadrilla' => $cuad ?: 'Sin cuadrilla',
-                      'proveedor' => ($f['proveedor'] ?? '') ?: 'Sin dato', 'grupo' => sgsIoGrupo($cuad),
+                      'proveedor' => ($f['proveedor'] ?? '') ?: 'Sin dato', 'grupo' => sgsIoGrupo($cuad), 'producto' => $f['producto'] ?? '',
                       'departamento' => ($f['departamento'] ?? '') ?: 'Sin dato', 'provincia' => ($f['provincia'] ?? '') ?: 'Sin dato',
                       'zona' => $f['zona'] ?? '', 'tipoTrabajo' => $f['tipoTrabajo'] ?? '',
                       'hora' => substr($sg['at'], 11, 5), 'tipo' => $sg['estado'] === 'ANULADA' ? 'Anulada' : 'Cancelada',

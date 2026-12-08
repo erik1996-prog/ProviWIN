@@ -82,6 +82,12 @@ function sgsNovedades(): array {
         ['id' => 26, 'fecha' => '2026-12-03', 'icono' => 'bi-building', 'titulo' => 'Operadora de cada cuadrilla',
          'texto' => 'Ahora cada cuadrilla indica su operadora (WIN, Ultra o Perú Fibra). Las de WIN se actualizan desde Phoenix; las de Ultra y Perú Fibra se cargan a mano y la sincronización ya no las toca. Puedes filtrarlas por operadora.',
          'url' => 'index.php?page=cuadrillas', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CUADRILLAS_EDIT, $u)],
+        ['id' => 27, 'fecha' => '2026-12-05', 'icono' => 'bi-plug', 'titulo' => 'Phoenix ahora por n8n',
+         'texto' => 'Phoenix ya no se conecta desde la laptop: lo consulta n8n en el servidor. Inicio de órdenes, Órdenes cercanas, el número de orden y las cuadrillas funcionan sin encender el programa de la laptop. El indicador Phoenix de arriba muestra la hora de la última lectura.',
+         'url' => 'index.php?page=inicio_ordenes', 'puede' => static fn(array $u): bool => Auth::puedeInicioOrdenes($u)],
+        ['id' => 28, 'fecha' => '2026-12-08', 'icono' => 'bi-file-earmark-excel', 'titulo' => 'Excel de penalidades',
+         'texto' => 'En Registro de observaciones: un solo filtro de fechas (rango o mes) y «Descargar Excel» con lo que ves en el cuadro, incluido el DNI y el cliente tomados de Phoenix.',
+         'url' => 'index.php?page=registro_observaciones', 'puede' => static fn(array $u): bool => !empty($u['is_win_directo'])],
     ];
 }
 

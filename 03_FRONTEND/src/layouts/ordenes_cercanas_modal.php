@@ -1,6 +1,5 @@
 <?php // 03_FRONTEND/src/layouts/ordenes_cercanas_modal.php - Ventana "Órdenes cercanas" de Supervisiones (2026-11-08).
-// La sesión de Phoenix la conecta solo el programa «Vínculo Wincore» de la laptop (2026-11-21; su estado se ve arriba, en el
-// indicador Phoenix de la barra superior).
+// Phoenix lo consulta n8n en el VPS (2026-12-05; services/WinboService.php). El indicador Phoenix de arriba muestra su última lectura.
 ?>
 <div class="modal fade" id="modalOrdenesCercanas" tabindex="-1" aria-labelledby="ocTitulo" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down">

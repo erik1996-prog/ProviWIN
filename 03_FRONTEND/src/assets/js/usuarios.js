@@ -103,8 +103,9 @@ document.addEventListener('DOMContentLoaded', () => {
       body.innerHTML = rows.length ? rows.map((u) => {
         const directo = !u.nombre_partner || ['WIN', 'WIN DIRECTO'].includes(String(u.nombre_partner).trim().toUpperCase());
         const activo = +u.activo === 1, yo = +u.id === MI_ID;
+        const docTxt = u.dni ? (String(u.dni).length === 11 ? `RUC ${u.dni}` : `DNI ${u.dni}`) : '';
         return `<tr class="${activo ? '' : 'usr-row-off'}">
-          <td><div class="d-flex align-items-center gap-2"><span class="usr-avatar">${esc(iniciales(u.nombre_completo))}</span><div><div class="usr-name">${esc(u.nombre_completo)}${yo ? ' <span class="badge bg-light">Tú</span>' : ''}</div><div class="usr-sub">${esc(u.usuario || '—')} · DNI ${esc(u.dni)}</div>${u.area_trabajo ? `<div class="usr-sub">${esc(u.area_trabajo)}</div>` : ''}</div></div></td>
+          <td><div class="d-flex align-items-center gap-2"><span class="usr-avatar">${esc(iniciales(u.nombre_completo))}</span><div><div class="usr-name">${esc(u.nombre_completo)}${yo ? ' <span class="badge bg-light">Tú</span>' : ''}</div><div class="usr-sub">${esc(u.usuario || '—')}${docTxt ? ` · ${esc(docTxt)}` : ''}</div>${u.area_trabajo ? `<div class="usr-sub">${esc(u.area_trabajo)}</div>` : ''}</div></div></td>
           <td data-label="Perfil y organización"><div class="usr-celda-doble"><span class="badge ${u.rol === 'Supervisor' ? 'bg-primary' : 'bg-dark'}">${esc(u.perfil_nombre || etqRol(u.rol))}</span><small class="usr-org">${directo ? 'WIN Directo' : esc(u.nombre_partner)}</small></div></td>
           <td data-label="Zonas">${u.todas_zonas ? 'Todas' : (u.zonas && u.zonas.length ? esc(u.zonas.join(', ')) : '—')}</td>
           ${!ES_ADMIN ? '' : `<td data-label="Estado"><div class="usr-celda-doble"><div class="usr-insignias">${u.sin_acceso ? '<span class="badge bg-warning" title="Registrado solo con datos personales: falta que el administrador le dé acceso">Sin acceso</span>' : (+u.por_activar === 1 && !activo ? '<span class="badge bg-warning" title="Espera que la cuenta principal lo active">Por activar</span>' : `<span class="badge ${activo ? 'bg-success' : 'bg-secondary'}">${activo ? 'Activo' : 'Inactivo'}</span>`)}${u.bloqueado ? ' <span class="badge bg-danger" title="3 intentos fallidos"><i class="bi bi-lock"></i> Bloqueado</span>' : ''}${u.debe_cambiar_password && !u.sin_acceso ? ' <span class="badge bg-warning" title="Al ingresar, el sistema le pedirá crear su propia contraseña">Cambiará su contraseña</span>' : ''}</div>
@@ -135,12 +136,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const rolElegido = () => fU.perfil_id.selectedOptions[0]?.dataset.rol || '';
   const primerPerfil = (rol) => CAT.perfiles.find((p) => p.rol_base === rol)?.id;
+  const aplicarDatosPartner = () => {
+    if (fU.organizacion.value !== 'partner' || !$('#uCuentaPartner')?.checked) return;
+    const partner = (CAT.partners || []).find((p) => +p.id === +fU.partner_id.value);
+    if (!partner) return;
+    if (!fU.nombres.value.trim()) fU.nombres.value = partner.nombre_partner || '';
+    if (!fU.dni.value.trim() && partner.ruc) fU.dni.value = partner.ruc;
+  };
   function syncForm() {
     // Líder (2026-10-27): "Solo registrar sus datos" = persona sin acceso al sistema (sin usuario ni perfil)
     const sinAcceso = !!CAT.equipo && $('#uSinAcceso').checked;
+    const esPartner = fU.organizacion.value === 'partner';
+    const esNuevo = +fU.id.value === 0;
+    if (!esPartner && $('#uCuentaPartner')) $('#uCuentaPartner').checked = false;
+    const cuentaPartner = esPartner && !sinAcceso && (esNuevo || !!$('#uCuentaPartner')?.checked);
+    if (esPartner && esNuevo && $('#uCuentaPartner')) $('#uCuentaPartner').checked = true;
+    $('#wrapCuentaPartner')?.classList.toggle('d-none', !esPartner || sinAcceso || esNuevo);
+    $('#uDatosTitulo').textContent = cuentaPartner ? 'Datos del partner' : 'Datos personales';
+    $('#lblDni').textContent = cuentaPartner ? 'RUC (opcional)' : 'DNI *';
+    fU.dni.maxLength = cuentaPartner ? 11 : 8;
+    fU.dni.required = !cuentaPartner;
+    fU.dni.placeholder = cuentaPartner ? '11 dígitos (opcional)' : '';
+    $('#lblNombres').textContent = cuentaPartner ? 'Nombre del partner *' : 'Nombres *';
+    $('#wrapNombres')?.classList.toggle('col-md-8', cuentaPartner);
+    $('#wrapNombres')?.classList.toggle('col-md-4', !cuentaPartner);
+    $('#wrapApellidos')?.classList.toggle('d-none', cuentaPartner);
+    fU.apellidos.required = !cuentaPartner;
+    if (cuentaPartner) fU.apellidos.value = '';
     $('#uPerfil').closest('.col-md-6').classList.toggle('d-none', sinAcceso);
     $('#wrapAcceso').classList.toggle('d-none', sinAcceso); $('#sinAccesoAviso').classList.toggle('d-none', !sinAcceso);
-    $('#wrapPartner').classList.toggle('d-none', fU.organizacion.value !== 'partner');
+    $('#wrapPartner').classList.toggle('d-none', !esPartner);
     // Llevan zonas el supervisor y todo perfil con "Sus zonas y su área" (2026-10-31; sin zonas ve todo); el jefe de
     // operaciones ve todo su partner (el que registra un líder lleva su zona: así queda en su equipo)
     const rol = rolElegido(), porZonas = perfilDe(fU.perfil_id.value)?.alcance === 'zonas';
@@ -152,7 +177,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const p = perfilDe(fU.perfil_id.value);
     $('#uPerfilAyuda').textContent = p ? `${esAdminPerfil(p) ? 'Perfil administrador · ' : ''}Ve: ${textoAlcance(p)}.${CAT.equipo ? '' : ' Sus permisos están en la pestaña Permisos.'}` : '';
   }
-  ['perfil_id', 'organizacion', 'sin_acceso'].forEach((n) => fU[n].addEventListener('change', syncForm));
+  ['perfil_id', 'organizacion', 'sin_acceso'].forEach((n) => fU[n].addEventListener('change', () => { syncForm(); aplicarDatosPartner(); }));
+  $('#uCuentaPartner')?.addEventListener('change', () => { syncForm(); aplicarDatosPartner(); });
+  fU.partner_id?.addEventListener('change', aplicarDatosPartner);
 
   $('#chkTodasZonas').addEventListener('change', syncForm);
   let zonaBase = '';
@@ -168,12 +195,14 @@ document.addEventListener('DOMContentLoaded', () => {
     fU.querySelectorAll('.is-invalid').forEach((x) => x.classList.remove('is-invalid'));
     fU.id.value = u ? u.id : 0;
     const completar = !!u && !u.usuario;   // personal registrado sin acceso: falta usuario y contraseña
-    $('#mUsuarioTitulo').textContent = completar ? `Completar acceso · ${u.nombres} ${u.apellidos}` : (u ? `Editar · ${u.nombres} ${u.apellidos}` : 'Nuevo usuario');
+    const tituloNombre = u ? ([u.nombres, u.apellidos].filter(Boolean).join(' ') || u.usuario || '') : '';
+    $('#mUsuarioTitulo').textContent = completar ? `Completar acceso · ${tituloNombre}` : (u ? `Editar · ${tituloNombre}` : 'Nuevo usuario');
     $('#lblPassword').textContent = u && !completar ? 'Nueva contraseña (opcional)' : 'Contraseña *';
     $('#hintPassword').textContent = completar ? 'Al guardar con contraseña, la persona queda activa y ya puede ingresar.' : (u ? 'Déjala vacía para mantener la actual.' : 'Compártela con el usuario por un medio seguro.');
     if (u) {
       ['dni', 'nombres', 'apellidos', 'email', 'telefono_personal', 'telefono_corporativo', 'usuario', 'area_trabajo', 'modalidad', 'turno'].forEach((k) => { if (fU[k]) fU[k].value = u[k] ?? ''; });
       fU.perfil_id.value = u.perfil_id; fU.organizacion.value = u.organizacion; fU.partner_id.value = u.partner_id || 0;
+      if ($('#uCuentaPartner')) $('#uCuentaPartner').checked = !!u.cuenta_partner;
       llenarLista(fU.area_trabajo, CAT.areas, u.area_trabajo || '');
       const procs = u.procesos || [];
       document.querySelectorAll('#procesos input').forEach((c) => { c.checked = c.value === 'Todos' ? CAT.procesos.every((p) => procs.includes(p)) : procs.includes(c.value); });
@@ -192,6 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const fd = new FormData(fU), body = {};
     fd.forEach((v, k) => { if (k.endsWith('[]')) (body[k.slice(0, -2)] = body[k.slice(0, -2)] || []).push(v); else body[k] = v; });
     body.pedir_cambio = $('#uPedirCambio').checked; // solo aplica si se escribe una contraseña
+    body.cuenta_partner = fU.organizacion.value === 'partner' && (+fU.id.value === 0 || !!$('#uCuentaPartner')?.checked);
 
     body.zonas = body.zonas || [];
     body.empresas = (body.empresas || []).map(Number);
@@ -404,6 +434,16 @@ document.addEventListener('DOMContentLoaded', () => {
     finally { btn.disabled = false; }
   });
 
-  if (ES_ADMIN) cargarCatalogos().then(cargarUsuarios).catch((e) => toast(e.message, 'error'));
+  // 2026-12-08: desde Partners → «Crear usuario» llega ?cuenta_partner=ID y se abre la cuenta de ese partner ya elegida.
+  const abrirCuentaPartner = () => {
+    const pid = +new URLSearchParams(location.search).get('cuenta_partner');
+    if (!pid || !(CAT.partners || []).some((p) => +p.id === pid)) return;
+    abrirUsuario();
+    fU.organizacion.value = 'partner'; fU.partner_id.value = pid;
+    if ($('#uCuentaPartner')) $('#uCuentaPartner').checked = true;
+    fU.organizacion.dispatchEvent(new Event('change'));
+    history.replaceState(null, '', location.pathname + '?page=usuarios');
+  };
+  if (ES_ADMIN) cargarCatalogos().then(() => { cargarUsuarios(); abrirCuentaPartner(); }).catch((e) => toast(e.message, 'error'));
   else { cargarUsuarios(); if (GESTIONA) cargarZonasPropias().catch((e) => toast(e.message, 'error')); }
 });
