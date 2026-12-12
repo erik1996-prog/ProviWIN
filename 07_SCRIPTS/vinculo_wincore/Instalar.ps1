@@ -39,7 +39,7 @@ try {
     foreach ($viejo in @((Join-Path $escritorio 'Vínculo Wincore.lnk'), (Join-Path $escritorio 'Detener Vínculo Wincore.lnk'), (Join-Path $inicio 'Vínculo Wincore (al encender).lnk'))) {
         Remove-Item $viejo -Force -ErrorAction SilentlyContinue
     }
-    foreach ($a in @(@('Vínculo Sistema', 'Vinculo Sistema.cmd', 13, 'Wincore, bot de Telegram y puente de Cobertura del SGS'),
+    foreach ($a in @(@('Vínculo Sistema', 'Vinculo Sistema.cmd', 13, 'Wincore y puente de Cobertura del SGS'),
                      @('Detener Vínculo Sistema', 'Detener Vinculo Sistema.cmd', 27, 'Detiene el Vínculo Sistema'))) {
         $acceso = $ws.CreateShortcut((Join-Path $escritorio ($a[0] + '.lnk')))
         $acceso.TargetPath = Join-Path $destino $a[1]

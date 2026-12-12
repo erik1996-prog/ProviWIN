@@ -64,7 +64,11 @@ if ($formato === 'penalidades') {
             (string)($r['cuadrilla'] ?? '')];
     }
     win_log_error('audit_observations_export', 'Exportó el Excel de penalidades', ['filas' => count($filas), 'filtros' => array_filter($filters)]);
-    $xlsx = XlsxWriter::build('Penalidades', array_keys($cols), $filas, array_values($cols));
+    $rango = ($filters['fecha_desde'] || $filters['fecha_hasta'])
+        ? 'Del ' . ($filters['fecha_desde'] ? date('d/m/Y', strtotime($filters['fecha_desde'])) : 'inicio') . ' al ' . ($filters['fecha_hasta'] ? date('d/m/Y', strtotime($filters['fecha_hasta'])) : 'hoy') . ' · '
+        : '';
+    $xlsx = XlsxWriter::build('Penalidades', array_keys($cols), $filas, array_values($cols), 'WIN · Penalidades de observaciones',
+        $rango . count($filas) . ' registros · Generado el ' . date('d/m/Y H:i') . ' por ' . (string)($user['nombre'] ?: $user['usuario']));
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="penalidades_' . date('Ymd_His') . '.xlsx"');
     header('Content-Length: ' . strlen($xlsx));
@@ -141,7 +145,8 @@ if ($formato === 'xlsx') {
     $cols = ['Fecha de ingreso' => 16, 'Tipo' => 10, 'Pedido / ticket' => 16, 'Código de supervisión' => 18, 'Partner' => 24, 'Cuadrilla (T1)' => 28,
         'Departamento' => 15, 'Provincia' => 15, 'Distrito' => 18, 'Supervisor' => 26, 'Observación' => 36, 'Detalle' => 50, 'Gravedad / criterio' => 16,
         'Plazo para regularizar' => 18, 'Estado' => 20, 'Resultado' => 13, 'Fecha de respuesta' => 16, 'Respuesta del partner' => 45, 'Sustentación de la evaluación' => 45];
-    $xlsx = XlsxWriter::build('Observaciones', array_keys($cols), array_map('array_values', $filas), array_values($cols));
+    $xlsx = XlsxWriter::build('Observaciones', array_keys($cols), array_map('array_values', $filas), array_values($cols), 'WIN · Relación de observaciones',
+        ($textoFiltros ? implode(' · ', $textoFiltros) . ' · ' : '') . count($filas) . ' registros · Generado el ' . date('d/m/Y H:i') . ' por ' . (string)($user['nombre'] ?: $user['usuario']));
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="' . $nombreBase . '.xlsx"');
     header('Content-Length: ' . strlen($xlsx));

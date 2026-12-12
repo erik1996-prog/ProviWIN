@@ -2,11 +2,11 @@
 // 02_BACKEND/src/services/InicioOrdenesService.php - "Inicio de órdenes" (2026-11-19). Desde 2026-12-05 (pedido del usuario) Phoenix
 // lo lee n8n en el VPS (flujo «Phoenix SGS», cada 15 min de 06:00 a 20:59): lee la grilla de HOY de GESTIÓN PROVINCIA con su
 // historial de estados y la entrega aquí (api/inicio_ordenes_n8n.php → recibirLectura). El sistema ya no se conecta a Phoenix.
-// Telegram: los cortes automáticos (primera orden, alertas y fachada) los manda n8n; aquí solo queda el envío a mano de la pantalla.
+// Telegram: todos los reportes (primera orden, alertas y fachada) los manda n8n; el sistema ya no tiene bot (2026-12-08).
 // WhatsApp: sigue saliendo de aquí, en sus cortes, al llegar una lectura hecha desde la hora del corte.
 // Tiempo real, nada permanente: el trabajo del día vive en 08_LOGS/runtime/inicio_ordenes/ y se borra al cambiar de día.
 require_once __DIR__ . '/../config/inicio_ordenes.php';
-require_once __DIR__ . '/../config/inicio_ordenes_telegram.php';
+require_once __DIR__ . '/../config/inicio_ordenes_whatsapp.php';
 require_once __DIR__ . '/../config/inicio_ordenes_whatsapp.php';   // 2026-11-20: WhatsApp aparte (reporte general a un número)
 
 class InicioOrdenesService {

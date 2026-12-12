@@ -44,7 +44,7 @@ if ($auto -and ($faltaConfig -or $faltaAcceso)) { exit 0 }      # al encender, s
 if (-not $auto) {
     Write-Host ''
     Write-Host '  VÍNCULO SISTEMA · SGS' -ForegroundColor DarkYellow
-    Write-Host '  Atiende puertos (Wincore), entrega el token del bot de Telegram y abre el puente de Cobertura, en segundo plano.'
+    Write-Host '  Atiende puertos (Wincore) y abre el puente de Cobertura, en segundo plano.'
     Write-Host ''
 }
 if ($faltaConfig) {
@@ -59,11 +59,11 @@ if ($faltaConfig) {
 }
 if ($faltaAcceso) {
     if ($estado -eq 'contrasena') { Write-Host '  Wincore no aceptó la contraseña guardada: escríbela de nuevo.' -ForegroundColor Yellow }
-    # 2026-11-26: vacío = este equipo es solo para el bot de Telegram y Cobertura (sin Wincore ni VPN).
-    $usuario = ([string](Read-Host '  Usuario de Wincore (déjalo vacío si este equipo es solo para el bot)')).Trim()
+    # 2026-11-26: vacío = este equipo es solo para el puente de Cobertura (sin Wincore ni VPN).
+    $usuario = ([string](Read-Host '  Usuario de Wincore (déjalo vacío si este equipo es solo para Cobertura)')).Trim()
     if (-not $usuario) {
         [IO.File]::WriteAllText($acceso, (@{ sin_wincore = $true } | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
-        Write-Host '  Este equipo queda solo para el bot de Telegram y Cobertura (sin Wincore).' -ForegroundColor DarkGray
+        Write-Host '  Este equipo queda solo para el puente de Cobertura (sin Wincore).' -ForegroundColor DarkGray
     } else {
     $segura = Read-Host '  Contraseña de Wincore' -AsSecureString
     if (-not $segura -or $segura.Length -eq 0) { Write-Host '  Falta la contraseña.' -ForegroundColor Red; Salir 1 }
@@ -85,31 +85,16 @@ if (Test-Path $acceso) {
     Remove-Item (Join-Path $local 'vinculo_phoenix.estado') -ErrorAction SilentlyContinue
 }
 
-# Telegram en el mismo programa (2026-11-21, pedido del usuario): el token del bot se guarda cifrado solo en esta laptop y el
-# programa se lo entrega al SGS cada día (de 05:55 a 21:00). Se pregunta una vez; si Telegram lo rechazó, se vuelve a pedir.
-$estadoTelegram = Join-Path $local 'vinculo_telegram.estado'
-if (-not $auto -and (Test-Path $acceso)) {
+# El bot de Telegram ya no va por la laptop (2026-12-08: lo maneja n8n). Se borra el token que haya quedado guardado.
+if (Test-Path $acceso) {
     $acc = Get-Content $acceso -Raw -Encoding UTF8 | ConvertFrom-Json
-    $rechazado = (Test-Path $estadoTelegram) -and ((Get-Content $estadoTelegram -Raw).Trim() -eq 'rechazado')
-    if ($rechazado -or (-not $acc.telegram_token -and -not $acc.telegram_no)) {
-        Write-Host ''
-        if ($rechazado) { Write-Host '  Telegram no aceptó el token guardado: escríbelo de nuevo.' -ForegroundColor Yellow; $quiere = 'S' }
-        else { $quiere = ([string](Read-Host '  ¿Entregar también el token del bot de Telegram al SGS cada día? (S/N)')).Trim().ToUpper() }
+    if ($acc.PSObject.Properties.Name -contains 'telegram_token' -or $acc.PSObject.Properties.Name -contains 'telegram_no') {
         $nuevo = @{}
-        $acc.PSObject.Properties | ForEach-Object { $nuevo[$_.Name] = $_.Value }
-        if ($quiere -eq 'S') {
-            $tk = Read-Host '  Token del bot (de BotFather; no se ve al escribir; pégalo con clic derecho)' -AsSecureString
-            if ($tk -and $tk.Length -gt 0) {
-                $nuevo['telegram_token'] = ConvertFrom-SecureString $tk
-                $nuevo.Remove('telegram_no')
-                $tk.Dispose()
-                Remove-Item $estadoTelegram -ErrorAction SilentlyContinue
-                Write-Host '  Token guardado cifrado en esta laptop: se entregará al SGS cada día desde las 05:55.' -ForegroundColor DarkGray
-            }
-        } else { $nuevo['telegram_no'] = $true }
+        $acc.PSObject.Properties | Where-Object { $_.Name -notin @('telegram_token', 'telegram_no') } | ForEach-Object { $nuevo[$_.Name] = $_.Value }
         [IO.File]::WriteAllText($acceso, ($nuevo | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
     }
 }
+Remove-Item (Join-Path $local 'vinculo_telegram.estado') -ErrorAction SilentlyContinue
 
 Set-Content -Path $estadoArchivo -Value '' -Encoding UTF8
 $desde = if (Test-Path $registro) { (Get-Item $registro).Length } else { 0 }

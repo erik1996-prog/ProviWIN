@@ -1,9 +1,8 @@
 <?php
 // 02_BACKEND/src/routes/api/inicio_ordenes.php - Inicio de órdenes (2026-11-19). Solo la cuenta principal (Auth::puedeInicioOrdenes).
 //   GET  tablero     → primera atención, curva, órdenes en curso y la última lectura que entregó n8n (2026-12-05).
-//   GET  grupos      → grupos de Telegram configurados y reportes que se pueden enviar.
-//   POST enviar      → manda ahora el reporte elegido (alertas o facilidades) a todos los grupos.
-// Lógica: services/InicioOrdenesService.php, config/inicio_ordenes.php y config/inicio_ordenes_telegram.php.
+// Los reportes de Telegram los manda n8n (2026-12-08: el sistema ya no tiene bot ni envío a mano).
+// Lógica: services/InicioOrdenesService.php y config/inicio_ordenes.php.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -22,25 +21,10 @@ $salir = static function (int $http, array $datos): void {
     exit;
 };
 if (!Auth::puedeInicioOrdenes($usuario)) $salir(403, ['status' => 'error', 'message' => 'Solo la cuenta principal puede ver Inicio de órdenes.']);
-$post = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
 $svc = new InicioOrdenesService();
 
 switch ((string)($_GET['action'] ?? '')) {
     case 'tablero':
-        $t = $svc->tablero();
-        unset($t['cancelaciones']);                    // solo las usa el reporte de facilidades
-        $salir(200, ['status' => 'success', 'estado' => $svc->estado()] + $t);
-    case 'grupos':
-        $salir(200, ['status' => 'success', 'configurado' => sgsIoTelegramConfigurado(), 'reportes' => SGS_IO_REPORTES,
-            'grupos' => array_map(static fn($g) => ['nombre' => (string)($g['nombre'] ?? ''), 'partners' => array_values((array)($g['partners'] ?? [])),
-                'tipo' => (string)($g['tipo'] ?? '')], sgsIoTelegramGrupos())]);
-    case 'enviar':
-        if (!$post) $salir(405, ['status' => 'error', 'message' => 'Método no permitido.']);
-        try {
-            $res = sgsIoEnviarATodos($svc->tablero(), (string)($_POST['reporte'] ?? 'alertas'));
-        } catch (RuntimeException $e) {
-            $salir(422, ['status' => 'error', 'message' => $e->getMessage()]);
-        }
-        $salir(200, ['status' => 'success', 'resultados' => $res]);
+        $salir(200, ['status' => 'success', 'estado' => $svc->estado()] + $svc->tablero());
 }
 $salir(400, ['status' => 'error', 'message' => 'Acción no válida.']);

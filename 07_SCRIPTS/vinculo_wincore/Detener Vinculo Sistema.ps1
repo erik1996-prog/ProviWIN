@@ -28,5 +28,5 @@ while ((Get-Date) -lt $fin) {
 Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_wincore.php*' -or $_.CommandLine -like '*vinculo_cobertura.php*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 if ($vigilante) { Stop-Process -Id $vigilante.Id -Force -ErrorAction SilentlyContinue }
 Remove-Item $pidArchivo, ($registro + '.detener') -ErrorAction SilentlyContinue
-Write-Host '  Vínculo Sistema detenido (Wincore, bot de Telegram y puente de Cobertura).' -ForegroundColor Green
+Write-Host '  Vínculo Sistema detenido (Wincore y puente de Cobertura).' -ForegroundColor Green
 Start-Sleep -Seconds 4

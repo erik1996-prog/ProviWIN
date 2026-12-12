@@ -606,11 +606,15 @@
   const zonasPorProvincia = Object.fromEntries(Object.entries(SGS_SUPERVISION.zonasPorProvincia || {})
     .map(([d, provs]) => [normalizarZona(d), Object.fromEntries(Object.entries(provs).map(([p, z]) => [normalizarZona(p), normalizarZona(z)]))]));
   // Zonas posibles de la ubicación elegida ([] = sin departamento: aún no se filtra).
+  // 2026-12-08 (regla del usuario): Lima y Callao comparten cuadrillas; en una supervisión de una salen también las de la
+  // otra. La zona propia va primero (zonaPropia usa la primera).
+  const ZONAS_COMPARTIDAS = [['LIMA', 'CALLAO']];
+  const conCompartidas = (zonas) => [...new Set(zonas.flatMap(z => [z, ...(ZONAS_COMPARTIDAS.find(g => g.includes(z)) || [])]))];
   const zonasDe = (departamento, provincia) => {
     const d = normalizarZona(departamento), especiales = zonasPorProvincia[d];
     if (!d) return [];
-    if (!especiales) return [d];
-    return provincia ? [especiales[normalizarZona(provincia)] || d] : [d, ...new Set(Object.values(especiales))];
+    if (!especiales) return conCompartidas([d]);
+    return conCompartidas(provincia ? [especiales[normalizarZona(provincia)] || d] : [d, ...new Set(Object.values(especiales))]);
   };
   // Zona de un técnico (2026-10-28): con su departamento Y su provincia (uno de HUAURA es NORTE CHICO, no LIMA). '' = sin zona.
   const zonaPropia = t => t?.departamento ? (zonasDe(t.departamento, t.provincia || '')[0] || '') : '';
@@ -842,7 +846,7 @@
       const plate = document.getElementById(prefix + '_u_placa');
       const vehicleType = document.getElementById(prefix + '_u_tipo');
       if (plate) plate.value = match?.unidad_placa || '';
-      if (vehicleType) vehicleType.value = match?.unidad_tipo || '';
+      if (vehicleType) { vehicleType.value = match?.unidad_tipo || ''; vehicleType.dispatchEvent(new Event('change', { bubbles: true })); }
       const vehicleState = document.getElementById(prefix + '_u_estado');
       if (vehicleState && match?.unidad_estado) vehicleState.value = match.unidad_estado; // último estado registrado de su vehículo
       // Cuadrilla (2026-10-24): el T2 depende del T1. Al elegir otro T1 (o quitarlo) el T2 pasa a su técnico de apoyo
@@ -2629,7 +2633,7 @@
     let tec2OptionsHtml = '<option value="">Sin técnico de apoyo (T2)</option>' + opcionesApoyo(rec.partner_id, rec.tecnico2_nombre, rec.departamento, rec.provincia, rec.clasificacion);
 
     const seccionesChecklistEdicion = SGS_SUPERVISION.seccionesChecklist;
-    const opcionesChecklistSeccion = seccion => seccion==='EPP y EPE' ? ['Sí','No','Para cambio','No revisado'] : (seccion==='Indumentaria' ? ['Sí','No','Mal estado','No revisado'] : (seccion==='Materiales y ferretería' ? ['Sí','No'] : ['Bueno','Regular','Malo','No tiene']));
+    const opcionesChecklistSeccion = seccion => [...(seccion==='EPP y EPE' ? ['Sí','No','Para cambio','No revisado'] : (seccion==='Indumentaria' ? ['Sí','No','Mal estado','No revisado'] : (seccion==='Materiales y ferretería' ? ['Sí','No'] : ['Bueno','Regular','Malo','No tiene']))), 'No amerita'];
     const claseOpcionChecklist = opcion => opcion.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'-');
     let checklistItemIndex = 0;
     const itemsVencimiento = SGS_SUPERVISION.itemsVencimiento;
@@ -2648,7 +2652,7 @@
         </div>
       </div>`;
     const checklistEdicionHtml = Object.entries(seccionesChecklistEdicion).map(([seccion,criterios]) => `<section class="checklist-group"><h4 class="checklist-group-title"><i class="bi bi-tools me-2"></i>${escapeHtml(seccion)}</h4><div class="checklist-group-body">${criterios.map(criterio => { const idx=checklistItemIndex++; if (itemsVencimiento.includes(criterio)) return filaVencimiento(criterio, idx); return `
-      <div class="grid-bitacora mb-2 checklist-row" style="align-items:end;border-bottom:1px solid var(--sgs-success-soft);padding-bottom:10px;">
+      <div class="grid-bitacora mb-2 checklist-row" data-criterio="${escapeHtml(criterio)}"${SGS_SUPERVISION.itemsNoExigidosMoto.includes(criterio) ? ' data-no-moto' : ''} style="align-items:end;border-bottom:1px solid var(--sgs-success-soft);padding-bottom:10px;">
         <input type="hidden" name="checklist_criterio[]" value="${escapeHtml(criterio)}">
         <div class="field-bitacora"><label>${escapeHtml(criterio)} *</label>${seccion==='Materiales y ferretería'?'<small class="text-muted fw-semibold mb-1">¿Cuenta con stock?</small>':''}<div class="checklist-opciones">${opcionesChecklistSeccion(seccion).map(opcion=>`<label class="checklist-opcion ${claseOpcionChecklist(opcion)}"><input type="radio" name="checklist_estado[${idx}]" value="${escapeHtml(opcion)}" class="checklist-estado"><span>${escapeHtml(opcion)}</span></label>`).join('')}</div></div>
         <div class="field-bitacora"><label>Observación (opcional)</label><input name="checklist_observacion[]" type="text" placeholder="Detalle sobre esta herramienta"></div>
@@ -4533,3 +4537,33 @@
   supervisionLayoutMedia.addEventListener?.('change', () => renderList());
   loadRecords();
 })();
+
+// «No amerita» en moto (2026-12-08, pedido del usuario): al elegir Moto como tipo de vehículo, los ítems que no se le exigen
+// (escaleras, conos, barras, taladro y extensión) se marcan solos como «No amerita» si aún no tienen respuesta; el supervisor
+// puede cambiarlos. Al pasar a otro vehículo se desmarcan solo los que se marcaron así.
+document.addEventListener('change', (event) => {
+  const tipo = event.target;
+  if (tipo.id !== 'new_u_tipo' && tipo.id !== 'edit_u_tipo') return;
+  const form = tipo.closest('form');
+  if (!form) return;
+  const esMoto = tipo.value === 'Moto';
+  form.querySelectorAll('.checklist-row[data-no-moto]').forEach((fila) => {
+    const noAmerita = fila.querySelector('input.checklist-estado[value="No amerita"], input[type="radio"][value="No amerita"]');
+    if (!noAmerita) return;
+    const marcada = fila.querySelector('input[type="radio"]:checked');
+    if (esMoto && !marcada) {
+      noAmerita.checked = true;
+      fila.dataset.motoAuto = '1';
+      noAmerita.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (!esMoto && fila.dataset.motoAuto === '1' && noAmerita.checked) {
+      noAmerita.checked = false;
+      delete fila.dataset.motoAuto;
+      noAmerita.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+});
+// Si el supervisor cambia a mano la respuesta de un ítem marcado por moto, deja de considerarse automático.
+document.addEventListener('click', (event) => {
+  const radio = event.target.closest('.checklist-row[data-moto-auto] input[type="radio"]');
+  if (radio) delete radio.closest('.checklist-row').dataset.motoAuto;
+});

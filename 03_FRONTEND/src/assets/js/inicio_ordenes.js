@@ -9,7 +9,6 @@
   const API = 'api/inicio_ordenes.php?action=';
   const pct = (n, t) => (t ? Math.round((n / t) * 1000) / 10 : 0);
   const hoyISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-  const aviso = (m, tipo) => (window.showToast ? window.showToast(m, tipo) : alert(m));
 
   let datos = null;
   const f = { estado: '', grupo: '' };      // Primera atención
@@ -184,35 +183,6 @@
     const b = $('ioActualizar');
     b.disabled = true;
     try { await cargar(); }
-    finally { b.disabled = false; }
-  });
-
-  // "Enviar reporte": al abrir el menú se leen los grupos; cada opción envía ese reporte ahora a todos los grupos.
-  let grupos = [];
-  $('ioEnviar').addEventListener('show.bs.dropdown', async () => {
-    const m = $('ioMenuReporte');
-    try {
-      const r = await api('grupos');
-      grupos = r.grupos;
-      if (!r.configurado) { m.innerHTML = '<span class="dropdown-item-text text-muted small">Falta el token del bot (TELEGRAM_TOKEN en el .env) o los grupos.</span>'; return; }
-      m.innerHTML = '<h6 class="dropdown-header">Enviar a todos los grupos</h6>' + Object.entries(r.reportes).map(([k, t]) =>
-        `<button type="button" class="dropdown-item" data-r="${esc(k)}" data-t="${esc(t)}"><i class="bi ${({ primera: 'bi-truck', alertas: 'bi-alarm' })[k] || 'bi-cone-striped'} me-2" aria-hidden="true"></i>${esc(t)}</button>`).join('');
-    } catch (x) { m.innerHTML = `<span class="dropdown-item-text text-danger small">${esc(x.message)}</span>`; }
-  });
-  $('ioMenuReporte').addEventListener('click', async (ev) => {
-    const op = ev.target.closest('[data-r]');
-    if (!op) return;
-    const lista = grupos.map((x) => `• ${x.nombre} (${x.partners.includes('*') ? 'todos los partners' : x.partners.join(', ')}${x.tipo ? ' · solo ' + x.tipo : ''})`).join('\n');
-    if (!confirm(`¿Enviar ahora "${op.dataset.t}" a estos grupos? Va un mensaje por partner.\n\n${lista}`)) return;
-    const b = $('ioEnviar');
-    b.disabled = true;
-    try {
-      const fd = new FormData(); fd.append('reporte', op.dataset.r);
-      const r = await api('enviar', fd);
-      const ok = r.resultados.filter((x) => x.ok), mal = r.resultados.filter((x) => !x.ok);
-      if (!r.resultados.length) { aviso(`"${op.dataset.t}": no hay nadie en el reporte, no se envió nada.`, 'success'); return; }   // 2026-11-25
-      aviso(`"${op.dataset.t}": ${ok.length} de ${r.resultados.length} mensaje(s) enviados.` + (mal.length ? ' No se pudo: ' + mal.map((x) => `${x.partner} (${x.error})`).join('; ') : ''), mal.length ? 'error' : 'success');
-    } catch (x) { aviso(x.message, 'error'); }
     finally { b.disabled = false; }
   });
 

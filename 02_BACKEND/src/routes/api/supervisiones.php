@@ -1362,7 +1362,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
             $criterios = $input['checklist_criterio'] ?? [];
             $estadosChecklist = $input['checklist_estado'] ?? [];
             $observacionesChecklist = $input['checklist_observacion'] ?? [];
-            $estadosPermitidos = ['Bueno', 'Regular', 'Malo', 'No tiene', 'Sí', 'No', 'Para cambio', 'No revisado', 'Mal estado'];
+            $estadosPermitidos = ['Bueno', 'Regular', 'Malo', 'No tiene', 'Sí', 'No', 'Para cambio', 'No revisado', 'Mal estado', 'No amerita'];   // «No amerita» (2026-12-08): implemento que el técnico no necesita; no es falla
             if ($editId > 0 && empty($criterios)) {
                 $criterios = null; // La edición general conserva el checklist ya registrado.
             }

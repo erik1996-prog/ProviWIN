@@ -37,6 +37,8 @@ function observationRegisterFilters(array $source): array {
         'cuadrilla' => trim((string)($source['cuadrilla'] ?? '')),
         'departamento' => trim((string)($source['departamento'] ?? '')),
         'codigo' => mb_substr(trim((string)($source['codigo'] ?? '')), 0, 60),
+        // «Buscar por» (2026-12-08, como en Supervisiones): pedido = código de pedido o ticket; orden = número de orden; supervision = código SUP.
+        'buscar_por' => in_array((string)($source['buscar_por'] ?? ''), ['orden', 'supervision'], true) ? (string)$source['buscar_por'] : 'pedido',
         'fecha_desde' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($source['fecha_desde'] ?? '')) ? $source['fecha_desde'] : '',
         'fecha_hasta' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($source['fecha_hasta'] ?? '')) ? $source['fecha_hasta'] : ''
         ,'tipo_registro' => in_array((string)($source['tipo_registro'] ?? ''), ['Checklist','Campo','Hallazgo'], true) ? (string)$source['tipo_registro'] : ''
@@ -120,10 +122,16 @@ function observationRecordsBaseQuery(array $user, array $filters): array {
     if ($filters['codigo']!=='') {
         // PDO usa prepares nativos: cada aparición necesita su propio marcador.
         // Reutilizar :codigo en ambos LIKE produce HY093 al aplicar el filtro.
-        $sql.=' AND (registros.ticket_codigo LIKE :codigo_ticket OR registros.codigo_supervision LIKE :codigo_supervision)';
+        // 2026-12-08 (pedido del usuario): como en Supervisiones, se elige «Buscar por» (pedido o ticket, número de orden o código SUP).
         $searchCode='%'.addcslashes($filters['codigo'],'%_\\').'%';
-        $params[':codigo_ticket']=$searchCode;
-        $params[':codigo_supervision']=$searchCode;
+        if ($filters['buscar_por']==='orden') {
+            $sql.=' AND registros.numero_orden LIKE :codigo_orden'; $params[':codigo_orden']=$searchCode;
+        } elseif ($filters['buscar_por']==='supervision') {
+            $sql.=' AND registros.codigo_supervision LIKE :codigo_supervision'; $params[':codigo_supervision']=$searchCode;
+        } else {
+            $sql.=' AND (registros.ticket_codigo LIKE :codigo_ticket OR registros.pedido_codigo LIKE :codigo_pedido)';
+            $params[':codigo_ticket']=$searchCode; $params[':codigo_pedido']=$searchCode;
+        }
     }
     if ($filters['fecha_desde']!=='') { $sql.=' AND registros.fecha_registro>=:fecha_desde'; $params[':fecha_desde']=$filters['fecha_desde']; }
     if ($filters['fecha_hasta']!=='') { $sql.=' AND registros.fecha_registro<DATE_ADD(:fecha_hasta, INTERVAL 1 DAY)'; $params[':fecha_hasta']=$filters['fecha_hasta']; }

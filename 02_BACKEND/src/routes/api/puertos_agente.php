@@ -1,7 +1,7 @@
 <?php
 // 02_BACKEND/src/routes/api/puertos_agente.php - Programa "Vínculo Wincore" de la laptop (2026-11-19). Lógica: config/puertos_cto.php.
 // Sin sesión del navegador: el programa se identifica con la clave de su dueño (cabecera X-SGS-Clave).
-// Acciones: vincular, tomar, responder (id, datos), desactivar y telegram_estado/token (2026-11-21). Phoenix ya no: lo lee n8n (2026-12-05).
+// Acciones: vincular, tomar, responder (id, datos) y desactivar. Phoenix y el bot de Telegram ya no: los maneja n8n (2026-12-05 / 2026-12-08).
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 define('WIN_JSON_RESPONSE', true);
@@ -56,29 +56,5 @@ switch ((string)($_GET['action'] ?? '')) {
         if (!$post) break;
         if (!sgsPuenteDeOtro($uid)) sgsPuenteDesactivar(!empty($_POST['usuario']));   // el programa al detenerse (solo el suyo)
         $salir(200, ['status' => 'success']);
-
-    // Token del bot de Telegram desde el mismo programa (2026-11-21, pedido del usuario: "como Phoenix"). El vigilante pregunta si el
-    // SGS ya tiene el token de hoy y, si no, lo entrega. Se comprueba con Telegram (getMe, no envía nada) y se guarda solo hasta las
-    // 23:59 (config/telegram_token.php). Nunca se escribe en registros.
-    case 'telegram_estado':
-    case 'telegram_token':
-        require_once __DIR__ . '/../../config/telegram_token.php';
-        if ($_GET['action'] === 'telegram_estado') {
-            $t = sgsTelegramTokenEstado();
-            $salir(200, ['status' => 'success', 'activo' => $t['activo'], 'vence' => $hora($t['vence'])]);
-        }
-        if (!$post) break;
-        $token = trim((string)($_POST['telegram_token'] ?? ''));
-        unset($_POST['telegram_token'], $_REQUEST['telegram_token']);
-        if (!sgsTelegramTokenValido($token)) $salir(422, ['status' => 'error', 'message' => 'El token de Telegram no tiene el formato correcto.']);
-        try {
-            $bot = sgsTelegramBotDe($token);
-        } catch (Throwable $e) {
-            $salir(424, ['status' => 'error', 'message' => 'No se pudo conectar con Telegram; se reintenta luego.']);
-        }
-        if ($bot === null) $salir(422, ['status' => 'error', 'message' => 'Telegram no aceptó el token.']);
-        $vence = sgsTelegramTokenGuardar($token, (int)$usuario['id']);
-        $token = '';
-        $salir(200, ['status' => 'success', 'activo' => true, 'bot' => $bot, 'vence' => $hora($vence)]);
 }
 $salir(400, ['status' => 'error', 'message' => 'Acción no válida.']);

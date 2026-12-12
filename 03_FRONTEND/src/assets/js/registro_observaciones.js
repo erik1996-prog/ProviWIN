@@ -117,7 +117,7 @@ function openChecklistDetail(row){
     document.getElementById('checklistDetailMeta').innerHTML=`
       <!-- 2026-11-30: ficha de consulta (etiqueta arriba, valor abajo): los nombres largos bajan de línea y nada se monta. -->
       <div class="sgs-ficha-datos">
-        <div class="sgs-dato"><span class="sgs-dato-etiqueta">Código</span><span class="sgs-dato-valor">${obsEscape(detail.codigo||'Sin código')}</span></div>
+        ${[['Número de orden',detail.orden],['Ticket',detail.ticket],['Código de pedido',detail.pedido],['Código de supervisión',detail.codigo_supervision]].map(([k,v])=>`<div class="sgs-dato"><span class="sgs-dato-etiqueta">${k}</span><span class="sgs-dato-valor">${obsEscape(v||'—')}</span></div>`).join('')}
         <div class="sgs-dato"><span class="sgs-dato-etiqueta">Partner</span><span class="sgs-dato-valor">${obsEscape(detail.partner||'Sin partner')}</span></div>
         <div class="sgs-dato sgs-dato--ancho"><span class="sgs-dato-etiqueta">Técnico T1</span><span class="sgs-dato-valor">${obsEscape(detail.tecnico1||detail.cuadrilla||'Sin asignar')}${detail.tecnico1_dni ? ` (${obsEscape(detail.tecnico1_dni)})` : ''}</span></div>
         ${detail.tecnico2 ? `<div class="sgs-dato sgs-dato--ancho"><span class="sgs-dato-etiqueta">Técnico T2</span><span class="sgs-dato-valor">${obsEscape(detail.tecnico2)}</span></div>` : ''}
@@ -216,7 +216,7 @@ document.querySelectorAll('.btn-detalle-flujo').forEach(button => button.addEven
   let d = {};
   try { d = JSON.parse(button.dataset.detail || '{}'); } catch (error) { return; }
   flowActual = d;
-  document.getElementById('flowCodigoVentana').textContent = `Pedido o ticket ${d.codigo || '—'}`;
+  document.getElementById('flowCodigoVentana').textContent = d.codigo || '—';
   const vencido = d.estado === 'Pendiente' && d.plazo_iso && new Date(d.plazo_iso) < new Date();
   const bannerAnulado = d.anulado ? `
     <div class="alert alert-secondary mb-3 d-flex align-items-center gap-2">
@@ -231,7 +231,7 @@ document.querySelectorAll('.btn-detalle-flujo').forEach(button => button.addEven
   document.getElementById('flowEstado').innerHTML = bannerAnulado + `<span class="badge ${d.anulado ? 'bg-secondary' : flowEstadoClase(d.estado)}">${obsEscape(d.anulado ? 'Anulada' : (d.estado_label || d.estado))}</span>`
     + (!d.anulado && d.plazo ? `<span class="${vencido ? 'text-danger fw-semibold' : 'text-muted'}"><i class="bi bi-alarm me-1"></i>Plazo para regularizar: <strong>${obsEscape(d.plazo)}</strong></span>` : '');
   const dato = (etiqueta, valor) => `<div><dt>${etiqueta}</dt><dd>${obsEscape(valor || '—')}</dd></div>`;
-  document.getElementById('flowDatos').innerHTML = dato('Pedido o ticket', d.codigo) + dato('Fecha de ingreso', d.fecha) + dato('Plazo para regularizar', d.anulado ? 'Anulada' : (d.plazo || 'No aplica'))
+  document.getElementById('flowDatos').innerHTML = dato('Número de orden', d.orden || '—') + dato('Ticket', d.ticket || '—') + dato('Código de pedido', d.pedido || '—') + dato('Código de supervisión', d.codigo_supervision || '—') + dato('Fecha de ingreso', d.fecha) + dato('Plazo para regularizar', d.anulado ? 'Anulada' : (d.plazo || 'No aplica'))
     + dato('Partner', d.partner) + dato('Técnico T1', d.tecnico1 ? `${d.tecnico1}${d.tecnico1_dni ? ` (${d.tecnico1_dni})` : ''}` : (d.cuadrilla || 'Sin asignar'))
     + (d.tecnico2 ? dato('Técnico T2', d.tecnico2) : '')
     + dato('Departamento', [...new Set([d.departamento, d.zona].filter(Boolean))].join(' · ')) + dato('Supervisor', d.supervisor);
@@ -290,7 +290,7 @@ document.getElementById('flowAnular')?.addEventListener('click', () => {
 });
 document.getElementById('flowRestaurar')?.addEventListener('click', async () => {
   if (!flowActual) return;
-  if (!confirm(`¿Restaurar la observación del pedido ${flowActual.codigo || ''}?`)) return;
+  if (!confirm(`¿Restaurar la observación de ${flowActual.codigo || ''}?`)) return;
   const btn = document.getElementById('flowRestaurar');
   btn.disabled = true;
   try {
@@ -329,7 +329,7 @@ document.getElementById('checklistRestaurarButton')?.addEventListener('click', a
   const form = document.getElementById('formChecklistResponse');
   let detail = {};
   try { detail = JSON.parse(form.dataset.detail || '{}'); } catch(e) {}
-  if (!confirm(`¿Restaurar el checklist del pedido ${detail.codigo || ''}?`)) return;
+  if (!confirm(`¿Restaurar el checklist de ${detail.codigo || ''}?`)) return;
   const btn = document.getElementById('checklistRestaurarButton');
   btn.disabled = true;
   try {

@@ -25,6 +25,7 @@ $canUseFindingsForm = Auth::can(Auth::PERM_FORM_FINDINGS, $effectiveViewUser);
 $canUseChecklistForm = Auth::can(Auth::PERM_FORM_CHECKLIST, $effectiveViewUser);
 $canOrdenesCercanas = Auth::puedeOrdenesCercanas($effectiveViewUser);
 $canPuertosCto = Auth::puedeConsultarPuertos($effectiveViewUser);
+$canCobertura = Auth::puedeValidarCobertura($effectiveViewUser);   // 2026-12-12
 
 // Multiempresa (2026-11-26): empresas que este usuario puede supervisar (el administrador, todas).
 require_once BACKEND_PATH . '/config/empresas.php';
@@ -59,6 +60,8 @@ $checklistSecciones = [
 ];
 // Vencimientos (2026-10-15): estos ítems no se marcan a mano; su estado sale de las fechas registradas (vencimientos.js).
 $itemsVencimiento = ['SOAT','Revisión técnica','Extintor','Brevete'];
+// «No amerita» en moto (2026-12-08, pedido del usuario): al elegir Moto estos ítems se marcan solos como «No amerita» (se pueden cambiar).
+$itemsNoExigidosMoto = ['Escalera telescópica (28 peldaños)','Escalera de 6 pasos','Conos de seguridad de 70 cm (6 unidades)','Barras retráctiles (4 unidades)','Taladro percutor','Extensión mínimo 15 m'];
 $inicioVencimiento = ['SOAT' => 'Inicio de vigencia', 'Revisión técnica' => 'Fecha de inspección', 'Extintor' => 'Última recarga', 'Brevete' => 'Fecha de emisión'];
 $itemsChecklist = array_merge(...array_values($checklistSecciones));
 ?>
@@ -143,6 +146,7 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
         <div class="sgs-toolbar-actions">
           <?php if ($canOrdenesCercanas): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalOrdenesCercanas"><i class="bi bi-geo-alt me-1"></i>Órdenes cercanas</button><?php endif; ?>
           <?php if ($canPuertosCto): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalPuertosCto"><i class="bi bi-hdd-network me-1"></i>Consultar puertos</button><?php endif; ?>
+          <?php if ($canCobertura): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalCobertura"><i class="bi bi-broadcast-pin me-1"></i>Validar cobertura</button><?php endif; ?>
           <?php if ($canUsePendingMap): ?><button class="btn btn-outline-secondary" id="viewPendingRoutesBtn" type="button"><i class="bi bi-map me-1"></i>Ver rutas</button><?php endif; ?>
           <?php if ($canChooseSupervisionColumns): ?><div class="dropdown">
             <button type="button" class="btn btn-outline-secondary sgs-btn-icono" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="btnColumnSelector" title="Columnas visibles" aria-label="Columnas visibles"><i class="bi bi-layout-three-columns"></i></button>
@@ -580,7 +584,7 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
         <div id="new_sec_checklist" style="display:none;background:var(--sgs-surface-alt);border:1px solid var(--win-border);border-radius:8px;padding:16px;margin-bottom:16px;">
           <p class="section-subtitle-bitacora" style="margin-top:0;">6. Evaluación mediante checklist técnico</p>
 
-          <?php $idx=0; foreach($checklistSecciones as $seccion=>$itemsSeccion): $opcionesSeccion=$seccion==='EPP y EPE'?['Sí','No','Para cambio','No revisado']:($seccion==='Indumentaria'?['Sí','No','Mal estado','No revisado']:($seccion==='Materiales y ferretería'?['Sí','No']:['Bueno','Regular','Malo','No tiene'])); ?><section class="checklist-group"><h4 class="checklist-group-title"><i class="bi bi-tools me-2"></i><?= htmlspecialchars($seccion) ?></h4><div class="checklist-group-body"><?php foreach($itemsSeccion as $item): if(in_array($item,$itemsVencimiento,true)): ?>
+          <?php $idx=0; foreach($checklistSecciones as $seccion=>$itemsSeccion): $opcionesSeccion=array_merge($seccion==='EPP y EPE'?['Sí','No','Para cambio','No revisado']:($seccion==='Indumentaria'?['Sí','No','Mal estado','No revisado']:($seccion==='Materiales y ferretería'?['Sí','No']:['Bueno','Regular','Malo','No tiene'])),['No amerita']); ?><section class="checklist-group"><h4 class="checklist-group-title"><i class="bi bi-tools me-2"></i><?= htmlspecialchars($seccion) ?></h4><div class="checklist-group-body"><?php foreach($itemsSeccion as $item): if(in_array($item,$itemsVencimiento,true)): ?>
           <div class="grid-bitacora mb-2 checklist-row checklist-venc" data-venc="<?= htmlspecialchars($item,ENT_QUOTES,'UTF-8') ?>">
             <input type="hidden" name="checklist_criterio[]" value="<?= htmlspecialchars($item,ENT_QUOTES,'UTF-8') ?>">
             <input type="hidden" name="checklist_estado[<?= $idx ?>]" value="No revisado" class="checklist-venc-valor">
@@ -595,10 +599,10 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
             </div>
           </div>
           <?php else: ?>
-          <div class="grid-bitacora mb-2 checklist-row" data-criterio="<?= htmlspecialchars($item,ENT_QUOTES,'UTF-8') ?>" style="align-items:end;border-bottom:1px solid var(--sgs-success-soft);padding-bottom:10px;">
+          <div class="grid-bitacora mb-2 checklist-row" data-criterio="<?= htmlspecialchars($item,ENT_QUOTES,'UTF-8') ?>"<?= in_array($item,$itemsNoExigidosMoto,true)?' data-no-moto':'' ?> style="align-items:end;border-bottom:1px solid var(--sgs-success-soft);padding-bottom:10px;">
             <input type="hidden" name="checklist_criterio[]" value="<?= htmlspecialchars($item,ENT_QUOTES,'UTF-8') ?>">
             <div class="field-bitacora"><label><?= htmlspecialchars($item) ?> *</label><?php if($seccion==='Materiales y ferretería'): ?><small class="text-muted fw-semibold mb-1">¿Cuenta con stock?</small><?php endif; ?><div class="checklist-opciones">
-              <?php foreach($opcionesSeccion as $opcion): $claseOpcion=strtolower(str_replace(['í',' ','ó'],['i','-','o'],$opcion)); ?><label class="checklist-opcion <?= htmlspecialchars($claseOpcion) ?>"><input type="radio" name="checklist_estado[<?= $idx ?>]" value="<?= htmlspecialchars($opcion,ENT_QUOTES,'UTF-8') ?>" class="checklist-estado"><span><?= htmlspecialchars($opcion) ?></span></label><?php endforeach; ?>
+              <?php foreach($opcionesSeccion as $opcion): $claseOpcion=mb_strtolower(str_replace(['í',' ','ó'],['i','-','o'],$opcion)); ?><label class="checklist-opcion <?= htmlspecialchars($claseOpcion) ?>"><input type="radio" name="checklist_estado[<?= $idx ?>]" value="<?= htmlspecialchars($opcion,ENT_QUOTES,'UTF-8') ?>" class="checklist-estado"><span><?= htmlspecialchars($opcion) ?></span></label><?php endforeach; ?>
             </div></div>
             <div class="field-bitacora"><label>Observación (opcional)</label><input name="checklist_observacion[]" type="text" placeholder="Detalle sobre esta herramienta"></div>
             <div class="field-bitacora"><label>Foto (opcional)</label><input name="checklist_foto[<?= $idx ?>]" type="file" accept="image/jpeg,image/png,image/webp"></div>
@@ -854,6 +858,7 @@ window.SGS_SUPERVISION = <?= json_encode([
     'formChecklist' => (bool)$canUseChecklistForm,
     'seccionesChecklist' => $checklistSecciones,
     'itemsVencimiento' => $itemsVencimiento,
+    'itemsNoExigidosMoto' => $itemsNoExigidosMoto,
     'inicioVencimiento' => $inicioVencimiento,
     'corregirPendientes' => Auth::can(Auth::PERM_SUPERVISION_IMPORT), // 2026-10-27: quien carga cancelaciones corrige pendientes
     // 2026-11-01: por permiso del perfil (antes, por el rol Administrador / supervisor directo)
@@ -866,3 +871,4 @@ window.SGS_SUPERVISION = <?= json_encode([
 <?php // 2026-11-26: ventana «Ingresa el número de orden» (archivo aparte; se activa solo si está el botón Nueva supervisión) ?><script src="03_FRONTEND/src/assets/js/orden_phoenix.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
 <?php if ($canOrdenesCercanas): require FRONTEND_PATH . '/layouts/ordenes_cercanas_modal.php'; ?><script src="03_FRONTEND/src/assets/js/ordenes_cercanas.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>
 <?php if ($canPuertosCto): require FRONTEND_PATH . '/layouts/puertos_cto_modal.php'; ?><script src="03_FRONTEND/src/assets/js/puertos_cto.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>
+<?php if ($canCobertura): require FRONTEND_PATH . '/layouts/cobertura_modal.php'; ?><script src="03_FRONTEND/src/assets/js/cobertura.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>

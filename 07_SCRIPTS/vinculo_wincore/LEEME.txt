@@ -3,7 +3,6 @@
 
 Un solo programa para la laptop que, en segundo plano:
   - Atiende las consultas de puertos de los supervisores (Wincore, con la VPN).
-  - Entrega cada día el token del bot de Telegram al SGS (opcional).
   - Abre el puente de Cobertura (appcrm) en http://127.0.0.1:8777 para validar cobertura.
 Arranca solo al encender la laptop y, si Wincore cierra la sesión, vuelve a entrar solo.
 
@@ -20,14 +19,12 @@ PRIMERA VEZ QUE LO ABRES (con la VPN conectada)
   - Clave del programa: en el SGS, Supervisiones > Consultar puertos > Programa «Vínculo Wincore» >
     Crear clave del programa > copia la clave. Pégala con clic derecho.
   - Tu usuario y contraseña de Wincore (la contraseña no se ve al escribir).
-    (Si esta laptop es SOLO para Telegram/Cobertura, deja el usuario de Wincore vacío.)
+    (Si esta laptop es SOLO para Cobertura, deja el usuario de Wincore vacío.)
   Lo que escribas se guarda CIFRADO solo en esta laptop: solo tu usuario de Windows puede leerlo.
   Nunca sale de la laptop ni llega al SGS.
 
-TELEGRAM (OPCIONAL)
-  Al abrirlo te pregunta si entregas el token del bot de Telegram. Si dices que sí, queda cifrado solo en
-  esta laptop y cada día, de 05:55 a 21:00, se lo entrega al SGS (el SGS lo guarda solo hasta las 23:59).
-  Phoenix ya no va por la laptop: desde el 05/12/2026 lo lee n8n en el VPS.
+PHOENIX Y TELEGRAM
+  Ya no van por la laptop: los maneja n8n en el VPS (Phoenix desde el 05/12/2026 y el bot desde el 08/12/2026).
 
 COBERTURA (favorito, una vez por navegador)
   El puente de Cobertura arranca solo con el programa. Para usarlo:
@@ -41,7 +38,7 @@ DESPUÉS
   Si Wincore cierra la sesión, vuelve a entrar solo. Si se cae la VPN, reintenta cada minuto.
 
 PARA APAGARLO
-  Doble clic en "Detener Vínculo Sistema" (detiene Wincore, Telegram y el puente de Cobertura).
+  Doble clic en "Detener Vínculo Sistema" (detiene Wincore y el puente de Cobertura).
   Para que no arranque al encender: Windows + R > shell:startup > borra "Vínculo Sistema (al encender)".
 
 SI CAMBIAS TU CONTRASEÑA DE WINCORE

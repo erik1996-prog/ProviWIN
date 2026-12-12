@@ -521,6 +521,7 @@
           .checklist-opcion.no input:checked + span,.checklist-opcion.mal-estado input:checked + span{background:var(--sgs-danger-soft);border-color:var(--sgs-danger);color:var(--sgs-danger-dark)}
           .checklist-opcion.para-cambio input:checked + span{background:var(--sgs-warning-soft);border-color:var(--sgs-warning);color:var(--sgs-warning-dark)}
           .checklist-opcion.no-revisado input:checked + span{background:var(--sgs-border);border-color:var(--sgs-muted);color:var(--sgs-ink-2)}
+          .checklist-opcion.no-amerita input:checked + span{background:var(--sgs-surface-alt);border-color:var(--sgs-muted);color:var(--sgs-muted);font-style:italic} /* 2026-12-08: no se le exige (p. ej. técnico en moto) */
           .checklist-group{border:1px solid #dde3ea;border-radius:12px;background:#fff;margin-bottom:16px;overflow:hidden}
           .checklist-group-title{margin:0;padding:11px 14px;background:linear-gradient(135deg,var(--sgs-ink),var(--sgs-ink-2));color:#fff;font-size:13px;font-weight: 700;text-transform:uppercase;letter-spacing:.035em;border-left:0}
           .checklist-group-body{padding:4px 14px}

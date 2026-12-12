@@ -70,6 +70,7 @@ class Auth {
     public const PERM_CUADRILLAS_MERGE = 'cuadrillas.merge'; // 2026-11-11: unir duplicados T1/T2 y pasar un T1 a T2
     public const PERM_ORDENES_CERCANAS = 'ordenes.cercanas';     // 2026-11-10: antes fijo por tipo de usuario
     public const PERM_PUERTOS_CTO = 'puertos.cto';               // 2026-11-11: consultar puertos de una CTO en Wincore
+    public const PERM_COBERTURA = 'cobertura.validar';         // 2026-12-12: validar cobertura y factibilidad en appcrm
     public const PERM_VINCULOS = 'vinculos.laptop';            // 2026-11-21: conectar Wincore, Phoenix y el bot desde su laptop
     public const PERM_EXAMENES_PURGE = 'examenes.purge'; // borrar exámenes de prueba (2026-11-05): solo perfiles administradores, salvo que se marque
     public const PERM_CUADRILLAS_VIEW = 'cuadrillas.view';
@@ -116,7 +117,7 @@ class Auth {
             self::PERM_CUADRILLAS_VIEW, self::PERM_CUADRILLAS_EDIT, self::PERM_CUADRILLAS_IMPORT, self::PERM_CUADRILLAS_DELETE, self::PERM_CUADRILLAS_CREATE_T2,
             self::PERM_VACACIONES_VIEW, self::PERM_VACACIONES_APPROVE,
             self::PERM_PARTNERS_VIEW, self::PERM_PARTNERS_EDIT, self::PERM_PARTNERS_DELETE, self::PERM_OBSERVATION_DELETE, self::PERM_OBSERVATION_VOID,
-            self::PERM_TURNOS_MONITOR, self::PERM_ORDENES_CERCANAS, self::PERM_PUERTOS_CTO,
+            self::PERM_TURNOS_MONITOR, self::PERM_ORDENES_CERCANAS, self::PERM_PUERTOS_CTO, self::PERM_COBERTURA,
         ],
         self::ROLE_GERENTE => [
             self::PERM_SUPERVISION_VIEW, self::PERM_SUPERVISION_VIEW_ALL,
@@ -286,7 +287,8 @@ class Auth {
             self::PERM_CLIMA_TEAMS => ['boton'=>'Enviar corte a Teams','group'=>'Clima','label'=>'Enviar ya el corte de lluvias al grupo de Teams','action'=>'editar'],
             self::PERM_ORDENES_CERCANAS => ['boton'=>'Órdenes cercanas','group'=>'Supervisiones','label'=>'Ver las órdenes de Winbo cercanas a su ubicación (solo personal de WIN)'],
             self::PERM_PUERTOS_CTO => ['boton'=>'Consultar puertos','group'=>'Supervisiones','label'=>'Consultar los puertos de una CTO en Wincore mientras haya un vínculo con Wincore activo (solo personal de WIN)'],
-            self::PERM_VINCULOS => ['boton'=>'Conectar desde su laptop','group'=>'Supervisiones','requiere'=>false,'label'=>'Conectar Wincore y el bot de Telegram desde su laptop con el programa «Vínculo Sistema», con sus propias cuentas (solo personal de WIN; un perfil administrador también necesita marcarlo)','action'=>'editar'],
+            self::PERM_COBERTURA => ['boton'=>'Validar cobertura','group'=>'Supervisiones','label'=>'Validar la cobertura y factibilidad de un punto en appcrm mientras haya un vínculo activo (solo personal de WIN)'],
+            self::PERM_VINCULOS => ['boton'=>'Conectar desde su laptop','group'=>'Supervisiones','requiere'=>false,'label'=>'Conectar Wincore y la validación de cobertura desde su laptop con el programa «Vínculo Sistema», con sus propias cuentas (solo personal de WIN; un perfil administrador también necesita marcarlo)','action'=>'editar'],
             // 2026-11-01: antes "reservados" (fijos del tipo Administrador); ahora se dan por perfil como los demás
             self::PERM_SUPERVISION_IMPORT => ['boton'=>'Subir pendientes','group'=>'Supervisiones','label'=>'Subir pendientes (Excel de cancelaciones), corregirlas y marcarlas con prioridad alta (con "Sus zonas y su área", solo las suyas)','action'=>'editar'],
             self::PERM_SUPERVISION_DELETE => ['group'=>'Supervisiones','label'=>'Eliminar supervisiones','action'=>'eliminar'],
@@ -634,6 +636,16 @@ class Auth {
         return self::puedeConsultarPuertos($u) && self::puedeVincularLaptop($u);
     }
 
+    /** Validar cobertura y factibilidad en appcrm (2026-12-12). */
+    public static function puedeValidarCobertura(array $u): bool {
+        return self::puede(self::PERM_COBERTURA, $u);
+    }
+
+    /** Atender la validación de cobertura con el programa de su laptop (2026-12-12). */
+    public static function puedeVincularCobertura(array $u): bool {
+        return self::puedeValidarCobertura($u) && self::puedeVincularLaptop($u);
+    }
+
     /** Activar y desactivar el vínculo con Phoenix (2026-11-13): solo la cuenta principal, porque usa su sesión de Phoenix. */
     public static function puedeVincularPhoenix(array $u): bool {
         return self::puedeOrdenesCercanas($u) && self::puedeVincularLaptop($u);
@@ -641,7 +653,7 @@ class Auth {
 
     /**
      * Conectar desde una laptop (2026-11-21, pedido del usuario: "a veces lo voy a usar en otra laptop"): la cuenta principal y quien
-     * tenga el permiso "Conectar desde su laptop" en su perfil. Sirve para Wincore y el bot de Telegram (Phoenix va por n8n desde 2026-12-05).
+     * tenga el permiso "Conectar desde su laptop" en su perfil. Sirve para Wincore (Phoenix y el bot de Telegram van por n8n desde 2026-12-05 y 2026-12-08).
      */
     public static function puedeVincularLaptop(array $u): bool {
         return self::cuentaPrincipalId() === (int)($u['id'] ?? 0) || self::puede(self::PERM_VINCULOS, $u);

@@ -19,7 +19,7 @@ $verComo = Auth::verComoActivo(); // 2026-10-28: el administrador general ve el 
         <?php if (!empty($pageDescription)): ?><p><?= htmlspecialchars($pageDescription) ?></p><?php endif; ?>
     </div>
     <?php
-    // Vínculos (2026-11-19 Phoenix; 2026-11-21 Bot y Wincore, pedido del usuario): para la cuenta principal y quien tenga «Conectar
+    // Vínculos (2026-11-19 Phoenix; 2026-11-21 Wincore, pedido del usuario; el Bot se quitó el 2026-12-08: lo maneja n8n): para la cuenta principal y quien tenga «Conectar
     // desde su laptop», el estado de lo que conecta el programa «Vínculo Wincore». Solo informan; salen de archivos chicos al cargar.
     if (!$verComo && Auth::puedeVincularLaptop($user)):
         $hasta = static fn(int $t) => 'activo hasta las ' . date('H:i', $t);
@@ -31,13 +31,15 @@ $verComo = Auth::verComoActivo(); // 2026-10-28: el administrador general ve el 
             $vinculos[] = ['Phoenix', 'bi-plug', 'Phoenix por n8n (Inicio de órdenes, Órdenes cercanas, número de orden y cuadrillas)',
                 $t && time() - $t <= 2400 ? 'n8n, leído a las ' . date('H:i', $t) : null];
         }
-        require_once BACKEND_PATH . '/config/telegram_token.php';
-        $b = sgsTelegramTokenEstado();
-        $vinculos[] = ['Bot', 'bi-robot', 'Bot de Telegram de los reportes', $b['activo'] ? $hasta($b['vence']) : (getenv('TELEGRAM_TOKEN') ? 'activo (hosting)' : null)];
         if (Auth::puedeVincularWincore($user)) {
             require_once BACKEND_PATH . '/config/puertos_cto.php';
             $w = sgsPuenteEstado();
             $vinculos[] = ['Wincore', 'bi-hdd-network', 'Vínculo con Wincore (Consultar puertos)', $w['activo'] ? $hasta($w['vence']) : null];
+        }
+        if (Auth::puedeVincularCobertura($user)) {   // 2026-12-12: validación de cobertura en appcrm, por el mismo programa
+            require_once BACKEND_PATH . '/config/cobertura.php';
+            $c = sgsCobEstado();
+            $vinculos[] = ['Cobertura', 'bi-broadcast-pin', 'Vínculo con appcrm (Validar cobertura)', $c['activo'] ? $hasta($c['vence']) : null];
         }
     ?>
     <div class="sgs-vinculos">

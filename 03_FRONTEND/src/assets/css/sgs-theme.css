@@ -4247,3 +4247,15 @@ body.sgs-nov-abierto { overflow: hidden; }
 .obs-fechas > .form-select { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .obs-fechas-panel { min-width: 320px; }
 .obs-fechas-panel .sgs-segmented { display: inline-flex; }
+
+/* 80. Validar cobertura (2026-12-12, pedido del usuario): mapa para marcar el punto y resultado de appcrm; usa piezas de Consultar puertos (pc-*). */
+.cob-mapa { height: 320px; border: 1px solid var(--sgs-border); border-radius: var(--sgs-radius-sm); }
+@media (max-width: 575.98px) { .cob-mapa { height: 260px; } }
+.cob-coordenadas { font-variant-numeric: tabular-nums; }
+.cob-checks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cob-tabla tbody tr { cursor: pointer; }
+.cob-ac { position: relative; }
+.cob-lista { position: absolute; top: 100%; left: 0; right: 0; z-index: 1065; max-height: 240px; overflow-y: auto; margin-top: 2px;
+  background: var(--sgs-surface); border: 1px solid var(--sgs-border); border-radius: var(--sgs-radius-sm); box-shadow: 0 8px 24px rgba(20, 20, 20, .12); }
+.cob-lista .list-group-item { border: 0; border-bottom: 1px solid var(--sgs-border); font-size: 13px; text-align: left; }
+.cob-lista .list-group-item:last-child { border-bottom: 0; }

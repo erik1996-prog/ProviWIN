@@ -1,5 +1,5 @@
 ﻿# 07_SCRIPTS/vinculo_wincore/armar_paquete.ps1 - Arma VinculoSistema.zip para la laptop sin XAMPP (2026-11-19; 2026-12-04 + Cobertura).
-# Junta el programa (Wincore + Telegram + puente de Cobertura), sus lanzadores, el instalador y un PHP mínimo sacado de
+# Junta el programa (Wincore + puente de Cobertura), sus lanzadores, el instalador y un PHP mínimo sacado de
 # C:\xampp\php (solo curl, openssl y mbstring, con
 # sus bibliotecas y los certificados de C:\xampp\apache\bin). Uso: powershell -File armar_paquete.ps1 [carpeta de salida]
 param([string]$salida = (Join-Path $env:USERPROFILE 'Downloads'))

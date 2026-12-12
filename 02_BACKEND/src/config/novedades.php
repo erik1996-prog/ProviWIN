@@ -88,6 +88,12 @@ function sgsNovedades(): array {
         ['id' => 28, 'fecha' => '2026-12-08', 'icono' => 'bi-file-earmark-excel', 'titulo' => 'Excel de penalidades',
          'texto' => 'En Registro de observaciones: un solo filtro de fechas (rango o mes) y «Descargar Excel» con lo que ves en el cuadro, incluido el DNI y el cliente tomados de Phoenix.',
          'url' => 'index.php?page=registro_observaciones', 'puede' => static fn(array $u): bool => !empty($u['is_win_directo'])],
+        ['id' => 29, 'fecha' => '2026-12-08', 'icono' => 'bi-scooter', 'titulo' => 'Checklist: «No amerita»',
+         'texto' => 'Cada criterio del checklist tiene la opción «No amerita» para implementos que el técnico no necesita. Si el vehículo es Moto, las escaleras, conos, barras, taladro y extensión se marcan solos (puedes cambiarlos). No cuenta como falla.',
+         'url' => 'index.php?page=supervision_lista', 'puede' => static fn(array $u): bool => !empty($u['is_win_directo'])],
+        ['id' => 30, 'fecha' => '2026-12-12', 'icono' => 'bi-broadcast-pin', 'titulo' => 'Validar cobertura',
+         'texto' => 'En Supervisiones, «Validar cobertura»: marca un punto en el mapa, pega coordenadas o usa tu ubicación y ve si hay cobertura y factibilidad, las CTO cercanas con sus puertos libres y el recorrido. Desde una CTO puedes abrir «Ver puertos».',
+         'url' => 'index.php?page=supervision_lista', 'puede' => static fn(array $u): bool => Auth::puedeValidarCobertura($u)],
     ];
 }
 

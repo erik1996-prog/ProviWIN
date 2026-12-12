@@ -1,12 +1,46 @@
-<?php // 02_BACKEND/src/config/inicio_ordenes_whatsapp.php - WhatsApp de Inicio de órdenes (holainge), APARTE de Telegram (2026-11-20).
+<?php // 02_BACKEND/src/config/inicio_ordenes_whatsapp.php - WhatsApp de Inicio de órdenes (holainge) (2026-11-20). Telegram lo manda n8n.
 // Pedido del usuario: a su número le llegan reportes GENERALES (todos los partners de GESTIÓN PROVINCIA juntos, agrupados por partner):
 //  - 'primera' (08:06): cuadrillas que iniciaron tarde su primera atención (después de las 08:05:59: Seguimiento e Incumple) y las que
 //    aún no inician. Sin saludo ni cierre.
-//  - 'alertas' (10:30, 12:30, 14:30, 16:30, 18:30, los mismos cortes de Telegram): órdenes iniciadas hace 2 h o más (🔴 3 h o más · 🟡 2 a 3 h).
-// No toca Telegram. Destino y cortes: 09_CONFIG/inicio_ordenes_whatsapp.json. Token: INERCIA_TOKEN en el .env.
+//  - 'alertas' (10:30, 12:30, 14:30, 16:30, 18:30): órdenes iniciadas hace 2 h o más (🔴 3 h o más · 🟡 2 a 3 h).
+// Destino y cortes: 09_CONFIG/inicio_ordenes_whatsapp.json. Token: INERCIA_TOKEN en el .env.
 // API: POST https://whatsapp.holainge.com/api/v1/mensajes/texto, Bearer, {"numero","texto"}, Idempotency-Key; solo texto
 // (las imágenes no llegan) y máximo 4096 caracteres por mensaje. Formato WhatsApp: *negrita*, _cursiva_ (sin HTML).
-require_once __DIR__ . '/inicio_ordenes_telegram.php';   // sgsIoPartnerBase, sgsIoCuadrillaSinPartner, sgsIoTitulo, sgsIoIniciadas2h, sgsIoDur
+require_once __DIR__ . '/inicio_ordenes.php';      // sgsIoSinTildes, sgsIoCapitalizar
+
+const SGS_IO_HORA_PRIMERA = '08:05:59';     // la primera orden debía iniciar hasta las 08:05 (Cumple)
+
+function sgsIoPartnerBase($p): string {
+    return trim((string)preg_replace('/\s+(SGA|SGI)$/u', '', mb_strtoupper((string)($p ?? ''), 'UTF-8'))) ?: 'SIN DATO';
+}
+
+/** str.title() de Python: cada tramo de letras con su primera en mayúscula. 'SAN JUAN' → 'San Juan'. */
+function sgsIoTitulo($s): string {
+    $s = (string)($s ?? '');
+    if ($s === '' || $s === 'Sin dato') return '—';
+    return (string)preg_replace_callback('/\p{L}+/u', static fn($m) => sgsIoCapitalizar($m[0]), $s);
+}
+
+function sgsIoDur(int $m): string { return intdiv($m, 60) . ' h ' . sprintf('%02d', $m % 60) . ' min'; }
+
+function sgsIoIniciadas2h(array $enCurso, DateTimeInterface $ahora): array {
+    $out = [];
+    foreach ($enCurso as $o) {
+        if (($o['estado'] ?? '') !== 'Iniciada') continue;
+        $desde = new DateTimeImmutable($o['desde'], new DateTimeZone('America/Lima'));
+        $m = intdiv($ahora->getTimestamp() - $desde->getTimestamp(), 60);
+        if ($m >= 120) $out[] = $o + ['m' => $m, 'partner' => sgsIoPartnerBase($o['proveedor'] ?? '')];
+    }
+    return $out;
+}
+
+/** Cuadrilla sin el nombre de su partner ni SGI/SGA (2026-11-19, pedido del usuario: el grupo ya sabe de qué partner es). */
+function sgsIoCuadrillaSinPartner(string $cuadrilla, string $partner): string {
+    $s = $cuadrilla;
+    if ($partner !== '' && $partner !== 'SIN DATO') $s = (string)preg_replace('/(?<!\S)' . preg_quote($partner, '/') . '(?!\S)/iu', ' ', $s);
+    $s = (string)preg_replace('/(?<!\S)(SGI|SGA)(?!\S)/iu', ' ', $s);
+    return trim((string)preg_replace('/\s+/u', ' ', $s)) ?: $cuadrilla;
+}
 
 const SGS_IO_WHATSAPP_CONFIG = BASE_PATH . '/09_CONFIG/inicio_ordenes_whatsapp.json';
 const SGS_IO_WHATSAPP_URL = 'https://whatsapp.holainge.com/api/v1/mensajes/texto';

@@ -13,7 +13,7 @@
 // Universo del tablero: cuadrillas con órdenes de hoy agendadas hasta las 07:30 (o desde el día anterior).
 //
 // Las horas se manejan como texto 'aaaa-mm-dd hh:mm:ss' (hora de Perú): se comparan con strcmp y no hace falta DateTime.
-// Lectura de Winbo, turnos por partes y envíos: services/InicioOrdenesService.php. Telegram: config/inicio_ordenes_telegram.php.
+// Lectura (la entrega n8n) y envíos por WhatsApp: services/InicioOrdenesService.php. Telegram lo manda n8n (2026-12-08).
 
 const SGS_IO_CAMINO_LIMITE = 8 * 3600;
 const SGS_IO_AGENDA_LIMITE = 7 * 3600 + 30 * 60;
@@ -160,7 +160,7 @@ function sgsIoAgendadaParaHoy(array $eventos, string $dia): ?string {
 
 /**
  * Tablero del día: una fila por cuadrilla con su PRIMERA atención (solo esa), la curva de inicios cada 15 minutos, las órdenes
- * en curso y las cancelaciones del día. $filas: órdenes con orden, ordenId, cuadrilla, proveedor, departamento, provincia, zona,
+ * en curso. $filas: órdenes con orden, ordenId, cuadrilla, proveedor, departamento, provincia, zona,
  * estado, tipoTrabajo, fvisita ('aaaa-mm-dd hh:mm') e historial. $ahora: 'aaaa-mm-dd hh:mm:ss'.
  */
 function sgsIoArmarTablero(array $filas, string $dia, ?string $ahora = null): array {
@@ -222,7 +222,7 @@ function sgsIoArmarTablero(array $filas, string $dia, ?string $ahora = null): ar
         $curva[] = ['hora' => substr($corte, 0, 5), 'iniciadas' => count(array_filter($horas, static fn($x) => strcmp($x, $corte) <= 0))];
     }
     return ['dia' => $dia, 'ahora' => $ahora !== null ? substr($ahora, 11, 8) : null, 'cuadrillas' => $lista, 'curva' => $curva,
-            'ordenes' => count($filas), 'enCurso' => sgsIoOrdenesEnCurso($filas, $regla), 'cancelaciones' => sgsIoCancelacionesDelDia($filas, $dia)];
+            'ordenes' => count($filas), 'enCurso' => sgsIoOrdenesEnCurso($filas, $regla)];
 }
 
 /**
@@ -254,47 +254,5 @@ function sgsIoOrdenesEnCurso(array $filas, array $regla): array {
                   'desde' => sgsIoIso($desde), 'camino' => ($camino && $estado === 'Iniciada') ? substr($camino, 11, 8) : null,
                   'primera' => isset($primera[$f['ordenId']])];
     }
-    return $out;
-}
-
-/** Cada cambio de estado del historial: hora, estado, usuario y texto (observación + datos adicionales). */
-function sgsIoSegmentos($historial): array {
-    $out = [];
-    foreach (explode(';', (string)$historial) as $parte) {
-        if (preg_match('/Fecha:\s*(\d{2})\/(\d{2})\/(\d{4}) (\d{2}:\d{2}:\d{2})\s+Estado:\s*(.*?)\s+Usuario:\s*(.*?)\s+Observacion:\s*(.*)$/su', sgsIoTrim($parte), $m))
-            $out[] = ['at' => "$m[3]-$m[2]-$m[1] $m[4]", 'estado' => sgsIoNormEstado($m[5]), 'usuario' => sgsIoTrim($m[6]), 'texto' => sgsIoTrim($m[7])];
-    }
-    return $out;
-}
-
-/**
- * Órdenes canceladas o anuladas HOY: hora, motivo, a quién se imputa (backoffice lo anota en la observación: "Imputable:
- * Cliente/Partner") y si la cuadrilla ya estaba en campo (iniciada o en camino).
- */
-function sgsIoCancelacionesDelDia(array $filas, string $dia): array {
-    require_once __DIR__ . '/inicio_ordenes_telegram.php';      // sgsIoArreglarTildes
-    $out = [];
-    foreach ($filas as $f) {
-        $segs = sgsIoSegmentos($f['historial'] ?? '');
-        foreach ($segs as $i => $sg) {
-            if (!in_array($sg['estado'], ['CANCELADA', 'ANULADA'], true) || sgsIoDia($sg['at']) !== $dia) continue;
-            $hay = preg_match('/Motivo de (?:cancelaci\S*|anulaci\S*):\s*(.+)$/isu', $sg['texto'], $m, PREG_OFFSET_CAPTURE);
-            $motivo = $hay ? sgsIoArreglarTildes(sgsIoLimpiar($m[1][0])) : '';
-            $obs = trim(sgsIoArreglarTildes(sgsIoLimpiar($hay ? substr($sg['texto'], 0, $m[0][1]) : $sg['texto'])), ' .');
-            $previo = $i ? $segs[$i - 1]['estado'] : '';
-            $cuad = $f['cuadrilla'] ?? '';
-            $imp = preg_match('/Imputable\s*:\s*([A-Za-zÁÉÍÓÚÑáéíóúñ ]+)/u', $sg['texto'], $im) ? preg_split('/\s+/', trim($im[1]))[0] : '';
-            $out[] = ['ordenId' => $f['ordenId'] ?? null, 'orden' => $f['orden'] ?? null, 'cuadrilla' => $cuad ?: 'Sin cuadrilla',
-                      'proveedor' => ($f['proveedor'] ?? '') ?: 'Sin dato', 'grupo' => sgsIoGrupo($cuad), 'producto' => $f['producto'] ?? '',
-                      'departamento' => ($f['departamento'] ?? '') ?: 'Sin dato', 'provincia' => ($f['provincia'] ?? '') ?: 'Sin dato',
-                      'zona' => $f['zona'] ?? '', 'tipoTrabajo' => $f['tipoTrabajo'] ?? '',
-                      'hora' => substr($sg['at'], 11, 5), 'tipo' => $sg['estado'] === 'ANULADA' ? 'Anulada' : 'Cancelada',
-                      'motivo' => $motivo ?: 'Sin motivo', 'observacion' => mb_substr($obs, 0, 200),
-                      'imputable' => $imp !== '' ? sgsIoCapitalizar($imp) : '',
-                      'usuario' => $sg['usuario'], 'enCampo' => in_array($previo, ['INICIADA', 'EN CAMINO', 'REVISION'], true),
-                      'estadoPrevio' => $previo !== '' ? sgsIoCapitalizar($previo) : ''];
-        }
-    }
-    usort($out, static fn($a, $b) => strcmp($a['hora'], $b['hora']));
     return $out;
 }
