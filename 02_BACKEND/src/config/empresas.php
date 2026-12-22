@@ -7,40 +7,6 @@ require_once __DIR__ . '/database.php';
 
 const SGS_EMPRESA_WIN = 1;
 
-/** Asegura las tablas y columnas multiempresa en la BD si faltan (auto-reparación segura). */
-function sgsAsegurarEsquemaEmpresas(?PDO $pdo = null): void
-{
-    static $asegurado = false;
-    if ($asegurado) return;
-    $asegurado = true;
-    try {
-        $pdo ??= Database::getConnection();
-        $pdo->exec("CREATE TABLE IF NOT EXISTS `empresas` (
-            `id` int(11) NOT NULL AUTO_INCREMENT,
-            `nombre` varchar(60) NOT NULL,
-            `estado` tinyint(1) NOT NULL DEFAULT 1,
-            `orden` tinyint(3) unsigned NOT NULL DEFAULT 1,
-            PRIMARY KEY (`id`),
-            UNIQUE KEY `uq_empresas_nombre` (`nombre`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        $pdo->exec("INSERT IGNORE INTO `empresas` (`id`, `nombre`, `orden`) VALUES (1, 'WIN', 1), (2, 'Ultra', 2), (3, 'Perú Fibra', 3)");
-        $pdo->exec("CREATE TABLE IF NOT EXISTS `partner_empresas` (
-            `partner_id` int(11) NOT NULL,
-            `empresa_id` int(11) NOT NULL,
-            PRIMARY KEY (`partner_id`, `empresa_id`),
-            KEY `idx_partner_empresas_empresa_id` (`empresa_id`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        $pdo->exec("CREATE TABLE IF NOT EXISTS `usuario_empresas` (
-            `usuario_id` int(11) NOT NULL,
-            `empresa_id` int(11) NOT NULL,
-            PRIMARY KEY (`usuario_id`, `empresa_id`),
-            KEY `idx_usuario_empresas_empresa_id` (`empresa_id`)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    } catch (Throwable) {
-        // Silencioso: no interrumpe la ejecución si el usuario de BD no tiene permisos DDL
-    }
-}
-
 /** Empresas activas [['id' => 1, 'nombre' => 'WIN'], …] (una lectura por petición). */
 function sgsEmpresas(): array
 {

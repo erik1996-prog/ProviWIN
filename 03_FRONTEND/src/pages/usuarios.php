@@ -15,36 +15,6 @@ if (!$gestionaPersonal && !Auth::can(Auth::PERM_USERS_VIEW)) {
 $miId = (int)Auth::getLoggedInUser()['id'];
 $editaPerfiles = Auth::esCuentaPrincipal($miId);
 ?>
-<style>
-.usr-tabs{display:inline-flex;gap:6px;padding:5px;background:var(--sgs-surface);border:1px solid var(--sgs-border);border-radius:14px;box-shadow:var(--sgs-shadow-field)}
-.usr-tabs .btn{min-height:36px !important;padding:0 16px !important;border:0 !important;box-shadow:none !important;background:transparent !important;color:var(--sgs-ink-2) !important}
-.usr-tabs .btn.active{background:var(--sgs-orange) !important;color:#fff !important;box-shadow:var(--sgs-shadow-btn) !important}
-.usr-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.usr-toolbar>input{flex:1 1 260px}.usr-toolbar>select{flex:1 1 170px;max-width:220px}.usr-toolbar>button{flex:0 0 auto}
-@media(max-width:575.98px){.usr-toolbar>select{max-width:none}}
-.usr-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sgs-orange-soft);color:var(--sgs-orange-dark);font-weight: 700;font-size:13px;flex:none}
-.usr-name{font-weight: 700;color:var(--sgs-ink);line-height:1.2}
-@media (min-width: 768px){.usr-table td:first-child{min-width:240px}}
-.usr-sub{font-size:.78rem;color:var(--sgs-muted)}
-.usr-table td{vertical-align:middle}
-.usr-row-off td{opacity:.55}
-.usr-org{font-size:.78rem;font-weight:700;color:var(--sgs-ink-2)}
-.usr-section{font-size:.74rem;font-weight: 700;text-transform:uppercase;letter-spacing:.06em;color:var(--sgs-orange-dark);margin:6px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--sgs-border)}
-.usr-zonas{display:flex;flex-wrap:wrap;gap:8px}
-.usr-zonas .btn-check+.btn{min-height:32px !important;font-size:.8rem !important;padding:0 12px !important}
-/* Celular: cada usuario como tarjeta (sin desplazamiento lateral) */
-@media(max-width:767.98px){
-  .usr-table thead{display:none}
-  .usr-table,.usr-table tbody,.usr-table tr,.usr-table td{display:block;width:100%}
-  .usr-table tr{margin:10px;width:auto;border:1px solid var(--sgs-border);border-left:4px solid var(--sgs-orange);border-radius:14px;padding:6px 4px;background:var(--sgs-surface)}
-  .usr-table tr.usr-row-off{border-left-color:var(--sgs-muted-2)}
-  .usr-table td{border:0 !important;padding:6px 12px !important;text-align:left !important}
-  .usr-table td[data-label]{display:flex;justify-content:space-between;align-items:center;gap:12px}
-  .usr-table td[data-label]::before{content:attr(data-label);font-size:.72rem;font-weight: 700;text-transform:uppercase;letter-spacing:.04em;color:var(--sgs-muted)}
-  .usr-table td:last-child .sgs-row-actions{width:100%;justify-content:flex-end;padding-top:6px;border-top:1px dashed var(--sgs-border)}
-}
-.pw-box{font-family:var(--sgs-font-display);font-weight: 700;font-size:1.35rem;letter-spacing:.06em;padding:12px 16px;border-radius:12px;background:var(--sgs-orange-soft);color:var(--sgs-orange-dark);text-align:center;user-select:all}
-</style>
 
 <div class="container-fluid p-3 p-md-4">
   <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">

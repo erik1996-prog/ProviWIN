@@ -95,6 +95,8 @@ if (Test-Path $acceso) {
     }
 }
 Remove-Item (Join-Path $local 'vinculo_telegram.estado') -ErrorAction SilentlyContinue
+# Cobertura (2026-12-12): abrir el programa (o encender la laptop) vuelve a permitir que el agente de cobertura arranque.
+Remove-Item (Join-Path $local 'vinculo_cobertura.log.apagado') -ErrorAction SilentlyContinue
 
 Set-Content -Path $estadoArchivo -Value '' -Encoding UTF8
 $desde = if (Test-Path $registro) { (Get-Item $registro).Length } else { 0 }

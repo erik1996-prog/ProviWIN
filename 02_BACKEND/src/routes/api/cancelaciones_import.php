@@ -207,6 +207,10 @@ try {
         return count($candidatos) === 1 ? $candidatos[0] : null;
     };
     $cuadrillasNoRegistradas = [];
+    $partnersVistos = []; $tipificacionesVistas = [];
+    $stmtPartner = $pdo->prepare("SELECT id, nombre_partner FROM partners WHERE UPPER(TRIM(nombre_partner)) = :nombre1 OR UPPER(TRIM(nombre_partner)) LIKE :like_nombre ORDER BY id DESC LIMIT 1");
+    $stmtTipNueva = $pdo->prepare('INSERT IGNORE INTO tipificaciones_cancelacion (descripcion, estado) VALUES (:d, 1)');
+    $stmtTip = $pdo->prepare('SELECT descripcion FROM tipificaciones_cancelacion WHERE descripcion = :d LIMIT 1');
 
     $pdo->beginTransaction();
 
@@ -257,13 +261,15 @@ try {
         $cancelDate = excelDateToSql($dateRaw);
         if (!$cancelDate) $cancelDate = date('Y-m-d');
 
-        // Partner lookup
+        // Partner lookup (2026-12-14, sistema liviano: cada partner y tipificación se consulta una vez por archivo)
         $partner = null;
         if (!empty($partnerName)) {
             $normPartner = normalizeImportText($partnerName);
-            $stmtPartner = $pdo->prepare("SELECT id, nombre_partner FROM partners WHERE UPPER(TRIM(nombre_partner)) = :nombre1 OR UPPER(TRIM(nombre_partner)) LIKE :like_nombre ORDER BY id DESC LIMIT 1");
-            $stmtPartner->execute([':nombre1' => $normPartner, ':like_nombre' => "%{$normPartner}%"]);
-            $partner = $stmtPartner->fetch(PDO::FETCH_ASSOC);
+            if (!array_key_exists($normPartner, $partnersVistos)) {
+                $stmtPartner->execute([':nombre1' => $normPartner, ':like_nombre' => "%{$normPartner}%"]);
+                $partnersVistos[$normPartner] = $stmtPartner->fetch(PDO::FETCH_ASSOC);
+            }
+            $partner = $partnersVistos[$normPartner];
 
             if (!$partner) {
                 // Si el proveedor no existe, podrías asignarlo a WIN Directo o reportar error. Dejamos el error original.
@@ -333,11 +339,12 @@ try {
         $reason = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)$reason)), 0, 200);
         if ($reason === '') {
             $reason = null;
+        } elseif (isset($tipificacionesVistas[$reason])) {
+            $reason = $tipificacionesVistas[$reason];
         } else {
-            $pdo->prepare('INSERT IGNORE INTO tipificaciones_cancelacion (descripcion, estado) VALUES (:d, 1)')->execute([':d' => $reason]);
-            $stmtTip = $pdo->prepare('SELECT descripcion FROM tipificaciones_cancelacion WHERE descripcion = :d LIMIT 1');
+            $stmtTipNueva->execute([':d' => $reason]);
             $stmtTip->execute([':d' => $reason]);
-            $reason = $stmtTip->fetchColumn() ?: $reason;
+            $reason = $tipificacionesVistas[$reason] = $stmtTip->fetchColumn() ?: $reason;
         }
 
         $code = 'SUP-CAN-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));

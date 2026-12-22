@@ -233,6 +233,15 @@ if ($action === 'supervisores_partner') {
     echo json_encode(['status'=>'success','data'=>$stmt->fetchAll(),'departamento'=>$order['departamento'],'partner'=>$partnerNameStmt->fetchColumn() ?: 'Sin partner'], JSON_UNESCAPED_UNICODE); exit;
 }
 
+// Checklist vigente de la cuadrilla (2026-12-17): el formulario sale marcado con el último estado de cada ítem.
+if ($action === 'checklist_vigente') {
+    if (!Auth::can(Auth::PERM_FORM_CHECKLIST, $user)) {
+        http_response_code(403); echo json_encode(['status'=>'error','message'=>'Su usuario no tiene habilitado el checklist técnico.']); exit;
+    }
+    require_once __DIR__ . '/../../config/checklist_vigente.php';
+    echo json_encode(['status'=>'success','data'=>sgsChecklistVigenteLeer($pdo, (int)($_GET['lider_id'] ?? 0))], JSON_UNESCAPED_UNICODE); exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'asignar_partner') {
     // 2026-11-01: por permiso "Asignar pendientes" y personal de WIN. El supervisor asigna las de su zona; quien no es
     // supervisor (líder, coordinador, administrador) asigna cualquiera dentro de su alcance (sus zonas y su área, si los tiene).
@@ -535,7 +544,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
     // conservan en la base para una posible reactivación futura.
     $clienteNombre = trim($input['cliente_nombre'] ?? '');
     $clienteDni = trim($input['cliente_dni'] ?? '');
-    $ticketCodigo = trim($input['ticket_codigo'] ?? '');
+    $ticketCodigo = sgsPrimerTicket($input['ticket_codigo'] ?? ''); // solo el primero si vienen varios
     // 2026-11-26: código de pedido aparte del ticket; una edición sin el campo conserva el que tenía.
     $pedidoCodigo = mb_substr(trim((string)($input['pedido_codigo'] ?? '')), 0, 50);
     if (!array_key_exists('pedido_codigo', $input) && !empty($targetRecord)) $pedidoCodigo = (string)($targetRecord['pedido_codigo'] ?? '');
@@ -1389,6 +1398,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 }
             }
 
+            // Ítem en falla (2026-12-22): lleva qué se detectó y su foto; sin eso el líder no sabe qué corregir.
+            foreach ($criterios as $indice => $criterioItem) {
+                $criterioItem = trim((string)$criterioItem);
+                $estadoItem = (string)($estadosChecklist[$indice] ?? '');
+                if (isset(SGS_VENCIMIENTOS[$criterioItem]) || !in_array($estadoItem, SGS_CHECKLIST_FALLAS, true)) continue;
+                if (trim((string)($observacionesChecklist[$indice] ?? '')) === '') throw new Exception("Checklist: «{$criterioItem}» está en «{$estadoItem}». Escriba qué se detectó.");
+                if (($_FILES['checklist_foto']['error'][$indice] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) throw new Exception("Checklist: «{$criterioItem}» está en «{$estadoItem}». Adjunte la foto de evidencia.");
+            }
+
             $observacionGeneralChecklist = trim((string)($input['checklist_observacion_general'] ?? ''));
             if ($observacionGeneralChecklist === '') {
                 throw new Exception('Complete el comentario general del checklist técnico.');
@@ -1451,6 +1469,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                     }
                 }
             }
+            // Checklist vigente (2026-12-17): la cuadrilla guarda el último estado de cada ítem; esta supervisión guarda solo lo
+            // que no quedó conforme o lleva comentario o foto (las fallas siguen siendo las observaciones).
+            require_once __DIR__ . '/../../config/checklist_vigente.php';
+            $vigenteNuevo = [];
             foreach ($criterios as $indice => $criterio) {
                 $fotoChecklist=null;
                 if(isset($_FILES['checklist_foto']['error'][$indice])&&$_FILES['checklist_foto']['error'][$indice]===UPLOAD_ERR_OK){
@@ -1460,7 +1482,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                     if(!move_uploaded_file($archivoChecklist['tmp_name'],UPLOAD_DIR.$nombreFoto))throw new Exception('No se pudo guardar una foto opcional del checklist.');
                     $fotoChecklist=UPLOAD_URL.$nombreFoto;
                 }
-                $stmtRespuesta->execute([':cid'=>$checklistId, ':criterio'=>trim($criterio), ':estado'=>$estadosChecklist[$indice], ':obs'=>trim($observacionesChecklist[$indice] ?? '') ?: null,':foto'=>$fotoChecklist]);
+                $criterio = trim($criterio);
+                $obsChecklist = trim($observacionesChecklist[$indice] ?? '') ?: null;
+                if (!isset(SGS_VENCIMIENTOS[$criterio])) $vigenteNuevo[$criterio] = [$estadosChecklist[$indice], $obsChecklist, $fotoChecklist];
+                if (sgsChecklistConforme($estadosChecklist[$indice]) && $obsChecklist === null && $fotoChecklist === null) continue;
+                $stmtRespuesta->execute([':cid'=>$checklistId, ':criterio'=>$criterio, ':estado'=>$estadosChecklist[$indice], ':obs'=>$obsChecklist,':foto'=>$fotoChecklist]);
+            }
+            if (!empty($cuadrillaSup['tecnico1_id'])) {
+                sgsChecklistVigenteGuardar($pdo, (int)$cuadrillaSup['tecnico1_id'], (int)$supervisionId, (int)($user['id'] ?? 0), $vigenteNuevo);
             }
             // Documento vencido → observación automática con la falta del catálogo (una por documento y supervisión).
             sgsObservacionesPorVencimiento($pdo, (int)$supervisionId, !empty($cuadrillaSup['partner_id']) ? (int)$cuadrillaSup['partner_id'] : null,

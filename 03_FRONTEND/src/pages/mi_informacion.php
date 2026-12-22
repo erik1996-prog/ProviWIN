@@ -118,44 +118,6 @@ $grupos = [
 ];
 $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 ?>
-<style>
-.sgs-profile-page{max-width:1180px;margin:0 auto}
-.sgs-pcard{position:relative;overflow:hidden;text-align:center;padding:28px 22px 22px !important}
-.sgs-pcard-band{display:none} /* 2026-10-15: sin franja con degradado (se veía recargado) */
-.sgs-pcard-photo{position:relative;width:88px;margin:0 auto 14px}
-.sgs-pcard-photo .sgs-pcard-avatar{margin:0}
-.sgs-pcard-camera{position:absolute;right:-4px;bottom:0;width:32px;height:32px;border-radius:50%;border:3px solid #fff;background:var(--sgs-ink,#141414);color:#fff;display:grid;place-items:center;padding:0;font-size:1rem;cursor:pointer;box-shadow:0 4px 10px rgba(48,29,25,.25)}
-.sgs-pcard-camera:hover,.sgs-pcard-camera:focus-visible{background:var(--sgs-orange);outline:none}
-.sgs-pcard-camera:disabled{opacity:.6;cursor:wait}
-.sgs-pcard-photo-actions{text-align:center;min-height:1.5rem;font-size:.85rem}
-.sgs-pcard-photo-actions .btn-link{font-size:.85rem;padding:0;color:var(--sgs-muted,#7C7E80)}
-.sgs-pcard-avatar{width:88px;height:88px;margin:0 auto 14px;border-radius:50%;border:3px solid var(--sgs-orange-soft);background:var(--sgs-orange-soft);color:var(--sgs-orange-dark);display:grid;place-items:center;font-family:var(--sgs-font);font-weight:700;font-size:1.6rem;object-fit:cover}
-#main-content-area .sgs-pcard-name{font-size:17px !important;margin:0 0 6px;overflow-wrap:anywhere}
-.sgs-pcard-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:14px}
-.sgs-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:30px;font-size:.76rem;font-weight: 700;border:1px solid var(--sgs-border);background:var(--sgs-surface-alt);color:var(--sgs-ink-2)}
-.sgs-chip--brand{background:var(--sgs-orange-soft);border-color:var(--sgs-orange-border);color:var(--sgs-orange-dark)}
-.sgs-chip--ok{background:var(--sgs-success-soft);border-color:#BFE6CD;color:var(--sgs-success-dark)}
-.sgs-chip--off{background:var(--sgs-surface-alt);color:var(--sgs-muted)}
-.sgs-chip--ok::before,.sgs-chip--off::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.sgs-pcard-contact{display:grid;gap:8px;margin:4px 0 16px}
-.sgs-pcard-contact .btn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.sgs-pcard-meta{display:flex;justify-content:space-between;gap:10px;padding-top:14px;border-top:1px solid var(--sgs-border);font-size:.8rem;color:var(--sgs-muted)}
-.sgs-pcard-meta strong{color:var(--sgs-ink-2)}
-.sgs-section-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.sgs-section-head>i{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--sgs-orange-soft);color:var(--sgs-orange);font-size:1rem;flex:none}
-#main-content-area .sgs-section-head h2{margin:0;font-size:1rem !important}
-.sgs-field{padding:10px 0;border-bottom:1px dashed var(--sgs-border)}
-.sgs-field small{display:block;color:var(--sgs-muted);font-size:.72rem;font-weight: 700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
-.sgs-field span{display:block;color:var(--sgs-ink);font-weight:700;font-size:.92rem;overflow-wrap:anywhere}
-.sgs-field span.is-empty{color:var(--sgs-muted-2);font-weight:600;font-style:italic}
-.sgs-field a{color:var(--sgs-orange-dark);font-weight:700;text-decoration:none}
-.sgs-field a:hover{text-decoration:underline}
-.sgs-zonas{display:flex;flex-wrap:wrap;gap:8px}
-.sgs-activity-note{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:.84rem;color:var(--sgs-muted)}
-.sgs-activity-note i{color:var(--sgs-orange);margin-top:2px}
-.sgs-kpi small.sgs-kpi-sub{display:block;margin-top:4px;color:var(--sgs-muted);font-size:.74rem;font-weight:600}
-.sgs-kpi h3.sgs-kpi-value.is-text{font-size:1.15rem !important}
-</style>
 
 <div class="container-fluid p-3 p-md-4">
 <div class="sgs-profile-page">
@@ -296,16 +258,6 @@ $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 </div>
 
 <!-- Editor de foto: mover (arrastrar), zoom, girar; vista previa circular -->
-<style>
-.sgs-crop-stage{position:relative;width:min(300px,72vw);aspect-ratio:1;margin:0 auto;border-radius:16px;overflow:hidden;background:#2a2a2a;touch-action:none;cursor:grab;user-select:none}
-.sgs-crop-stage.is-dragging{cursor:grabbing}
-.sgs-crop-stage canvas{width:100%;height:100%;display:block}
-.sgs-crop-mask{position:absolute;inset:6%;border-radius:50%;box-shadow:0 0 0 999px rgba(20,20,20,.55);border:2px solid rgba(255,255,255,.9);pointer-events:none}
-.sgs-crop-tools{display:flex;align-items:center;gap:10px;max-width:340px;margin:16px auto 0}
-.sgs-crop-tools .form-range{flex:1}
-.sgs-crop-tools .btn{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%}
-.sgs-crop-hint{text-align:center;font-size:.82rem;color:var(--sgs-muted,#7C7E80);margin-top:10px}
-</style>
 <div class="modal fade" id="mFoto" tabindex="-1" aria-labelledby="mFotoTitulo" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">

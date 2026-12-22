@@ -19,35 +19,19 @@ $verComo = Auth::verComoActivo(); // 2026-10-28: el administrador general ve el 
         <?php if (!empty($pageDescription)): ?><p><?= htmlspecialchars($pageDescription) ?></p><?php endif; ?>
     </div>
     <?php
-    // Vínculos (2026-11-19 Phoenix; 2026-11-21 Wincore, pedido del usuario; el Bot se quitó el 2026-12-08: lo maneja n8n): para la cuenta principal y quien tenga «Conectar
-    // desde su laptop», el estado de lo que conecta el programa «Vínculo Wincore». Solo informan; salen de archivos chicos al cargar.
-    if (!$verComo && Auth::puedeVincularLaptop($user)):
-        $hasta = static fn(int $t) => 'activo hasta las ' . date('H:i', $t);
-        $vinculos = [];                                      // [nombre, ícono, para qué, estado (null = sin conexión)]
-        if (Auth::puedeVincularPhoenix($user)) {
-            // 2026-12-05: Phoenix lo lee n8n en el VPS; «activo» si entregó una lectura en los últimos 40 min (pulso.json, unos bytes).
-            $pulso = json_decode((string)@file_get_contents(STORAGE_PATH . '/inicio_ordenes/pulso.json'), true);
-            $t = (int)($pulso['actualizado'] ?? 0);
-            $vinculos[] = ['Phoenix', 'bi-plug', 'Phoenix por n8n (Inicio de órdenes, Órdenes cercanas, número de orden y cuadrillas)',
-                $t && time() - $t <= 2400 ? 'n8n, leído a las ' . date('H:i', $t) : null];
-        }
-        if (Auth::puedeVincularWincore($user)) {
-            require_once BACKEND_PATH . '/config/puertos_cto.php';
-            $w = sgsPuenteEstado();
-            $vinculos[] = ['Wincore', 'bi-hdd-network', 'Vínculo con Wincore (Consultar puertos)', $w['activo'] ? $hasta($w['vence']) : null];
-        }
-        if (Auth::puedeVincularCobertura($user)) {   // 2026-12-12: validación de cobertura en appcrm, por el mismo programa
-            require_once BACKEND_PATH . '/config/cobertura.php';
-            $c = sgsCobEstado();
-            $vinculos[] = ['Cobertura', 'bi-broadcast-pin', 'Vínculo con appcrm (Validar cobertura)', $c['activo'] ? $hasta($c['vence']) : null];
-        }
+    // Vínculo con Phoenix (2026-11-19; 2026-12-17, pedido del usuario: solo «Phoenix», verde si está conectado y rojo si no;
+    // Wincore y Cobertura ya no se muestran). Phoenix lo lee n8n en el VPS: «conectado» si entregó una lectura en los últimos
+    // 40 min (pulso.json, unos bytes). Solo informa; para la cuenta principal y quien tenga «Conectar desde su laptop».
+    if (!$verComo && Auth::puedeVincularLaptop($user) && Auth::puedeVincularPhoenix($user)):
+        $pulso = json_decode((string)@file_get_contents(STORAGE_PATH . '/inicio_ordenes/pulso.json'), true);
+        $t = (int)($pulso['actualizado'] ?? 0);
+        $phxActivo = $t && time() - $t <= 2400;
+        $phxTexto = $phxActivo ? 'Phoenix conectado: leído a las ' . date('H:i', $t) : 'Phoenix sin conexión';
     ?>
     <div class="sgs-vinculos">
-        <?php foreach ($vinculos as [$nombre, $icono, $para, $estado]): $texto = $estado ?? 'sin conexión'; ?>
-        <span class="sgs-phx" data-estado="<?= $estado ? 'ok' : 'sin' ?>" role="status" title="<?= htmlspecialchars($para) ?>" aria-label="<?= htmlspecialchars("$nombre: $texto") ?>">
-            <i class="bi <?= $icono ?>" aria-hidden="true"></i><span class="sgs-phx-nombre"><?= $nombre ?><span class="sgs-phx-detalle">: <?= htmlspecialchars($texto) ?></span></span>
+        <span class="sgs-phx" data-estado="<?= $phxActivo ? 'ok' : 'sin' ?>" role="status" title="<?= htmlspecialchars($phxTexto) ?>" aria-label="<?= htmlspecialchars($phxTexto) ?>">
+            <i class="bi bi-plug" aria-hidden="true"></i>Phoenix
         </span>
-        <?php endforeach; ?>
     </div>
     <?php endif; ?>
     <div class="sgs-topbar-date d-none d-md-flex"><i class="bi bi-calendar3"></i><span><?= htmlspecialchars(date("d/m/Y")) ?></span></div>

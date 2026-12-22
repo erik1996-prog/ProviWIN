@@ -94,6 +94,12 @@ function sgsNovedades(): array {
         ['id' => 30, 'fecha' => '2026-12-12', 'icono' => 'bi-broadcast-pin', 'titulo' => 'Validar cobertura',
          'texto' => 'En Supervisiones, «Validar cobertura»: marca un punto en el mapa, pega coordenadas o usa tu ubicación y ve si hay cobertura y factibilidad, las CTO cercanas con sus puertos libres y el recorrido. Desde una CTO puedes abrir «Ver puertos».',
          'url' => 'index.php?page=supervision_lista', 'puede' => static fn(array $u): bool => Auth::puedeValidarCobertura($u)],
+        ['id' => 31, 'fecha' => '2026-12-17', 'icono' => 'bi-arrow-repeat', 'titulo' => 'Checklist que se actualiza',
+         'texto' => 'Ahora, al elegir el técnico líder, el checklist sale marcado con lo último registrado de esa cuadrilla: cambia solo lo que encuentres distinto. Las fallas siguen pasando a Observaciones y, cuando validas el sustento, el ítem queda corregido.',
+         'url' => 'index.php?page=supervision_lista', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_FORM_CHECKLIST, $u)],
+        ['id' => 32, 'fecha' => '2026-12-22', 'icono' => 'bi-camera', 'titulo' => 'Checklist: falla con detalle y foto',
+         'texto' => 'Si marcas un ítem del checklist como malo, que no tiene o para cambio, ahora debes escribir qué detectaste y subir la foto. Así el líder sabe exactamente qué corregir, y en Observaciones cada ítem muestra su estado, el detalle y la foto.',
+         'url' => 'index.php?page=supervision_lista', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_FORM_CHECKLIST, $u)],
     ];
 }
 

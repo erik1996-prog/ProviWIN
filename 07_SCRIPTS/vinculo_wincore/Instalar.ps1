@@ -12,11 +12,11 @@ try {
     # Si está funcionando, se detiene antes de reemplazar sus archivos
     $pidArchivo = Join-Path $env:LOCALAPPDATA 'SGS\vinculo_wincore.pid'
     if (Test-Path $pidArchivo) { Stop-Process -Id ([int](Get-Content $pidArchivo -Raw)) -Force -ErrorAction SilentlyContinue; Remove-Item $pidArchivo -ErrorAction SilentlyContinue }
-    Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_wincore.php*' -or $_.CommandLine -like '*vinculo_cobertura.php*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_wincore.php*' -or $_.CommandLine -like '*vinculo_cobertura*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     New-Item -ItemType Directory -Force -Path $destino | Out-Null
     Get-ChildItem -Path $PSScriptRoot -Force | Where-Object { $_.Name -notin 'Instalar.cmd', 'Instalar.ps1' } | Copy-Item -Destination $destino -Recurse -Force
     # Se quitan los lanzadores del nombre anterior que pudieran haber quedado en la carpeta (ya no se usan).
-    foreach ($viejo in 'Vinculo Wincore.cmd', 'Vinculo Wincore.ps1', 'Detener Vinculo Wincore.cmd', 'Detener Vinculo Wincore.ps1') { Remove-Item (Join-Path $destino $viejo) -Force -ErrorAction SilentlyContinue }
+    foreach ($viejo in 'Vinculo Wincore.cmd', 'Vinculo Wincore.ps1', 'Detener Vinculo Wincore.cmd', 'Detener Vinculo Wincore.ps1', 'vinculo_cobertura.php', 'cobertura-cara.html') { Remove-Item (Join-Path $destino $viejo) -Force -ErrorAction SilentlyContinue }
     Write-Host "  Programa copiado en $destino"
 
     # Prueba: el PHP del paquete arranca y tiene lo necesario para conectarse por https
@@ -39,7 +39,7 @@ try {
     foreach ($viejo in @((Join-Path $escritorio 'Vínculo Wincore.lnk'), (Join-Path $escritorio 'Detener Vínculo Wincore.lnk'), (Join-Path $inicio 'Vínculo Wincore (al encender).lnk'))) {
         Remove-Item $viejo -Force -ErrorAction SilentlyContinue
     }
-    foreach ($a in @(@('Vínculo Sistema', 'Vinculo Sistema.cmd', 13, 'Wincore y puente de Cobertura del SGS'),
+    foreach ($a in @(@('Vínculo Sistema', 'Vinculo Sistema.cmd', 13, 'Wincore y cobertura (appcrm) del SGS'),
                      @('Detener Vínculo Sistema', 'Detener Vinculo Sistema.cmd', 27, 'Detiene el Vínculo Sistema'))) {
         $acceso = $ws.CreateShortcut((Join-Path $escritorio ($a[0] + '.lnk')))
         $acceso.TargetPath = Join-Path $destino $a[1]

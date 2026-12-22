@@ -59,12 +59,6 @@ $maxMotivo = $motivosGlobales ? max($motivosGlobales) : 1;
 $tecnicoTop = $ranking[0]['tecnico'] ?? 'Sin datos';
 $motivoTop = array_key_first($motivosGlobales) ?: 'Sin datos';
 ?>
-<style>
-.obs-kpi{min-height:132px;height:auto;padding:12px!important;border:0;border-radius:14px;background:linear-gradient(145deg,var(--sgs-ink),#313a48);color:#fff;box-shadow:0 12px 28px rgba(15,23,42,.13)}
-.obs-kpi .icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:rgba(255,90,10,.18);color:#ff8a50;font-size:1rem}.obs-kpi small{color:#d6dde6;text-transform:uppercase;font-weight:750;font-size:.74rem;line-height:1.3;letter-spacing:.025em}.obs-kpi strong{font-size:1.08rem;line-height:1.2;margin-top:5px}.obs-bar{height:8px;background:var(--sgs-surface-alt);border-radius:20px;overflow:hidden;min-width:105px}.obs-bar>span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,var(--sgs-orange),#dc3545)}
-.obs-rank-number{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--sgs-ink);color:var(--sgs-warning);font-weight: 700;font-size:.76rem}.obs-motive-row{padding:10px 0;border-bottom:1px solid var(--sgs-surface-alt)}.obs-motive-row:last-child{border-bottom:0}.obs-ranking-table{font-size:.82rem}.obs-ranking-table th{font-size:.72rem;white-space:nowrap}.obs-ranking-row{cursor:pointer}.obs-ranking-row.is-selected{--bs-table-bg:var(--sgs-orange-subtle);box-shadow:inset 4px 0 var(--sgs-orange)}.obs-kpi-value{display:block!important;font-size:.92rem!important;line-height:1.3!important;overflow-wrap:anywhere;word-break:normal}
-@media (max-width:575.98px){.obs-kpi{min-height:128px;padding:12px!important}.obs-kpi-value{font-size:.84rem!important}.obs-kpi small{font-size:.7rem}}
-</style>
 <div class="container-fluid p-3 p-md-4">
   <form class="card border-0 shadow-sm p-3 mb-4" method="get" id="controlObsFiltros"><input type="hidden" name="page" value="control_observaciones"><div class="row g-3 align-items-end">
     <div class="col-md-3"><label for="control-obs-partner" class="form-label fw-bold small">Partner</label><select id="control-obs-partner" class="form-select form-select-sm" name="partner_id"><option value="0">Todos los partners</option><?php foreach($partnersObs as $p): ?><option value="<?= $p['id'] ?>" <?= $partnerFiltro===$p['id']?'selected':'' ?>><?= htmlspecialchars($p['nombre_partner']) ?></option><?php endforeach; ?></select></div>

@@ -24,19 +24,6 @@ $colores = [
     ],
 ];
 ?>
-<style>
-.gde-swatch{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--sgs-border)}
-.gde-swatch:last-child{border-bottom:0}
-.gde-chip{width:44px;height:44px;border-radius:12px;border:1px solid var(--sgs-border);flex:none}
-.gde-token{font-family:ui-monospace,Consolas,monospace;font-size:.8rem;color:var(--sgs-ink)}
-.gde-type-row{display:flex;align-items:baseline;gap:16px;padding:10px 0;border-bottom:1px solid var(--sgs-border)}
-.gde-type-row:last-child{border-bottom:0}
-.gde-type-meta{width:170px;flex:none;font-size:.78rem;color:var(--sgs-muted)}
-.gde-type-row > :last-child{flex:1;min-width:0;margin:0}
-.gde-rule{display:flex;gap:10px;padding:8px 0}
-.gde-rule i{font-size:1.1rem;flex:none}
-.gde-do{color:var(--sgs-success-dark)} .gde-dont{color:var(--sgs-danger-dark)}
-</style>
 
 <div class="container-fluid p-3 p-md-4">
   <div class="sgs-page-actions">

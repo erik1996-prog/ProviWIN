@@ -34,6 +34,9 @@ liviano, y antes de un cambio grande se mide, se explica y se espera su visto bu
      UsuarioService, `filasConZonas($filas)`.
    - Con un índice nuevo: cambio de base con su carpeta en `04_DATABASE/02_CAMBIOS` (ver `scripts-sql-por-cambio`).
 7. **Librerías pesadas solo donde se usan** (mapas, gráficos, lector de Excel): cargarlas en esa pantalla, no en todo el sistema.
+   Bootstrap y Bootstrap Icons se sirven desde `03_FRONTEND/src/assets/vendor/<librería>-<versión>/` (2026-12-14: el CDN no cargó
+   en algunos celulares y laptops y la pantalla quedó sin botones). Nada de `cdn.jsdelivr.net`; para cambiar de versión, carpeta nueva.
+   Estilos de una sola pantalla: en `sgs-theme.css` con `:where([data-page="…"])`, nunca en un `<style>` dentro de la página.
 8. **Fotos y archivos:**
    - Comprimir en el navegador antes de subir (main.js: 2048 px / JPEG 85 %; fotos de lluvia: 1600 px / 82 %).
    - Límites de tamaño en el servidor (`validateUploadedFile`).

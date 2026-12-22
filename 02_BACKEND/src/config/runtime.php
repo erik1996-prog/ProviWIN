@@ -161,10 +161,10 @@ set_exception_handler(static function (Throwable $error): void {
     echo $isJson
         ? json_encode(['status' => 'error', 'message' => $publicMessage . ' Código: ' . $code, 'request_id' => WIN_REQUEST_ID, 'error_code' => $code], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
         : '<div style="font-family:Nunito,Segoe UI,sans-serif;max-width:640px;margin:10vh auto;padding:32px;border:1px solid #FF5A0A;border-radius:30px;background:#fff">'
-          . '<h2 style="color:#141414;font-weight:800">' . ($databaseUnavailable ? 'Estamos restableciendo la conexión' : 'El sistema tuvo un inconveniente') . '</h2>'
+          . '<h2 style="color:#141414;font-weight:700">' . ($databaseUnavailable ? 'Estamos restableciendo la conexión' : 'El sistema tuvo un inconveniente') . '</h2>'
           . '<p style="color:#301D19;line-height:1.6">' . htmlspecialchars($publicMessage, ENT_QUOTES, 'UTF-8') . '</p>'
           . '<p style="color:#7C7E80">Código de seguimiento: <strong style="color:#FF5A0A">' . htmlspecialchars($code, ENT_QUOTES, 'UTF-8') . '</strong></p>'
-          . '<a href="index.php" style="display:inline-block;background:#000;color:#fff;text-decoration:none;font-weight:900;padding:10px 18px;border-radius:10px">Reintentar</a></div>';
+          . '<a href="index.php" style="display:inline-block;background:#000;color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:10px">Reintentar</a></div>';
 });
 
 register_shutdown_function(static function (): void {
@@ -201,4 +201,15 @@ function sgsCurlCa(): array
         $op = PHP_OS_FAMILY === 'Windows' && is_file($xampp) ? [CURLOPT_CAINFO => $xampp] : [];
     }
     return $op;
+}
+
+/**
+ * Solo el primer ticket (2026-12-22, pedido del usuario). Phoenix a veces trae en la orden varios tickets juntos
+ * ("VTEXT-501, VTEXT-502…" o pegados) y el campo admite uno solo (50 caracteres): se toma el primero que aparece.
+ */
+function sgsPrimerTicket(?string $texto): string {
+    $texto = trim((string)$texto);
+    if ($texto === '') return '';
+    if (preg_match('/[A-Za-z]+-\d+/', $texto, $m)) return mb_substr($m[0], 0, 50);   // formato VTEXT-50185793
+    return mb_substr(preg_split('/[\s,;|\/]+/', $texto)[0], 0, 50);                   // otro formato: hasta el primer separador
 }

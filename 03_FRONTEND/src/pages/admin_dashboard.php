@@ -195,44 +195,5 @@ if (!Auth::can(Auth::PERM_DASHBOARD_VIEW, $user)) { // 2026-11-10: según Permis
 </div>
 
 <!-- ESTILOS ADICIONALES PARA LÍNEA DE TIEMPO HORIZONTAL Y MAPA DE CALOR -->
-<style>
-.bg-pausa {
-    background-color: var(--sgs-brown) !important;
-}
-
-/* TRACK HORIZONTAL DE LÍNEA DE TIEMPO */
-.timeline-horizontal-track {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    overflow-x: auto;
-    padding: 10px 4px;
-    background-color: var(--sgs-surface-alt);
-    border-radius: 8px;
-    border: 1px solid var(--sgs-border);
-}
-.timeline-block-item {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 0.8rem;
-    white-space: nowrap;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-}
-
-.heatmap-card-item {
-    border-radius: 8px;
-    padding: 10px;
-    border-left: 4px solid #3b82f6;
-    background: var(--sgs-surface-alt);
-    transition: transform 0.15s ease;
-}
-.heatmap-card-item:hover {
-    transform: translateY(-2px);
-}
-</style>
 
 <script src="03_FRONTEND/src/assets/js/admin_dashboard.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>

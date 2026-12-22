@@ -40,7 +40,6 @@ $check('Agendada después de las 07:30: fuera de regla y fuera del universo', !i
 $check('En camino sin iniciar: pendiente y atrasada después de 08:10', ($por['C5 SGI']['estado'] ?? '') === 'En camino' && $por['C5 SGI']['atrasada'] === true);
 $check('Cancelada antes de iniciar: Sin iniciar', ($por['C6 SGI']['estado'] ?? '') === 'Sin iniciar' && $por['C6 SGI']['motivo'] === 'Reprogramada o cancelada antes de iniciar');
 $check('Grupos: SGI, SGA y TRASLADO = SGA', sgsIoGrupo('C1 SGI') === 'SGI' && sgsIoGrupo('C3 SGA') === 'SGA' && sgsIoGrupo('C4 TRASLADO') === 'SGA' && sgsIoGrupo('X') === 'Otros');
-$check('Departamento: HUANCAYO se muestra como JUNÍN', sgsIoDepartamento('HUANCAYO') === 'JUNÍN' && sgsIoDepartamento('Áncash') === 'ÁNCASH');
 $curso = array_column($t['enCurso'], null, 'orden');
 $check('En curso: iniciadas y en camino con su hora de entrada', count($t['enCurso']) === 5 && ($curso['OT5']['estado'] ?? '') === 'En camino'
     && ($curso['OT1']['desde'] ?? '') === '2026-11-19T08:05:30' && $curso['OT5']['primera'] === true, $t['enCurso']);

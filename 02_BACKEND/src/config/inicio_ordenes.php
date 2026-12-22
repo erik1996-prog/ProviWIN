@@ -21,9 +21,6 @@ const SGS_IO_CUMPLE_MIN = 8 * 60 + 5;
 const SGS_IO_SEGUIMIENTO_MIN = 8 * 60 + 10;
 const SGS_IO_ESTADOS_CORTE = ['AGENDADA', 'REGESTION', 'CANCELADA', 'ANULADA'];
 const SGS_IO_EVENTO_RE = '/Fecha:\s*(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})\s+Estado:\s*(.*?)\s+Usuario:([\s\S]*?)(?=;?\s*Fecha:\s*\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2}\s+Estado:|$)/iu';
-// Winbo pone en "Provincia" el departamento, salvo HUANCAYO (que es Junín).
-const SGS_IO_DEPARTAMENTO_ALIAS = ['HUANCAYO' => 'JUNÍN', 'JUNIN' => 'JUNÍN', 'ANCASH' => 'ÁNCASH', 'NCASH' => 'ÁNCASH'];
-
 /** str.strip() de Python: quita también espacios Unicode (como el espacio duro de Winbo). */
 function sgsIoTrim(string $s): string { return (string)preg_replace('/^[\s\p{Z}]+|[\s\p{Z}]+$/u', '', $s); }
 
@@ -52,17 +49,6 @@ function sgsIoSinTildes(string $s): string {
 function sgsIoNormEstado($v): string {
     $s = sgsIoSinTildes(mb_strtoupper(sgsIoLimpiar($v), 'UTF-8'));
     return trim((string)preg_replace('/[^A-Z0-9]+/', ' ', $s));
-}
-
-/** normalizeHeader() del dashboard: 'Estado OT' → 'ESTADOOT'. */
-function sgsIoNormEncabezado($v): string {
-    return (string)preg_replace('/[^A-Z0-9]/', '', sgsIoSinTildes(mb_strtoupper(sgsIoTrim((string)$v), 'UTF-8')));
-}
-
-function sgsIoDepartamento($v): string {
-    $d = str_replace('�', '', sgsIoSinTildes(mb_strtoupper(sgsIoTrim((string)$v), 'UTF-8')));
-    $d = trim((string)preg_replace('/[^A-Z ]/', '', $d));
-    return (SGS_IO_DEPARTAMENTO_ALIAS[$d] ?? $d) ?: 'Sin dato';
 }
 
 /** 'SGI' en el nombre = SGI; SGA o TRASLADO = SGA; si no, Otros. */

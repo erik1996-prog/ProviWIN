@@ -44,6 +44,7 @@ $tablasSgs = [
     'observaciones_supervision' => 'vacia',
     'checklists_tecnicos' => 'vacia',
     'checklist_respuestas' => 'vacia',
+    'checklist_vigente' => 'vacia',        // 2026-12-17: último estado de cada ítem por cuadrilla (técnico líder)
     'notificaciones' => 'vacia',
     'asistencia_supervisores' => 'vacia',
     'asistencia_eventos' => 'vacia',

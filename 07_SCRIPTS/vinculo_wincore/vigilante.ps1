@@ -1,15 +1,14 @@
-﻿# 07_SCRIPTS/vinculo_wincore/vigilante.ps1 - Vigilante del programa "Vínculo Wincore" (2026-11-20, pedido del usuario: que no se corte).
-# Corre oculto. Arranca vinculo_wincore.php con el usuario y la contraseña de Wincore guardados CIFRADOS en esta laptop
-# (%APPDATA%\SGS\vinculo_wincore_acceso.json, cifrado de Windows: solo este usuario de Windows, en esta laptop, puede leerlos) y, si
-# el programa se cae, lo vuelve a arrancar solo según su código de salida:
-#   0 = lo detuvo el usuario (Detener, o Desactivar en el SGS)  → termina
-#   2 = la clave del programa fue anulada o no tiene permiso      → termina
-#   3 = Wincore no aceptó el usuario o la contraseña               → termina (hay que abrir «Vínculo Wincore» y escribirla de nuevo)
-#   4 = se cerró la sesión de Wincore o venció el vínculo         → vuelve a entrar en 15 s
-#   5 = sin VPN, sin internet o el SGS no responde                 → reintenta cada minuto, sin límite
-# Phoenix y el bot de Telegram ya no van por la laptop: los maneja n8n en el VPS (2026-12-05 y 2026-12-08).
-# Para detenerlo: «Detener Vínculo Wincore» (crea el archivo .detener). La contraseña solo se descifra en memoria para pasarla al
-# programa por la entrada estándar: nunca queda en un archivo, en la lista de procesos ni en el registro.
+﻿# vigilante.ps1 - Vigilante del Vinculo Sistema (version limpia, agente de cobertura).
+# Corre oculto. Arranca vinculo_wincore.php (puertos) con el usuario y la contrasena guardados CIFRADOS en esta laptop
+# y, aparte, vinculo_cobertura_agente.php (cobertura, appcrm) con la misma clave. Si alguno se cae, lo vuelve a arrancar.
+# Wincore - codigos de salida:
+#   0 = lo detuvo el usuario  -> termina
+#   2 = clave anulada/sin permiso -> termina
+#   3 = Wincore no acepto usuario/contrasena -> termina
+#   4 = sesion de Wincore cerrada/vencio -> reentra en 15 s
+#   5 = sin VPN/internet/SGS -> reintenta cada minuto
+# El agente de cobertura se mantiene solo (no reporta codigos aqui): si sale, se vuelve a lanzar.
+# Detener: acceso directo "Detener Vinculo Sistema" (crea <registro>.detener).
 $ErrorActionPreference = 'Stop'
 $local = Join-Path $env:LOCALAPPDATA 'SGS'
 $registro = Join-Path $local 'vinculo_wincore.log'
@@ -24,37 +23,40 @@ $propio = Test-Path $php
 if (-not $propio) { $php = 'C:\xampp\php\php.exe' }
 $extensiones = if ($propio) { "-n -d extension_dir=`"$(Join-Path $PSScriptRoot 'php\ext')`" -d extension=curl -d extension=openssl -d extension=mbstring " } else { '' }
 
-# Puente de Cobertura (2026-12-04): el mismo vigilante mantiene vivo el puente local de cobertura (appcrm) en
-# http://127.0.0.1:8777, usando el mismo PHP. Es independiente de Wincore: no le reporta nada al SGS;
-# sirve la cara (cobertura-cara.html) y consulta appcrm con la sesión que capturas con el favorito «Capturar sesión».
-$coberturaPrograma = Join-Path $PSScriptRoot 'vinculo_cobertura.php'
+# --- Agente de Cobertura (appcrm) ---
+$coberturaPrograma = Join-Path $PSScriptRoot 'vinculo_cobertura_agente.php'
 $coberturaCfg = Join-Path $PSScriptRoot 'vinculo_cobertura.json'
 $coberturaLog = Join-Path $local 'vinculo_cobertura.log'
+$coberturaDetener = $coberturaLog + '.detener'
 $script:cobertura = $null
 function RevisarCobertura {
     if (-not (Test-Path $coberturaPrograma)) { return }
+    if (Test-Path ($coberturaLog + '.apagado')) { return }   # se apagó a propósito o la clave no sirve: no se relanza hasta abrir "Vinculo Sistema"
     if ($script:cobertura -and -not $script:cobertura.HasExited) { return }
     try {
+        Remove-Item $coberturaDetener -ErrorAction SilentlyContinue
         $psi = New-Object Diagnostics.ProcessStartInfo $php
         $psi.Arguments = "$extensiones`"$coberturaPrograma`" `"$coberturaCfg`" `"$coberturaLog`""
         $psi.WorkingDirectory = $PSScriptRoot
         $psi.UseShellExecute = $false
         $psi.CreateNoWindow = $true
         $script:cobertura = [Diagnostics.Process]::Start($psi)
-        Anotar 'Puente de Cobertura iniciado (http://127.0.0.1:8777).'
-    } catch { Anotar "No se pudo iniciar el puente de Cobertura: $($_.Exception.Message)" }
+        Anotar 'Agente de Cobertura iniciado (SGS/appcrm).'
+    } catch { Anotar "No se pudo iniciar el agente de Cobertura: $($_.Exception.Message)" }
 }
 function DetenerCobertura {
+    # Aviso suave para que el agente haga 'desactivar' en el SGS antes de cerrarse.
+    try { Set-Content -Path $coberturaDetener -Value '1' -Encoding ASCII } catch { }
     if ($script:cobertura -and -not $script:cobertura.HasExited) {
-        try { Stop-Process -Id $script:cobertura.Id -Force -ErrorAction SilentlyContinue } catch { }
+        if (-not $script:cobertura.WaitForExit(4000)) { try { Stop-Process -Id $script:cobertura.Id -Force -ErrorAction SilentlyContinue } catch { } }
     }
-    Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_cobertura.php*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Get-CimInstance Win32_Process -Filter "Name='php.exe'" | Where-Object { $_.CommandLine -like '*vinculo_cobertura_agente.php*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Remove-Item $coberturaDetener -ErrorAction SilentlyContinue
     $script:cobertura = $null
 }
 
 function Anotar($texto) {
     $linea = "[$(Get-Date -Format 'dd/MM HH:mm:ss')] $texto"
-    # El registro no crece sin fin: pasado 1 MB se empieza de nuevo
     if ((Test-Path $registro) -and (Get-Item $registro).Length -gt 1MB) { Set-Content -Path $registro -Value '' -Encoding UTF8 }
     Add-Content -Path $registro -Value $linea -Encoding UTF8
 }
@@ -62,10 +64,6 @@ function Estado($texto) { Set-Content -Path $estadoArchivo -Value $texto -Encodi
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-function RevisarSgs { RevisarCobertura }
-
-# Certificado de Wincore: se conecta con Windows, que lo valida igual que Chrome (con las entidades de la laptop y las intermedias),
-# y guarda esa cadena para el programa. Solo si Windows la aceptó: la verificación nunca se apaga.
 function GuardarCadenaWincore {
     try {
         $datosCfg = Get-Content $config -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -96,19 +94,19 @@ Remove-Item $detener -ErrorAction SilentlyContinue
 Set-Content -Path $pidArchivo -Value $PID
 $reinicios = New-Object System.Collections.Generic.List[datetime]
 Anotar 'Vigilante iniciado.'
-RevisarCobertura          # el puente de Cobertura arranca aunque todavía no esté configurado Wincore
+RevisarCobertura          # el agente de Cobertura arranca aunque todavia no este configurado Wincore
 try {
     while (-not (Test-Path $detener)) {
-        if (-not (Test-Path $config) -or -not (Test-Path $acceso)) { Anotar 'Falta la configuración o la contraseña guardada: abre «Vínculo Wincore».'; Estado 'sin_configurar'; break }
+        if (-not (Test-Path $config) -or -not (Test-Path $acceso)) { Anotar 'Falta la configuracion o la contrasena guardada: abre "Vinculo Sistema".'; Estado 'sin_configurar'; break }
         $datos = Get-Content $acceso -Raw -Encoding UTF8 | ConvertFrom-Json
-        # Sin Wincore (2026-11-26; «solo_phoenix» en equipos instalados antes del 2026-12-05): solo el puente de Cobertura.
+        # Equipo solo para Cobertura (sin Wincore ni VPN): solo el agente de Cobertura.
         if ($datos.sin_wincore -or $datos.solo_phoenix) {
-            Anotar 'Modo sin Wincore: solo el puente de Cobertura.'
+            Anotar 'Modo sin Wincore: solo el agente de Cobertura.'
             Estado 'funcionando'
-            while (-not (Test-Path $detener)) { RevisarSgs; Start-Sleep -Seconds 5 }
+            while (-not (Test-Path $detener)) { RevisarCobertura; Start-Sleep -Seconds 5 }
             break
         }
-        try { $segura = ConvertTo-SecureString $datos.contrasena } catch { Anotar 'No se pudo leer la contraseña guardada (¿otro usuario de Windows?): abre «Vínculo Wincore» y escríbela de nuevo.'; Estado 'contrasena'; break }
+        try { $segura = ConvertTo-SecureString $datos.contrasena } catch { Anotar 'No se pudo leer la contrasena guardada (otro usuario de Windows?): abre "Vinculo Sistema" y escribela de nuevo.'; Estado 'contrasena'; break }
 
         GuardarCadenaWincore
         $psi = New-Object Diagnostics.ProcessStartInfo $php
@@ -126,26 +124,24 @@ try {
             [Array]::Clear($bytes, 0, $bytes.Length)
         } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
         Estado 'funcionando'
-        while (-not $proceso.WaitForExit(5000)) { RevisarSgs }   # mientras atiende Wincore, revisa el puente de Cobertura
+        while (-not $proceso.WaitForExit(5000)) { RevisarCobertura }   # mientras atiende Wincore, revisa el agente de Cobertura
         $codigo = $proceso.ExitCode
         if (Test-Path $detener) { break }
 
-        # (En PowerShell, break y continue dentro de un switch afectan al switch, no al bucle: se usa $seguir.)
         $seguir = $false
         switch ($codigo) {
             0 { Estado 'detenido' }
-            2 { Anotar 'La clave del programa no es válida o fue anulada: genera otra en Consultar puertos y abre «Vínculo Wincore».'; Estado 'clave' }
-            3 { Anotar 'Wincore no aceptó el usuario o la contraseña guardados: abre «Vínculo Wincore» y escríbelos de nuevo.'; Estado 'contrasena' }
+            2 { Anotar 'La clave del programa no es valida o fue anulada: genera otra en Consultar puertos y abre "Vinculo Sistema".'; Estado 'clave' }
+            3 { Anotar 'Wincore no acepto el usuario o la contrasena guardados: abre "Vinculo Sistema" y escribelos de nuevo.'; Estado 'contrasena' }
             default {
                 $espera = if ($codigo -eq 5) { 60 } else { 15 }
-                # Si se cae una y otra vez (más de 10 veces en 10 minutos), se espera 5 minutos para no insistir sin sentido
                 $ahora = Get-Date
                 $reinicios.Add($ahora)
                 $reinicios.RemoveAll({ param($x) ($ahora - $x).TotalMinutes -gt 10 }) | Out-Null
                 if ($reinicios.Count -gt 10) { $espera = 300 }
                 Anotar "Se vuelve a conectar solo en $espera s."
                 Estado 'reconectando'
-                for ($i = 0; $i -lt $espera -and -not (Test-Path $detener); $i++) { Start-Sleep -Seconds 1; RevisarSgs }
+                for ($i = 0; $i -lt $espera -and -not (Test-Path $detener); $i++) { Start-Sleep -Seconds 1; RevisarCobertura }
                 $seguir = $true
             }
         }

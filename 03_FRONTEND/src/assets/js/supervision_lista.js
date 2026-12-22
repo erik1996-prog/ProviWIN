@@ -820,6 +820,63 @@
     return actualizar;
   }
 
+  // Checklist vigente (2026-12-17): al elegir el técnico líder, el checklist sale marcado con el último estado de cada ítem
+  // de esa cuadrilla y el supervisor cambia solo lo distinto. Lo que marcó a mano no se toca; al cambiar de líder se
+  // desmarca solo lo que vino de la cuadrilla anterior. "Estado del vehículo" lo pone la sección del vehículo.
+  function prepararChecklistVigente(prefijo) {
+    const seccion = document.getElementById(prefijo + '_sec_checklist');
+    const t1 = document.getElementById(prefijo + '_tec1_nom');
+    if (!seccion || !t1) return;
+    const aviso = document.createElement('p');
+    aviso.className = 'checklist-vigente-aviso text-muted small mb-2 d-none';
+    const subtitulo = seccion.querySelector('.section-subtitle-bitacora');
+    if (subtitulo) subtitulo.after(aviso); else seccion.prepend(aviso);
+    const filas = () => [...seccion.querySelectorAll('.checklist-row[data-criterio]')];
+    const marcar = (radio, valor) => { radio.checked = valor; radio.dispatchEvent(new Event('change', { bubbles: true })); };
+    const obsDe = (fila) => fila.querySelector('input[name="checklist_observacion[]"]');
+    let pedido = 0;
+    const cargar = async () => {
+      filas().forEach(f => {
+        if (f.dataset.vigente !== '1') return;
+        delete f.dataset.vigente;
+        const r = f.querySelector('input[type="radio"]:checked'); if (r) marcar(r, false);
+        const o = obsDe(f); if (o?.dataset.vigente === '1') { o.value = ''; delete o.dataset.vigente; }
+      });
+      aviso.classList.add('d-none');
+      const lider = listaTecnicos.find(t => t.nombre_tecnico === t1.value && (t.tipo_tecnico == 1 || !t.tipo_tecnico));
+      if (!lider) return;
+      const mio = ++pedido;
+      let r;
+      try { r = await (await fetch(`api/supervisiones.php?action=checklist_vigente&lider_id=${encodeURIComponent(lider.id)}`)).json(); } catch { return; }
+      if (mio !== pedido || r?.status !== 'success') return;
+      let ultima = '';
+      filas().forEach(f => {
+        const item = r.data[f.dataset.criterio];
+        const marcada = f.querySelector('input[type="radio"]:checked');
+        if (!item || f.dataset.criterio === 'Estado del vehículo' || (marcada && f.dataset.motoAuto !== '1')) return;
+        const radio = [...f.querySelectorAll('input[type="radio"]')].find(i => i.value === item.estado);
+        if (!radio) return;
+        marcar(radio, true);
+        f.dataset.vigente = '1';
+        delete f.dataset.motoAuto;
+        const o = obsDe(f);
+        if (o && !o.value && item.observacion && !['Bueno', 'Sí', 'No amerita'].includes(item.estado)) { o.value = item.observacion; o.dataset.vigente = '1'; }
+        if (item.fecha > ultima) ultima = item.fecha;
+      });
+      if (ultima) {
+        aviso.innerHTML = `<i class="bi bi-arrow-repeat me-1"></i>Marcado con el último checklist de esta cuadrilla (${fechaVencTxt(ultima)}). Cambie solo lo que encuentre distinto.`;
+        aviso.classList.remove('d-none');
+      }
+    };
+    seccion.addEventListener('click', (ev) => {
+      const radio = ev.target.closest('.checklist-row[data-vigente] input[type="radio"]');
+      if (radio) delete radio.closest('.checklist-row').dataset.vigente;
+    });
+    seccion.addEventListener('input', (ev) => { if (ev.target.dataset.vigente) delete ev.target.dataset.vigente; });
+    t1.addEventListener('change', cargar);
+    cargar();
+  }
+
   // T2 (2026-10-15): rotan entre cuadrillas, así que se puede elegir cualquiera de la zona. Primero los del partner de la
   // supervisión; los demás muestran su partner actual y, al cerrar la supervisión, pasan a esta cuadrilla.
   // 2026-10-28: solo los de la zona de la supervisión (y los que aún no tienen zona), como el T1.
@@ -877,6 +934,38 @@
     return p ? Boolean(Number(p.habilitado)) : false;
   }
   const CHECKLIST_FALLAS = ['Malo', 'No tiene', 'No', 'Para cambio', 'Mal estado'];
+  // Ítem en falla (2026-12-22, pedido del usuario): si está malo, falta o es para cambio, se exige qué se detectó y la foto;
+  // antes eran opcionales y la observación le llegaba al líder solo con el nombre del ítem, sin saber qué corregir.
+  const estadoFallaChecklist = fila => { const v = fila.querySelector('input.checklist-estado:checked')?.value; return CHECKLIST_FALLAS.includes(v) ? v : ''; };
+  const camposFallaChecklist = fila => ({ obs: fila.querySelector('input[name="checklist_observacion[]"]'), foto: fila.querySelector('input[type="file"][name^="checklist_foto"]') });
+  function marcarFallasChecklist(contenedor) {
+    contenedor?.querySelectorAll('.checklist-row[data-criterio]').forEach(fila => {
+      const falla = Boolean(estadoFallaChecklist(fila)), { obs, foto } = camposFallaChecklist(fila);
+      if (!obs || !foto) return;
+      const cajaObs = obs.closest('.field-bitacora'), cajaFoto = foto.closest('.field-bitacora');
+      cajaObs.querySelector('label').textContent = falla ? 'Qué se detectó *' : 'Observación (opcional)';
+      cajaFoto.querySelector('label').textContent = falla ? 'Foto de evidencia *' : 'Foto (opcional)';
+      obs.placeholder = falla ? 'Ej.: no lo tiene, está roto, le falta una pieza' : 'Detalle sobre esta herramienta';
+      cajaObs.classList.toggle('sgs-campo-pendiente', falla && !obs.value.trim());
+      cajaFoto.classList.toggle('sgs-campo-pendiente', falla && !foto.files?.length);
+      if (!falla) { cajaObs.classList.remove('is-alerta'); cajaFoto.classList.remove('is-alerta'); }
+    });
+  }
+  function faltantesFallasChecklist(contenedor) {
+    const lista = [];
+    contenedor?.querySelectorAll('.checklist-row[data-criterio]').forEach(fila => {
+      const estado = estadoFallaChecklist(fila); if (!estado) return;
+      const { obs, foto } = camposFallaChecklist(fila), item = fila.dataset.criterio;
+      if (obs && !obs.value.trim()) lista.push({ el: obs, texto: `Checklist: «${item}» está en «${estado}». Escriba qué se detectó.` });
+      if (foto && !foto.files?.length) lista.push({ el: foto, texto: `Checklist: «${item}» está en «${estado}». Adjunte la foto de evidencia.` });
+    });
+    return lista;
+  }
+  ['change', 'input'].forEach(tipo => document.addEventListener(tipo, ev => {
+    const seccion = ev.target.closest?.('#new_sec_checklist, #edit_sec_checklist');
+    if (seccion) marcarFallasChecklist(seccion);
+  }));
+  document.addEventListener('reset', ev => { const s = ev.target.querySelector?.('#new_sec_checklist'); if (s) setTimeout(() => marcarFallasChecklist(s)); });
   const checklistTieneFalla = (contenedor) => Boolean(contenedor && [...contenedor.querySelectorAll('input.checklist-estado:checked')].some(r => CHECKLIST_FALLAS.includes(r.value)));
 
   newPartner?.addEventListener('change', () => {
@@ -887,6 +976,7 @@
   // Al cambiar el departamento, la lista de T1 se limita a esa zona.
   // Vencimientos del checklist del formulario nuevo (el id existe cuando la supervisión ya se inició).
   const refrescarVencimientosNuevo = prepararVencimientosChecklist('new', () => newSupervisionId?.value) || (() => {});
+  prepararChecklistVigente('new');
   // 2026-10-31: también al cambiar el tipo de supervisión (en Lima, Callao y Norte Chico define si salen cuadrillas SGI o SGA).
   ['new_dep', 'new_tipo_supervision'].forEach(id => document.getElementById(id)?.addEventListener('change', () => {
     if (!listaTecnicos.length) return;
@@ -3188,6 +3278,7 @@
     activarBuscadorTecnico(editTec1Nom, 1);
     activarBuscadorTecnico(editTec2Nom, 2);
     prepararVencimientosChecklist('edit', rec.id);
+    prepararChecklistVigente('edit');
     filtrarPartners(document.getElementById('edit_partner'), rec.departamento, rec.provincia);
     document.getElementById('edit_empresa')?.addEventListener('change', e => cambiarEmpresa(document.getElementById('edit_partner'), e.target.value,
       () => filtrarPartners(document.getElementById('edit_partner'), rec.departamento, rec.provincia)));
@@ -3725,6 +3816,7 @@
       if (filasIncompletas.length) {
         marcarFaltante(filasIncompletas[0].querySelector('input.checklist-estado'), `Checklist técnico: ${filasIncompletas.length} ${filasIncompletas.length === 1 ? 'ítem' : 'ítems'} sin estado.`);
       }
+      faltantesFallasChecklist(document.getElementById('edit_sec_checklist')).forEach(f => marcarFaltante(f.el, f.texto));
       const firmaChecklist = document.getElementById('edit_checklist_firma_data');
       if (firmaChecklist && !firmaChecklist.value) {
         marcarFaltante(document.getElementById('edit_checklist_firma_canvas') || firmaChecklist, 'Dibuje la firma del supervisor para validar el checklist.');
@@ -3800,6 +3892,7 @@
       const filas = [...formInicio.querySelectorAll('#new_sec_checklist .checklist-row:not(.checklist-venc)')]
         .filter(fila => !fila.querySelector('input.checklist-estado:checked'));
       if (filas.length) agregar(filas[0].querySelector('input.checklist-estado'), `Checklist técnico: ${filas.length} ${filas.length === 1 ? 'ítem' : 'ítems'} sin estado`);
+      faltantesFallasChecklist(document.getElementById('new_sec_checklist')).forEach(f => agregar(f.el, f.texto));
       if (!document.getElementById('new_checklist_firma_data')?.value) agregar(document.getElementById('new_checklist_firma_canvas'), 'Firma del supervisor en el checklist');
       const comentario = document.getElementById('new_checklist_obs_general');
       if (vacio(comentario)) agregar(comentario);

@@ -150,12 +150,11 @@ $needsLeaflet = $page === 'admin_dashboard'
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="SGS WIN">
     <meta name="theme-color" content="#FF5A0A">
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="<?= $assets ?>/vendor/bootstrap-5.3.3/bootstrap.min.css">
+    <link rel="stylesheet" href="<?= $assets ?>/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
     <?php if ($needsLeaflet): ?>
     <link rel="dns-prefetch" href="//server.arcgisonline.com">
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
@@ -193,7 +192,7 @@ $needsLeaflet = $page === 'admin_dashboard'
     </div>
     <?php if ($rol === Auth::ROLE_SUPERVISOR) require FRONTEND_PATH . '/layouts/gps_gate.php'; // GPS obligatorio en campo ?>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="<?= $assets ?>/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
     <script src="<?= $assets ?>/js/main.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
     <script src="<?= $assets ?>/js/app-instalable.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
     <?php if ($abreApp): ?><script src="<?= $assets ?>/js/bienvenida.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>

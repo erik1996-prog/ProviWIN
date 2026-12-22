@@ -1,53 +1,25 @@
-﻿VÍNCULO SISTEMA · SGS
-=====================
+VINCULO SISTEMA (limpio) - puertos (Wincore) + cobertura (appcrm) por el SGS
+==========================================================================
 
-Un solo programa para la laptop que, en segundo plano:
-  - Atiende las consultas de puertos de los supervisores (Wincore, con la VPN).
-  - Abre el puente de Cobertura (appcrm) en http://127.0.0.1:8777 para validar cobertura.
-Arranca solo al encender la laptop y, si Wincore cierra la sesión, vuelve a entrar solo.
+INSTALAR
+  1) Doble clic en 'Instalar.cmd'. (Si sale SmartScreen: Mas informacion > Ejecutar de todos modos.)
+  2) Se instala en %LOCALAPPDATA%\VinculoWincore y crea en el escritorio:
+       'Vinculo Sistema'        -> inicia / configura
+       'Detener Vinculo Sistema'-> detiene
+     Tambien arranca solo al encender la laptop.
 
-INSTALAR (una sola vez)
-  1. Descomprime este paquete (clic derecho > Extraer todo).
-     Si Windows lo bloquea: clic derecho en el .zip > Propiedades > marca "Desbloquear" > Aceptar, y recién extrae.
-  2. Abre la carpeta y haz doble clic en "Instalar" (el de tipo "Script de comandos de Windows").
-  3. Aparecen en el escritorio: "Vínculo Sistema" y "Detener Vínculo Sistema".
-     Ya puedes borrar la carpeta y el .zip.
-  (Si antes tenías "Vínculo Wincore", el instalador quita sus accesos viejos; no se pierde nada de lo guardado.)
+PRIMER USO
+  1) Abre 'Vinculo Sistema' en el escritorio.
+  2) Pon la direccion del SGS y la clave (la misma de Consultar puertos; la clave debe tener
+     los permisos 'Validar cobertura' y 'Conectar desde su laptop').
+  3) Si usas puertos, pon tu usuario y contrasena de Wincore (se guardan cifrados en la laptop).
+  4) Conecta la VPN y captura tu sesion de appcrm con el favorito 'Capturar sesion'.
 
-PRIMERA VEZ QUE LO ABRES (con la VPN conectada)
-  - Dirección de tu SGS: la misma del navegador, sin index.php.
-  - Clave del programa: en el SGS, Supervisiones > Consultar puertos > Programa «Vínculo Wincore» >
-    Crear clave del programa > copia la clave. Pégala con clic derecho.
-  - Tu usuario y contraseña de Wincore (la contraseña no se ve al escribir).
-    (Si esta laptop es SOLO para Cobertura, deja el usuario de Wincore vacío.)
-  Lo que escribas se guarda CIFRADO solo en esta laptop: solo tu usuario de Windows puede leerlo.
-  Nunca sale de la laptop ni llega al SGS.
+QUE HACE
+  - Puertos: igual que siempre (vinculo_wincore.php, sin cambios).
+  - Cobertura: la laptop jala del SGS (cobertura_agente.php), resuelve en appcrm y responde.
+    No hay cara local: el diseno vive en tu sistema. El token nunca sale de la laptop.
 
-PHOENIX Y TELEGRAM
-  Ya no van por la laptop: los maneja n8n en el VPS (Phoenix desde el 05/12/2026 y el bot desde el 08/12/2026).
-
-COBERTURA (favorito, una vez por navegador)
-  El puente de Cobertura arranca solo con el programa. Para usarlo:
-  1. Abre "instalar-capturar-sesion.html" y arrastra el botón a la barra de favoritos del navegador.
-  2. Entra a appcrm (con la VPN), inicia sesión y pulsa el favorito "Capturar sesión".
-  3. Abre http://127.0.0.1:8777 y valida cobertura (Horizontal y Vertical).
-  El token de cobertura nunca sale de la laptop y no llega al SGS.
-
-DESPUÉS
-  No tienes que hacer nada: arranca solo al encender la laptop, sin ventanas.
-  Si Wincore cierra la sesión, vuelve a entrar solo. Si se cae la VPN, reintenta cada minuto.
-
-PARA APAGARLO
-  Doble clic en "Detener Vínculo Sistema" (detiene Wincore y el puente de Cobertura).
-  Para que no arranque al encender: Windows + R > shell:startup > borra "Vínculo Sistema (al encender)".
-
-SI CAMBIAS TU CONTRASEÑA DE WINCORE
-  El programa se detiene solo. Abre "Vínculo Sistema" y escribe la nueva.
-
-SI ALGO FALLA
-  Lo que pasó queda en: %LOCALAPPDATA%\SGS\vinculo_wincore.log  (Cobertura: vinculo_cobertura.log).
-  Ninguno guarda tu contraseña.
-
-NOTA SOBRE EL ANTIVIRUS (Forti)
-  Para desplegarlo en varias laptops, pide a TI que apruebe la carpeta
-  %LOCALAPPDATA%\VinculoWincore en su lista blanca.
+REGISTROS (si algo falla)
+  %LOCALAPPDATA%\SGS\vinculo_wincore.log     (puertos)
+  %LOCALAPPDATA%\SGS\vinculo_cobertura.log   (cobertura)

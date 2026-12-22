@@ -150,7 +150,9 @@ class WinboService {
             if (str_starts_with($e->getMessage(), 'No se encontró')) return null;
             throw $e;
         }
-        return is_array($r['data'] ?? null) ? $r['data'] : null;
+        if (!is_array($r['data'] ?? null)) return null;
+        $r['data']['ticket'] = sgsPrimerTicket($r['data']['ticket'] ?? ''); // la orden puede traer varios: solo el primero
+        return $r['data'];
     }
 
     /**

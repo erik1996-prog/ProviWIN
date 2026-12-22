@@ -17,8 +17,8 @@ $nombre = trim((string)($user['nombres'] ?? '')) ?: (string)($user['nombre'] ?? 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="<?= $assets ?>/vendor/bootstrap-5.3.3/bootstrap.min.css">
+<link rel="stylesheet" href="<?= $assets ?>/vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css">
 <link rel="stylesheet" href="<?= $assets ?>/css/sgs-login.css?v=<?= rawurlencode(ASSET_VERSION) ?>.<?= (int)@filemtime(FRONTEND_PATH . '/assets/css/sgs-login.css') ?>">
 </head>
 <body class="sgs-login">
