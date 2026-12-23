@@ -24,8 +24,7 @@ $canUsePendingMap = Auth::can(Auth::PERM_SUPERVISION_MAP, $effectiveViewUser);
 $canUseFindingsForm = Auth::can(Auth::PERM_FORM_FINDINGS, $effectiveViewUser);
 $canUseChecklistForm = Auth::can(Auth::PERM_FORM_CHECKLIST, $effectiveViewUser);
 $canOrdenesCercanas = Auth::puedeOrdenesCercanas($effectiveViewUser);
-$canPuertosCto = Auth::puedeConsultarPuertos($effectiveViewUser);
-$canCobertura = Auth::puedeValidarCobertura($effectiveViewUser);   // 2026-12-12
+$canValidarCto = Auth::puedeValidarCto($effectiveViewUser);   // 2026-12-23
 
 // Multiempresa (2026-11-26): empresas que este usuario puede supervisar (el administrador, todas).
 require_once BACKEND_PATH . '/config/empresas.php';
@@ -145,8 +144,7 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
         <?php endif; ?>
         <div class="sgs-toolbar-actions">
           <?php if ($canOrdenesCercanas): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalOrdenesCercanas"><i class="bi bi-geo-alt me-1"></i>Órdenes cercanas</button><?php endif; ?>
-          <?php if ($canPuertosCto): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalPuertosCto"><i class="bi bi-hdd-network me-1"></i>Consultar puertos</button><?php endif; ?>
-          <?php if ($canCobertura): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalCobertura"><i class="bi bi-broadcast-pin me-1"></i>Validar cobertura</button><?php endif; ?>
+          <?php if ($canValidarCto): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalValidarCto"><i class="bi bi-telegram me-1"></i>Validar CTO</button><?php endif; ?>
           <?php if ($canUsePendingMap): ?><button class="btn btn-outline-secondary" id="viewPendingRoutesBtn" type="button"><i class="bi bi-map me-1"></i>Ver rutas</button><?php endif; ?>
           <?php if ($canChooseSupervisionColumns): ?><div class="dropdown">
             <button type="button" class="btn btn-outline-secondary sgs-btn-icono" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="btnColumnSelector" title="Columnas visibles" aria-label="Columnas visibles"><i class="bi bi-layout-three-columns"></i></button>
@@ -870,5 +868,4 @@ window.SGS_SUPERVISION = <?= json_encode([
 <script src="03_FRONTEND/src/assets/js/supervision_lista.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
 <?php // 2026-11-26: ventana «Ingresa el número de orden» (archivo aparte; se activa solo si está el botón Nueva supervisión) ?><script src="03_FRONTEND/src/assets/js/orden_phoenix.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
 <?php if ($canOrdenesCercanas): require FRONTEND_PATH . '/layouts/ordenes_cercanas_modal.php'; ?><script src="03_FRONTEND/src/assets/js/ordenes_cercanas.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>
-<?php if ($canPuertosCto): require FRONTEND_PATH . '/layouts/puertos_cto_modal.php'; ?><script src="03_FRONTEND/src/assets/js/puertos_cto.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>
-<?php if ($canCobertura): require FRONTEND_PATH . '/layouts/cobertura_modal.php'; ?><script src="03_FRONTEND/src/assets/js/cobertura.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>
+<?php if ($canValidarCto): require FRONTEND_PATH . '/layouts/validar_cto_modal.php'; ?><script src="03_FRONTEND/src/assets/js/validar_cto.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>

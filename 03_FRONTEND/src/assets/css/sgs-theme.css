@@ -4163,19 +4163,15 @@ body.sgs-nov-abierto { overflow: hidden; }
 .cuad-unir-lista label { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--sgs-border); border-radius: 8px; font-size: 13px; cursor: pointer; }
 .cuad-unir-lista label:has(input:checked) { border-color: var(--sgs-orange); background: var(--sgs-orange-soft); }
 
-/* 72. Consultar puertos de una CTO (2026-11-11, Supervisiones) y la clave del programa «Vínculo Wincore» (2026-11-21: sin favorito). */
+/* 72. Piezas de la consulta de una CTO (pc-*, 2026-11-11). Desde 2026-12-23 las usa Validar CTO: Consultar puertos y la clave del
+   programa «Vínculo Wincore» se quitaron a pedido del usuario. */
 .pc-codigo { text-transform: uppercase; }
-.pc-vinculo { border: 1px solid var(--sgs-border); border-radius: var(--sgs-radius-sm); padding: 10px 12px; }
-.pc-vinculo summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--sgs-ink); }
 /* Resultado compacto (2026-11-11, pedido del usuario: "ocupa mucho espacio, es para consultas"). */
 .pc-ficha { display: grid; gap: 2px; font-size: 13px; margin-bottom: 10px; }
 .pc-ficha-titulo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
 .pc-ubicacion { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .pc-ubicacion .btn { padding: 2px 8px; font-size: 12.5px; }
-.pc-resumen { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; color: var(--sgs-muted); }
-/* Tabla de puertos (2026-11-29; reemplaza las fichas): fila ocupada en rojo suave, libre en verde suave, cifras tabulares. */
-.pc-tabla tr.is-ocupado > td { background: var(--sgs-danger-soft); }
-.pc-tabla tr.is-libre > td { background: var(--sgs-success-soft); }
+/* Tabla de puertos (2026-11-29): cifras tabulares. */
 .pc-tabla .pc-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* 73. Inicio de órdenes (2026-11-19, solo la cuenta principal): estado de la lectura de Phoenix a la izquierda de las acciones,
@@ -4203,8 +4199,8 @@ body.sgs-nov-abierto { overflow: hidden; }
 .table > tbody > tr.io-fila--rojo > * { background: var(--sgs-danger-soft); }
 @media (max-width: 575.98px) { .io-estado { white-space: normal; } }
 
-/* 74. Vínculos en la barra superior (2026-11-19; 2026-12-17 solo «Phoenix»; 2026-12-23 vuelven Puertos y Cobertura, solo
-   con su ícono), a la derecha, para la cuenta principal y quien tenga «Conectar desde su laptop». Solo informa: verde =
+/* 74. Vínculo con Phoenix en la barra superior (2026-11-19; 2026-12-17, pedido del usuario: solo «Phoenix», sin Wincore ni
+   Cobertura), a la derecha, para la cuenta principal y quien tenga «Conectar desde su laptop». Solo informa: verde =
    conectado; rojo suave = sin conexión (el detalle va en el texto al pasar el mouse). (Antes sección 75.) */
 .sgs-vinculos { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .sgs-vinculos + .sgs-topbar-date { margin-left: 0; }
@@ -4212,7 +4208,6 @@ body.sgs-nov-abierto { overflow: hidden; }
     font: 600 12.5px/1.2 var(--sgs-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     background: var(--sgs-danger-soft); color: var(--sgs-danger-dark); }
 .sgs-phx[data-estado="ok"] { background: var(--sgs-success-soft); color: var(--sgs-success-dark); }
-.sgs-phx--icono { padding: 6px 9px; }   /* 2026-12-23: Puertos y Cobertura, solo el ícono (el estado va en el título) */
 @media (max-width: 575.98px) { .sgs-phx { padding: 6px 8px; font-size: 11.5px; } }
 
 /* 75. Hora de carga de las fotos de evidencia (2026-11-25, pedido del usuario): texto pequeño arriba de cada foto. */
@@ -4247,19 +4242,6 @@ body.sgs-nov-abierto { overflow: hidden; }
 .obs-fechas > .form-select { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .obs-fechas-panel { min-width: 320px; }
 .obs-fechas-panel .sgs-segmented { display: inline-flex; }
-
-/* 80. Validar cobertura (2026-12-12, pedido del usuario): mapa para marcar el punto y resultado de appcrm; usa piezas de Consultar puertos (pc-*). */
-.cob-mapa { height: 320px; border: 1px solid var(--sgs-border); border-radius: var(--sgs-radius-sm); }
-@media (max-width: 575.98px) { .cob-mapa { height: 260px; } }
-.cob-coordenadas { font-variant-numeric: tabular-nums; }
-.cob-checks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.cob-tabla tbody tr { cursor: pointer; }
-.cob-ac { position: relative; }
-.cob-lista { position: absolute; top: 100%; left: 0; right: 0; z-index: 1065; max-height: 240px; overflow-y: auto; margin-top: 2px;
-  background: var(--sgs-surface); border: 1px solid var(--sgs-border); border-radius: var(--sgs-radius-sm); box-shadow: 0 8px 24px rgba(20, 20, 20, .12); }
-.cob-lista .list-group-item { border: 0; border-bottom: 1px solid var(--sgs-border); font-size: 13px; text-align: left; }
-.cob-lista .list-group-item:last-child { border-bottom: 0; }
-
 
 /* 81. Estilos que estaban dentro de 7 pantallas (2026-12-14, sistema liviano): ahora se guardan con esta hoja en vez de
    descargarse en cada visita. :where([data-page]) los limita a su pantalla sin cambiar su prioridad. Al tocar una de esas
@@ -4516,3 +4498,17 @@ body.sgs-nov-abierto { overflow: hidden; }
   :where([data-page="usuarios"]) .usr-table td:last-child .sgs-row-actions { width:100%;justify-content:flex-end;padding-top:6px;border-top:1px dashed var(--sgs-border) }
 }
 :where([data-page="usuarios"]) .pw-box { font-family:var(--sgs-font-display);font-weight: 700;font-size:1.35rem;letter-spacing:.06em;padding:12px 16px;border-radius:12px;background:var(--sgs-orange-soft);color:var(--sgs-orange-dark);text-align:center;user-select:all }
+/* 82. Validar CTO (2026-12-23, pedido del usuario): la respuesta del bot de Telegram ordenada. Ubicación con Mapa y Cómo llegar
+   (pc-ubicacion, sección 72), totales en cajas chicas y la sección «Ordenado»: un puerto por fila con la tabla de la sección 72
+   (pc-tabla); en celular, el puerto libre solo con puerto y estado. El texto del bot no se muestra. */
+.cto-kpis { display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px }
+.cto-kpi { display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--sgs-border);border-radius:var(--sgs-radius-sm);background:var(--sgs-surface-alt) }
+.cto-kpi small { font-size:12px;color:var(--sgs-muted) }
+.cto-kpi strong { font-size:20px;font-weight:700;line-height:1.1;color:var(--sgs-ink);font-variant-numeric:tabular-nums }
+.cto-kpi--libre strong { color:var(--sgs-success-dark) }
+.cto-kpi--ocupado strong { color:var(--sgs-danger-dark) }
+.cto-kpi--suspendido strong { color:var(--sgs-warning-dark) }
+.cto-seccion { font-size:13px;font-weight:700;color:var(--sgs-ink) }
+.cto-tabla th, .cto-tabla td { white-space:nowrap }
+@media (max-width: 767.98px) { .cto-tabla td.cto-vacio { display:none } }
+@media (max-width: 575.98px) { .cto-kpis { grid-template-columns:repeat(2,minmax(0,1fr)) } }

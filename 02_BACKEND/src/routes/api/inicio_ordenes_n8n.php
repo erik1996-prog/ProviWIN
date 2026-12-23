@@ -1,6 +1,6 @@
 <?php
 // 02_BACKEND/src/routes/api/inicio_ordenes_n8n.php - Recibe la lectura de Inicio de órdenes que hace n8n en el VPS (2026-12-05).
-// Sin sesión del navegador: n8n se identifica con una clave de programa (sgsw_…, se genera en Consultar puertos → Vínculo),
+// Sin sesión del navegador: n8n se identifica con una clave de programa (sgsw_…, se crea en Mi información → Clave para n8n),
 // en la cabecera X-SGS-Clave o, si Cloudflare la quita, en el cuerpo ("clave"). Solo POST con JSON {dia, leido, total, aviso, ordenes}.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -8,7 +8,7 @@ define('WIN_JSON_RESPONSE', true);
 
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/auth.php';
-require_once __DIR__ . '/../../config/puertos_cto.php';
+require_once __DIR__ . '/../../config/clave_programa.php';
 require_once __DIR__ . '/../../services/InicioOrdenesService.php';
 if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
 
@@ -24,15 +24,15 @@ if (strlen($crudo) > 20 * 1024 * 1024) $salir(413, ['status' => 'error', 'messag
 $d = json_decode($crudo, true);
 if (!is_array($d)) $salir(400, ['status' => 'error', 'message' => 'Se esperaba JSON.']);
 
-$uid = sgsAgenteValidar(trim((string)(($_SERVER['HTTP_X_SGS_CLAVE'] ?? '') ?: ($d['clave'] ?? ''))));
+$uid = sgsClaveValidar(trim((string)(($_SERVER['HTTP_X_SGS_CLAVE'] ?? '') ?: ($d['clave'] ?? ''))));
 if ($uid === null) {
     usleep(500000);
-    $salir(401, ['status' => 'error', 'message' => 'La clave no es válida o fue anulada. Genera una en Consultar puertos → Vínculo.']);
+    $salir(401, ['status' => 'error', 'message' => 'La clave no es válida o fue anulada. Crea una en Mi información → Clave para n8n.']);
 }
 $fila = Database::getConnection()->prepare('SELECT id, rol FROM usuarios WHERE id = ? AND activo = 1');
 $fila->execute([$uid]);
 $usuario = $fila->fetch(PDO::FETCH_ASSOC);
-if (!$usuario || !Auth::puedeVincularWincore(['id' => (int)$usuario['id'], 'rol' => $usuario['rol'], 'is_win_directo' => true])) {
+if (!$usuario || !Auth::puedeVincularPhoenix(['id' => (int)$usuario['id'], 'rol' => $usuario['rol'], 'is_win_directo' => true])) {
     $salir(403, ['status' => 'error', 'message' => 'Esta clave ya no tiene permiso.']);
 }
 

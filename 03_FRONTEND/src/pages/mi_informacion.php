@@ -239,6 +239,23 @@ $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
           <div class="col-12"><div class="alert d-none mb-0" id="pwMsg" role="alert"></div></div>
         </form>
       </div>
+      <?php $verClavePrograma = Auth::puedeVincularPhoenix($sessionUser) && !Auth::verComoActivo(); if ($verClavePrograma): ?>
+      <!-- Clave para n8n (2026-12-23; antes en Consultar puertos): con ella n8n entrega las órdenes de Phoenix. js/clave_programa.js -->
+      <div class="card p-3 p-md-4" id="cardClavePrograma">
+        <div class="sgs-section-head"><i class="bi bi-key"></i><h2>Clave para n8n</h2></div>
+        <p class="text-muted small mb-2">n8n la usa para entregar al sistema las órdenes de Phoenix. Al crearla se muestra una sola vez: cópiala y pégala en n8n. Crear otra o anularla deja sin efecto la anterior.</p>
+        <span class="d-block small text-muted mb-3" id="clEstado" role="status">Revisando…</span>
+        <div class="alert alert-warning py-2 px-3 small mb-3 d-none" id="clCaja">
+          <strong>Copia tu clave y pégala en n8n.</strong> Solo se muestra ahora:
+          <div class="d-flex gap-2 mt-2"><input class="form-control form-control-sm" id="clTexto" readonly aria-label="Clave para n8n">
+            <button type="button" class="btn btn-outline-secondary btn-sm" id="clCopiar"><i class="bi bi-clipboard me-1"></i>Copiar</button></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-outline-secondary" id="clGenerar"><i class="bi bi-key me-1"></i>Crear clave</button>
+          <button type="button" class="btn btn-outline-danger d-none" id="clAnular"><i class="bi bi-x-circle me-1"></i>Anular clave</button>
+        </div>
+      </div>
+      <?php endif; ?>
       <?php if (Auth::esCuentaPrincipal($profileUserId) && !Auth::verComoActivo()): ?>
       <!-- Respaldo de la base de datos (2026-11-01): solo el administrador general; api/respaldos.php -->
       <div class="card p-3 p-md-4" id="cardRespaldos">
@@ -284,4 +301,5 @@ $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
   </div>
 </div>
 <script src="03_FRONTEND/src/assets/js/mi_informacion.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
+<?php if ($verClavePrograma): ?><script src="03_FRONTEND/src/assets/js/clave_programa.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>
 

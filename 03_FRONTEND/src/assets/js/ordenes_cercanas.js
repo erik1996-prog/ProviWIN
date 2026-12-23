@@ -6,8 +6,10 @@
   const $ = id => document.getElementById(id);
   const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => Number(n).toLocaleString('es-PE');
-  const HILOS = 3, GPS_SEGUNDOS = 12, GPS_BUENA = 30, GPS_ACEPTABLE = 150;
-  const A = { fecha: '', yo: null, precision: Infinity, puntos: [], vistos: new Set(), escaneando: false, preparando: false, turno: 0 };
+  // GPS (2026-12-23, pedido del usuario): hasta 12 s para la primera lectura útil y luego sigue afinando hasta ±20 m o 1 minuto.
+  // Verde hasta ±50 m, amarillo («aproximada») hasta ±150 m y rojo de ahí para arriba (antes ±132 m salía en verde).
+  const HILOS = 3, GPS_PRIMERA = 12, GPS_AFINAR = 60, GPS_BUENA = 20, GPS_PRECISA = 50, GPS_ACEPTABLE = 150;
+  const A = { fecha: '', yo: null, precision: Infinity, afinando: false, puntos: [], vistos: new Set(), escaneando: false, preparando: false, turno: 0 };
 
   const estado = (id, tipo, texto) => { $(id).dataset.estado = tipo; $(id).textContent = texto; };
   // Un escaneo cada 10 minutos (2026-11-26, pedido del usuario): el servidor lo controla y avisa cuánto falta; aquí el botón lo
@@ -36,27 +38,51 @@
     return d;
   }
 
-  // Escucha el GPS unos segundos y se queda con la lectura más precisa.
-  const ubicar = () => new Promise((ok, mal) => {
-    if (!navigator.geolocation) return mal(new Error('Este navegador no permite detectar la ubicación.'));
-    let mejor = null, id = null, fin = null;
-    const cerrar = () => {
-      navigator.geolocation.clearWatch(id); clearTimeout(fin);
-      mejor ? ok(mejor) : mal(new Error('No se pudo detectar tu ubicación. Permítela y pulsa Reintentar.'));
-    };
-    id = navigator.geolocation.watchPosition(p => {
-      if (!mejor || p.coords.accuracy < mejor.precision) {
-        mejor = { lat: p.coords.latitude, lon: p.coords.longitude, precision: p.coords.accuracy };
-        estado('ocUbicacion', 'buscando', `Afinando tu ubicación… ±${Math.round(mejor.precision)} m`);
+  // Qué tan exacta es tu ubicación, a la vista: verde hasta ±50 m, amarillo hasta ±150 m, rojo más.
+  const mostrarUbicacion = (texto = 'Ubicación detectada') => {
+    const m = `±${Math.round(A.precision)} m`, mas = A.afinando ? ', afinando…' : '';
+    if (A.precision <= GPS_PRECISA) estado('ocUbicacion', 'ok', `${texto} (${m})`);
+    else if (A.precision <= GPS_ACEPTABLE) estado('ocUbicacion', 'baja', `${texto} (${m}): aproximada${mas}`);
+    else estado('ocUbicacion', 'error', `${texto} (${m}): poco precisa${mas || '. Activa la ubicación precisa del celular'}`);
+  };
+  // GPS mientras la ventana está abierta: la primera lectura útil (hasta ±150 m, o la mejor a los 12 s) deja escanear y se sigue
+  // afinando hasta ±20 m o 1 minuto. Una mejora clara (20 % más precisa) o un cambio de lugar real (más allá de ambos márgenes)
+  // reordena la lista sola. Al cerrar la ventana se apaga, para cuidar la batería.
+  let gpsId = null, gpsFin = null;
+  const pararGps = () => {
+    if (gpsId !== null) navigator.geolocation.clearWatch(gpsId);
+    clearTimeout(gpsFin); gpsId = null;
+    if (A.afinando) { A.afinando = false; if (A.yo) mostrarUbicacion(); }
+  };
+  const escucharGps = () => new Promise(listo => {
+    if (!navigator.geolocation) {
+      if (!A.yo) estado('ocUbicacion', 'error', 'Este navegador no permite detectar la ubicación.');
+      return listo();
+    }
+    pararGps();
+    A.afinando = true;
+    const sinPermiso = () => { if (!A.yo) estado('ocUbicacion', 'error', 'No se pudo detectar tu ubicación. Permítela y pulsa Reintentar.'); };
+    const primera = setTimeout(() => { sinPermiso(); listo(); }, GPS_PRIMERA * 1000);
+    gpsId = navigator.geolocation.watchPosition(p => {
+      const nueva = { lat: p.coords.latitude, lon: p.coords.longitude }, acc = p.coords.accuracy, primeraVez = !A.yo;
+      const seMovio = !primeraVez && distancia(A.yo, nueva) * 1000 > A.precision + acc;
+      if (primeraVez || seMovio || acc < A.precision * 0.8) {
+        A.yo = nueva; A.precision = acc;
+        mostrarUbicacion();
+        if (!A.preparando) { if (primeraVez) botones(); pintar(); buscarCasas(); }
       }
-      if (mejor.precision <= GPS_BUENA) cerrar();
-    }, e => { if (e.code === e.PERMISSION_DENIED) cerrar(); }, { enableHighAccuracy: true, timeout: GPS_SEGUNDOS * 1000, maximumAge: 0 });
-    fin = setTimeout(cerrar, GPS_SEGUNDOS * 1000);
+      if (A.precision <= GPS_ACEPTABLE) { clearTimeout(primera); listo(); }
+      if (A.precision <= GPS_BUENA) pararGps();
+    }, e => {
+      if (e.code !== e.PERMISSION_DENIED) return;   // sin señal un momento: sigue intentando hasta el minuto
+      pararGps(); clearTimeout(primera); sinPermiso(); listo();
+    }, { enableHighAccuracy: true, maximumAge: 0 });
+    gpsFin = setTimeout(pararGps, GPS_AFINAR * 1000);
   });
 
   // Ubicación al día (2026-11-20, pedido del usuario): main.js guarda la última ubicación buena del usuario mientras tiene abierta
   // CUALQUIER pantalla del SGS. Si es reciente (menos de 2 min) y precisa, se usa al instante y el GPS sigue afinando por detrás
-  // (si se movió más de 50 m o mejora la precisión, la lista se reordena sola). La fecha y el GPS se buscan a la vez.
+  // (si se movió de verdad o la precisión mejora, la lista se reordena sola). La fecha y el GPS se buscan a la vez.
   const guardada = () => {
     const m = document.querySelector('meta[name="sgs-ubicacion"]');
     if (!m) return null;
@@ -70,20 +96,12 @@
     A.preparando = true; A.fecha = ''; A.yo = null; botones();
     estado('ocFecha', 'buscando', 'Detectando la fecha de hoy desde internet…');
     const g = guardada();
+    A.precision = Infinity;
     if (g) {
       A.yo = { lat: g.lat, lon: g.lon }; A.precision = g.acc;
-      estado('ocUbicacion', 'ok', `Tu ubicación de hace ${Math.max(1, Math.round((Date.now() - g.t) / 1000))} s (±${Math.round(g.acc)} m)`);
+      mostrarUbicacion(`Tu ubicación de hace ${Math.max(1, Math.round((Date.now() - g.t) / 1000))} s`);
     } else estado('ocUbicacion', 'buscando', 'Detectando tu ubicación…');
-    const gps = ubicar().then(p => {
-      if (A.yo && distancia(A.yo, p) < 0.05 && p.precision >= A.precision) {   // no cambió: se deja la que ya estaba
-        estado('ocUbicacion', 'ok', `Ubicación detectada (±${Math.round(A.precision)} m)`);
-        return false;
-      }
-      A.yo = { lat: p.lat, lon: p.lon }; A.precision = p.precision;
-      const buena = p.precision <= GPS_ACEPTABLE;
-      estado('ocUbicacion', buena ? 'ok' : 'baja', `Ubicación detectada (±${Math.round(p.precision)} m)${buena ? '' : ': poco precisa'}`);
-      return true;
-    }, x => { if (!A.yo) estado('ocUbicacion', 'error', x.message); return false; });
+    const gps = escucharGps();
     try {
       const r = await api('action=fecha');
       A.fecha = r.fecha;
@@ -92,9 +110,8 @@
       $('ocGrupoFiltro').classList.toggle('d-none', r.grupos.length < 2);
       estado('ocFecha', 'ok', `Fecha de hoy: ${A.fecha}`);
     } catch (x) { estado('ocFecha', 'error', x.message); }
-    if (!A.yo) await gps;                 // sin ubicación guardada se espera al GPS; con ella, el GPS sigue afinando por detrás
+    if (!A.yo) await gps;                 // sin ubicación guardada se espera la primera lectura útil; el GPS sigue afinando por detrás
     A.preparando = false; botones(); pintar();
-    gps.then(cambio => { if (cambio) { pintar(); buscarCasas(); } });
   }
 
   const distancia = (a, b) => {
@@ -318,7 +335,8 @@
     $('ocEstadoBtn').textContent = marcados().map(c => c.nextElementSibling.textContent).join(', ') || 'Elige estados';
     reiniciar();
   });
-  modal.addEventListener('show.bs.modal', () => { if (!(A.fecha && A.yo)) preparar(); });
-  modal.addEventListener('hidden.bs.modal', () => { A.turno++; A.escaneando = false; botones(); clearInterval(relojEspera); });
+  // Al volver a abrir la ventana, el GPS vuelve a afinar (antes quedaba la ubicación de la primera vez aunque te hubieras movido).
+  modal.addEventListener('show.bs.modal', () => { if (!(A.fecha && A.yo)) preparar(); else escucharGps(); });
+  modal.addEventListener('hidden.bs.modal', () => { A.turno++; A.escaneando = false; pararGps(); botones(); clearInterval(relojEspera); });
 
 })();

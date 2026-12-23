@@ -20,13 +20,13 @@ function sgs_module(): string
 {
     static $map = [
         'supervision_lista' => 'SUP', 'supervision_registro' => 'SUP', 'supervisiones' => 'SUP',
-        'tecnicos' => 'SUP', 'ubigeo' => 'SUP', 'ordenes_cercanas' => 'SUP', 'inicio_ordenes' => 'SUP', 'puertos_cto' => 'SUP', 'cobertura' => 'SUP', 'cancelaciones_import' => 'SUP',
+        'tecnicos' => 'SUP', 'ubigeo' => 'SUP', 'ordenes_cercanas' => 'SUP', 'inicio_ordenes' => 'SUP', 'validar_cto' => 'SUP', 'cancelaciones_import' => 'SUP',
         'admin_dashboard' => 'DSH', 'dashboard' => 'DSH',
         'timeline_supervisores' => 'TML', 'asistencia' => 'TUR',
         'registro_observaciones' => 'OBS', 'observaciones_partner' => 'OBS', 'control_observaciones' => 'OBS',
         'observaciones' => 'OBS', 'observaciones_pdf' => 'OBS', 'observaciones_export' => 'OBS',
         'auth' => 'AUT', 'login' => 'AUT',
-        'notificaciones' => 'NOT', 'health' => 'SYS', 'error_tickets' => 'FRT',
+        'notificaciones' => 'NOT', 'health' => 'SYS', 'clave_programa' => 'SYS', 'error_tickets' => 'FRT',
         'usuarios' => 'USR',
     ];
     $script = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''), '.php');
