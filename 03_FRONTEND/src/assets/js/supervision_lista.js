@@ -3170,7 +3170,7 @@
                    <button class="btn-bitacora btn-ghost-bitacora" id="reopenBtn" type="button" style="color:var(--win-dark);border-color:var(--win-border);">Reabrir</button>
                    <button class="btn-bitacora btn-orange-bitacora" id="saveProgressBtn" type="button">Guardar cambios</button>
                  </span>`
-              : `<span class="badge bg-success p-2">Supervisión finalizada · solo el administrador puede editarla</span>`)
+              : `<span class="badge bg-success p-2">Supervisión finalizada · solo puede corregirla quien tenga el permiso</span>`)
             : (isFinished && forceAdminEdit
               ? `<button class="btn-bitacora btn-ghost-bitacora" id="btnCancelarCorreccion" type="button">Cancelar</button>
                  <button class="btn-bitacora btn-orange-bitacora" id="saveProgressBtn" type="button"><i class="bi bi-check2 me-1"></i>Guardar corrección</button>`

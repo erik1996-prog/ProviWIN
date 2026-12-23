@@ -7,6 +7,7 @@
     let healthFailures = 0;
     let healthBanner = null;
     let healthTimer = 0;
+    const fallosDeRed = new Set();   // 2026-12-23: un reporte por dirección y página (sin señal, el guardado automático reintenta y llenaba los registros)
 
     const showHealth = (message) => {
         if (!healthBanner) {
@@ -73,7 +74,10 @@
             // caída de conexión, no se avisa ni se reporta (2026-12-04: salía el banner al eliminar una supervisión).
             if (error?.name === 'AbortError') throw error;
             if (!isMonitoringRequest) {
-                report('Fallo de red', `No se pudo conectar con ${url}`, error?.stack || error?.message || '');
+                if (!fallosDeRed.has(url)) {
+                    fallosDeRed.add(url);
+                    report('Fallo de red', `No se pudo conectar con ${url}`, error?.stack || error?.message || '');
+                }
                 healthFailures = 2;
                 showHealth('No fue posible conectar con el sistema. Se verificará la conexión automáticamente.');
                 scheduleHealth(5000);

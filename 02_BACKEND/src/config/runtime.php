@@ -213,3 +213,20 @@ function sgsPrimerTicket(?string $texto): string {
     if (preg_match('/[A-Za-z]+-\d+/', $texto, $m)) return mb_substr($m[0], 0, 50);   // formato VTEXT-50185793
     return mb_substr(preg_split('/[\s,;|\/]+/', $texto)[0], 0, 50);                   // otro formato: hasta el primer separador
 }
+
+/**
+ * Código de supervisión libre (2026-12-23). Con 4 cifras al azar (SUP-AAAAMMDD-NNNN) a veces salía uno ya usado ese día:
+ * la base lo rechazaba («Duplicate entry … uq_supervisiones_codigo_supervision») y la supervisión no se creaba. Se prueba
+ * hasta dar con uno libre (búsqueda por el índice único, instantánea); un día con miles de códigos pasa a uno más largo.
+ */
+function sgsCodigoSupervisionLibre(PDO $pdo): string {
+    $st = $pdo->prepare('SELECT 1 FROM supervisiones WHERE codigo_supervision = :c LIMIT 1');
+    for ($intento = 0; $intento < 20; $intento++) {
+        $codigo = 'SUP-' . date('Ymd') . '-' . random_int(1000, 9999);
+        $st->execute([':c' => $codigo]);
+        $usado = $st->fetchColumn();
+        $st->closeCursor();
+        if (!$usado) return $codigo;
+    }
+    return 'SUP-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+}

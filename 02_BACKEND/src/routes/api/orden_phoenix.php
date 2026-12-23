@@ -37,5 +37,7 @@ try {
         : ['status' => 'error', 'message' => 'No se encontró esa orden en Phoenix. Revisa el número o continúa y llena los datos a mano.']);
 } catch (Throwable $e) {
     win_log_error('orden_phoenix', $e->getMessage());
-    $responder(['status' => 'error', 'sin_phoenix' => true, 'message' => 'No se pudo consultar Phoenix: ingresa los datos de la orden manualmente.']);
+    $responder(['status' => 'error', 'sin_phoenix' => true, 'message' => $e->getMessage() === WinboService::SIN_DATOS
+        ? 'Phoenix no devolvió datos de esa orden: revisa el número o ingresa los datos manualmente.'
+        : 'No se pudo consultar Phoenix: ingresa los datos de la orden manualmente.']);
 }

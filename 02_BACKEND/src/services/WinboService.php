@@ -15,6 +15,7 @@ class WinboService {
     /** Grupos: GP = provincia (instalaciones y visitas técnicas) · SGI = Lima instalaciones · SGA = Lima visitas técnicas. */
     public const GRUPOS = ['GP', 'SGI', 'SGA'];
     public const SIN_SESION = 'Phoenix no está conectado: falta configurar n8n en el sistema (09_CONFIG/phoenix_n8n.json).';
+    public const SIN_DATOS = 'Phoenix no devolvió datos en este momento. Intenta de nuevo en unos minutos.';
     /** Órdenes por consulta de casas (cada una pesa en Phoenix). */
     public const CASAS_POR_PEDIDO = 6;
     /** Empresas de Phoenix que se pueden actualizar (Cuadrillas técnicas): id => nombre. */
@@ -73,7 +74,11 @@ class WinboService {
         if ($r === false) throw new RuntimeException('n8n no respondió: ' . $err);
         $j = json_decode((string)$r, true);
         if (!is_array($j)) throw new RuntimeException("n8n respondió algo inesperado (HTTP $http). Revisa que el flujo «Phoenix SGS» esté activo.");
-        if (($j['status'] ?? '') !== 'success') throw new RuntimeException((string)($j['message'] ?? 'n8n no pudo consultar Phoenix.'));
+        if (($j['status'] ?? '') !== 'success') {
+            $mensaje = (string)($j['message'] ?? 'n8n no pudo consultar Phoenix.');
+            // 2026-12-23: así responde n8n cuando su flujo termina sin datos de Phoenix; antes el supervisor veía ese texto en inglés.
+            throw new RuntimeException(stripos($mensaje, 'No item to return') !== false ? self::SIN_DATOS : $mensaje);
+        }
         return $j;
     }
 

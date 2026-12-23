@@ -487,8 +487,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         }
     }
 
-    // Generar código de supervisión único (SUP-AAAAMMDD-RAND)
-    $codigoSupervision = 'SUP-' . date('Ymd') . '-' . rand(1000, 9999);
+    // Código de supervisión: el de la que se edita o uno libre al crearla (sgsCodigoSupervisionLibre, 2026-12-23).
+    $codigoSupervision = '';
 
     // PASO 1: Datos Generales
     $derivacionOrden = !empty($input['derivacion_orden']) ? $input['derivacion_orden'] : 'Autogestión';
@@ -947,7 +947,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
             if ($esCorreccionAdmin) {
                 win_log_error('audit_supervision_corrected', 'Supervisión finalizada corregida por el administrador', ['target_id' => $editId, 'actor_id' => (int)($user['id'] ?? 0)]);
             }
-            $codigoSupervision = $existingSupervision['codigo_supervision'] ?: $codigoSupervision;
+            $codigoSupervision = $existingSupervision['codigo_supervision'] ?: sgsCodigoSupervisionLibre($pdo);
             $supervisorActualizacionId = (int)$existingSupervision['supervisor_id'];
             if (($user['rol'] ?? '') === Auth::ROLE_SUPERVISOR
                 && $existingSupervision['estado_supervision'] === 'Pendiente'
@@ -1185,6 +1185,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 ':id' => $editId
             ]);
         } else {
+            $codigoSupervision = sgsCodigoSupervisionLibre($pdo);
             $stmt = $pdo->prepare("
                 INSERT INTO supervisiones (
                     codigo_supervision, fecha_registro, supervisor_id,
@@ -1961,7 +1962,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'iniciar_nueva') {
     }
     $zonas = sgsUserZones((int)$user['id']);
     $departamento = is_array($zonas) && count($zonas) === 1 ? sgsDepartamentoDeZona($zonas[0]) : '';
-    $codigo = 'SUP-' . date('Ymd') . '-' . random_int(1000, 9999);
+    $codigo = sgsCodigoSupervisionLibre($pdo);
     $pdo->beginTransaction();
     try {
         $pdo->prepare("INSERT INTO supervisiones (codigo_supervision, fecha_registro, supervisor_id, derivacion_orden, tipo_servicio, departamento, provincia, distrito,
