@@ -1,5 +1,16 @@
 # Secretos y configuración local
 .env
+# Archivos con claves o datos personales, nunca al repositorio (2026-12-23): copias del config del hosting, el script
+# de cambios de base, la conexión con n8n y los destinos de los reportes (números de WhatsApp, IDs de Telegram).
+/config.php
+/aplicar_cambios.php
+/phoenix_n8n.json
+02_BACKEND/src/config/*.bak
+09_CONFIG/phoenix_n8n.json
+09_CONFIG/inicio_ordenes_*.json
+.agents/
+.postman/
+postman/
 
 # Logs y estado de ejecución
 08_LOGS/**/*.log

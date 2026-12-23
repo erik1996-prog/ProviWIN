@@ -33,6 +33,8 @@ define('BRAND_COLOR', '#FF5A0A');
 define('BRAND_RGB', '255, 90, 10');
 
 // Base de datos: se comparte win_telecom_db con el sistema de origen.
+// Conexión: los datos reales van en el .env (local) o en la configuración del servidor, nunca aquí: este archivo va a
+// GitHub (2026-12-23, la contraseña había quedado publicada).
 define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
 define('DB_PORT', getenv('DB_PORT') ?: '3306');
 define('DB_USER', getenv('DB_USER') ?: 'root');
