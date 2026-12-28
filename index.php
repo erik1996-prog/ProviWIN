@@ -35,6 +35,7 @@ $isPartnerSupervisor = ($rol === Auth::ROLE_JEFE_OPERACIONES) || ($rol === Auth:
 $allowedViews = [
     'supervision_lista'      => ['file' => 'supervision_lista.php',      'title' => 'Supervisiones',            'perm' => Auth::PERM_SUPERVISION_VIEW],
     'supervision_registro'   => ['file' => 'supervision_lista.php',      'title' => 'Registro de supervisión',  'perm' => Auth::PERM_SUPERVISION_VIEW],
+    'casos_vt'               => ['file' => 'casos_vt.php',               'title' => 'Casos de visita técnica',  'perm' => Auth::PERM_CASOS_VT_VIEW],
     'admin_dashboard'        => ['file' => 'admin_dashboard.php',        'title' => 'Dashboard de supervisiones', 'perm' => Auth::PERM_DASHBOARD_VIEW],
     'cuadrillas'             => ['file' => 'cuadrillas.php',             'title' => 'Técnicos y cuadrillas',    'perm' => Auth::PERM_CUADRILLAS_VIEW],
     'examenes'               => ['file' => 'examenes.php',               'title' => 'Exámenes',                 'perm' => Auth::PERM_EXAMENES_VIEW],
@@ -61,13 +62,16 @@ $allowedViews = [
 // sin turno activo la API no le permite registrar supervisiones. Sin ese permiso no ve Mi turno (2026-11-05).
 $isDirectSupervisorView = Auth::registraTurno($user);
 $canMonitorShifts = Auth::puede(Auth::PERM_TURNOS_MONITOR, $user); // 2026-11-10: según Permisos (antes fijo por tipo de usuario)
+// Pantalla de inicio. 2026-12-24: quien solo tiene Casos de visita técnica (Back Office) empieza ahí y no en Mi información.
+$inicio = $isDirectSupervisorView ? 'asistencia'
+    : (!Auth::can(Auth::PERM_SUPERVISION_VIEW, $user) && Auth::puede(Auth::PERM_CASOS_VT_VIEW, $user) ? 'casos_vt' : 'supervision_lista');
 // Vencimientos (2026-10-15): quedaron dentro de Cuadrillas; la dirección antigua lleva a las cuadrillas con alertas.
 if ($page === 'vencimientos') {
     header('Location: index.php?page=cuadrillas&docs=alerta');
     exit;
 }
 if (!array_key_exists($page, $allowedViews) || ($page === 'inicio_ordenes' && !Auth::puedeInicioOrdenes($user))) {
-    $page = $isDirectSupervisorView ? 'asistencia' : 'supervision_lista';
+    $page = $inicio;
 }
 // Turnos: quien registra su turno o quien tiene "Monitor de turnos" en Permisos. Partners no.
 if ($page === 'asistencia' && !$isDirectSupervisorView && !$canMonitorShifts) {
@@ -105,6 +109,7 @@ $pageDescriptions = [
     'supervision_lista' => $isPartnerSupervisor
         ? 'Órdenes que WIN te asignó. Atiéndelas dentro de las 24 horas; si vence el plazo, la orden se bloquea.'
         : 'Bitácora de supervisiones de campo: registro, asignación a partners y seguimiento.',
+    'casos_vt' => 'Avería, Post venta y Back Office de Lima: escritorio los deriva a campo y valida lo que campo informa.',
     'registro_observaciones' => 'Hallazgos de campo y de checklist, con sus descargos y plazos de respuesta.',
     'admin_dashboard' => 'Indicadores de supervisión, cobertura geográfica, productividad y matriz mensual.',
     'dashboard_lluvias' => 'Clima por zona: días de lluvia, horas, calendario del mes y bitácora (quién avisó, quién cerró y qué hacían).',

@@ -1,0 +1,479 @@
+// 03_FRONTEND/src/assets/js/casos_vt.js - Casos de visita técnica (2026-12-24; completo el 2026-12-28; por ahora solo Lima).
+// Pantalla: pages/casos_vt.php; API: api/casos_vt.php (ahí se validan todas las reglas; aquí solo se muestra lo que toca).
+// - Lista de 50 en 50 con filtros y pestañas por tipo de VT.
+// - Tablero (escritorio): supervisores de campo en turno hoy con sus casos pendientes; se arrastra una tarjeta a un supervisor
+//   (derivar) o a «Por asignar». Se actualiza cada 60 s solo si está a la vista (nunca con la pestaña oculta).
+// - Ventana del caso: muestra cada bloque según lo elegido (como el prototipo del equipo VT) y deja editar solo lo que a cada
+//   quien le toca: escritorio todo, campo su parte, Back Office su solicitud mientras siga «Por revisar».
+(() => {
+    const $ = (id) => document.getElementById(id);
+    if (!$('casosVt')) return;
+    const D = window.SGS_CASOS_VT, P = D.permisos;
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fecha = (v) => { const [a, m, d] = String(v || '').slice(0, 10).split('-'); return d ? `${d}/${m}/${a}` : '—'; };
+    const fechaHora = (v) => (v ? `${fecha(v)} ${String(v).slice(11, 16)}` : '—');
+    const hace = (m) => (m < 60 ? `hace ${m} min` : `hace ${Math.floor(m / 60)} h ${m % 60} min`);
+    const mapa = (co) => (co ? `<a class="cvt-mapa" href="https://www.google.com/maps?q=${encodeURIComponent(co)}" target="_blank" rel="noopener"><i class="bi bi-geo-alt me-1"></i>Ver mapa</a>` : '');
+    const COLOR = Object.assign({}, ...Object.values(D.estados));
+    const insignia = (texto, color) => `<span class="badge bg-${color}">${esc(texto)}</span>`;
+    const causa = (c) => c.motivo_cancelacion || c.solicitud || '';
+    const pedir = async (url, datos) => {
+        const r = await (await fetch(url, datos ? { method: 'POST', body: datos } : {})).json().catch(() => null);
+        if (!r) throw new Error('No se pudo conectar. Inténtalo otra vez.');
+        if (r.status !== 'success') throw Object.assign(new Error(r.message || 'No se pudo completar.'), { campo: r.campo });
+        return r;
+    };
+    const avisar = (e) => window.showToast?.(e.message, 'error');
+    const listo = (m) => window.showToast?.(m, 'success');
+
+    // Supervisores de campo (escritorio y líderes): turno de hoy, último registro y casos pendientes
+    let supervisores = D.supervisores, supervisoresEn = Date.now();
+    const supervisor = (id) => supervisores.find((s) => s.id === id);
+    const ubicTexto = (s) => (s?.ultimo ? `${s.ultimo.lugar}${s.ultimo.direccion ? ', ' + s.ultimo.direccion : ''} (${hace(s.ultimo.minutos)})` : 'Sin registros hoy');
+    const refrescarSupervisores = async () => {
+        try { supervisores = (await pedir('api/casos_vt.php?action=supervisores')).data; supervisoresEn = Date.now(); } catch (e) { avisar(e); }
+    };
+
+    // ---------- Lista ----------
+    const filtro = { tipo: '', offset: 0 };
+    let turno = 0, espera = 0, listaVieja = false;
+    const celdaCaso = (c) => `<button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver="${c.id}">${esc(c.codigo)}</button>`
+        + (c.tipo === 'Back Office'
+            ? `<small class="d-block">${esc(c.solicitante_nombre)}</small><small class="d-block text-muted">DNI ${esc(c.solicitante_dni)}</small>`
+            : `<small class="d-block">${esc(c.ticket || 'Sin ticket')}</small><small class="d-block text-muted">${esc([c.partner, c.cuadrilla].filter(Boolean).join(', ') || '—')}</small>`);
+    const celdaEscritorio = (c) => (c.estado_escritorio ? insignia(c.estado_escritorio, COLOR[c.estado_escritorio] || 'primary') : insignia('Por revisar', 'warning'))
+        + (c.fecha_visita ? `<small class="d-block">Visita: ${fecha(c.fecha_visita)}</small>` : '')
+        + (c.autorizacion ? `<small class="d-block text-muted">${esc(c.autorizacion)}</small>` : '')
+        + (P.todos ? `<small class="d-block text-muted">${c.escritorio ? 'A cargo: ' + esc(c.escritorio) : 'En la bandeja de escritorio'}</small>` : '');
+    const celdaSupervisor = (c) => {
+        if (!c.supervisor) return '<span class="text-muted">Sin asignar</span>';
+        const s = supervisor(c.supervisor_id);
+        return `<div class="fw-bold">${esc(c.supervisor)}</div>`
+            + (P.gestionar || P.todos ? `<small class="d-block text-muted">Último registro: ${esc(ubicTexto(s))}</small>${s?.ultimo ? mapa(s.ultimo.coordenada) : ''}` : '');
+    };
+    const celdaCampo = (c) => {
+        if (c.estado_escritorio !== D.derivado) return '<span class="text-muted">No aplica</span>';
+        if (c.estado_campo === 'En validación') return insignia('En validación', 'warning');
+        let h = c.estado_campo ? insignia(c.estado_campo, COLOR[c.estado_campo] || 'primary') : insignia('Pendiente de atención', 'warning');
+        if (c.estado_campo && !P.solo_bo) {
+            h += `<small class="d-block">${c.validacion_campo === 'Confirmado' ? '<i class="bi bi-check2-circle me-1"></i>Confirmado'
+                : c.puede.validar ? `<button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver="${c.id}">Validar</button>` : 'Por validar'}</small>`;
+        } else if (c.devuelto) h += '<small class="d-block text-danger">Devuelto por escritorio</small>';
+        if (c.fecha_visita_campo) h += `<small class="d-block">Visita: ${fecha(c.fecha_visita_campo)}</small>`;
+        if (c.autorizacion_campo) h += `<small class="d-block text-muted">${esc(c.autorizacion_campo)}</small>`;
+        return h;
+    };
+    const fila = (c) => `<tr>
+        <td data-label="Caso">${celdaCaso(c)}</td>
+        <td data-label="Tipo y motivo"><div class="fw-bold">${esc(c.tipo)}</div><small>${esc(causa(c))}</small></td>
+        <td data-label="Cliente"><div class="fw-bold">${esc(c.distrito)}</div><small class="d-block text-muted">${esc(c.direccion)}</small>${mapa(c.coordenada)}</td>
+        <td data-label="Registro"><div>${esc(c.registrado_por)}</div><small class="text-muted">${fechaHora(c.fecha_registro)}</small></td>
+        <td data-label="Escritorio">${celdaEscritorio(c)}</td>
+        <td data-label="Supervisor">${celdaSupervisor(c)}</td>
+        <td data-label="Campo">${celdaCampo(c)}</td>
+    </tr>`;
+    const hayFiltros = () => !!($('cvtBuscar').value.trim() || $('cvtFiltroEstado').value || $('cvtFiltroSup')?.value || $('cvtFiltroReg')?.value);
+    const vacio = () => (hayFiltros() ? 'Ningún caso coincide con los filtros.' : P.solo_bo ? 'Aún no registras solicitudes.'
+        : !P.gestionar && !P.todos ? 'No tienes casos asignados.' : 'No hay casos.');
+    const cargar = async (mas = false) => {
+        filtro.offset = mas ? filtro.offset + 50 : 0;
+        const yo = ++turno;
+        const p = new URLSearchParams({ action: 'lista', tipo: filtro.tipo, offset: filtro.offset, q: $('cvtBuscar').value.trim(),
+            estado: $('cvtFiltroEstado').value, supervisor: $('cvtFiltroSup')?.value || '', registrado: $('cvtFiltroReg')?.value || '' });
+        try {
+            const r = await pedir(`api/casos_vt.php?${p}`);
+            if (yo !== turno) return; // llegó una respuesta más nueva
+            const html = r.data.map(fila).join('');
+            if (mas) $('cvtLista').insertAdjacentHTML('beforeend', html);
+            else $('cvtLista').innerHTML = html || `<tr><td colspan="7" class="text-muted"><i class="bi bi-inbox me-1"></i>${vacio()}</td></tr>`;
+            $('cvtMasCaja').classList.toggle('d-none', !r.hay_mas);
+            const total = Object.values(r.por_tipo).reduce((a, b) => a + b, 0);
+            document.querySelectorAll('[data-cvt-tipo]').forEach((b) => { b.querySelector('.sgs-seg-count').textContent = b.dataset.cvtTipo ? r.por_tipo[b.dataset.cvtTipo] ?? 0 : total; });
+            const n = filtro.tipo ? r.por_tipo[filtro.tipo] ?? 0 : total;
+            $('cvtContador').textContent = `${n} ${P.solo_bo ? (n === 1 ? 'solicitud' : 'solicitudes') : (n === 1 ? 'caso' : 'casos')}`;
+            if (mas) return;
+            if (r.por_validar !== undefined) {
+                const pv = r.por_validar;
+                $('cvtPorValidar').hidden = !pv || $('cvtFiltroEstado').value === 'Por validar';
+                $('cvtPorValidarTexto').textContent = `${pv === 1 ? '1 estado de campo espera' : pv + ' estados de campo esperan'} validación de escritorio.`;
+            }
+            if (r.registrantes && $('cvtFiltroReg')) {
+                const sel = $('cvtFiltroReg'), antes = sel.value;
+                sel.innerHTML = '<option value="">Todos</option>' + r.registrantes.map(([id, nombre]) => `<option value="${id}">${esc(nombre)}</option>`).join('');
+                sel.value = r.registrantes.some(([id]) => String(id) === antes) ? antes : '';
+            }
+        } catch (e) { avisar(e); }
+    };
+    $('cvtBuscar').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(cargar, 400); });
+    ['cvtFiltroEstado', 'cvtFiltroSup', 'cvtFiltroReg'].forEach((id) => $(id)?.addEventListener('change', () => cargar()));
+    $('cvtLimpiar').addEventListener('click', () => {
+        ['cvtBuscar', 'cvtFiltroEstado', 'cvtFiltroSup', 'cvtFiltroReg'].forEach((id) => { if ($(id)) $(id).value = ''; });
+        cargar();
+    });
+    document.querySelectorAll('[data-cvt-tipo]').forEach((b) => b.addEventListener('click', () => {
+        document.querySelectorAll('[data-cvt-tipo]').forEach((x) => x.classList.toggle('active', x === b));
+        filtro.tipo = b.dataset.cvtTipo;
+        cargar();
+    }));
+    $('cvtMas').addEventListener('click', () => cargar(true));
+    $('cvtVerPorValidar').addEventListener('click', () => { $('cvtFiltroEstado').value = 'Por validar'; cargar(); });
+    document.addEventListener('click', (e) => {
+        const ver = e.target.closest('[data-cvt-ver]');
+        if (ver && $('casosVt').contains(ver)) abrir(+ver.dataset.cvtVer);
+    });
+
+    // ---------- Tablero de supervisores (escritorio) ----------
+    let vista = 'lista', tablero = null, carga = 'todos';
+    const iniciales = (n) => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+    const tarjeta = (c, enTurno) => `<div class="cvt-caso" data-cvt-caso="${c.id}">
+        <div class="cvt-caso-cab"><button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver="${c.id}">${esc(c.codigo)}</button>
+            ${insignia(c.tipo, c.tipo === 'Back Office' ? 'secondary' : 'primary')}
+            ${c.puede.mover ? '<span class="cvt-asa" title="Arrastrar" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span>' : ''}</div>
+        <div class="cvt-caso-causa">${esc(causa(c))}</div>
+        <div class="cvt-caso-ubi">${esc(c.distrito)}, ${esc(c.direccion)}</div>
+        <small class="text-muted d-block">${c.asignado_en ? 'Asignado: ' + fechaHora(c.asignado_en) : 'Registrado: ' + fechaHora(c.fecha_registro)}</small>
+        ${c.puede.mover ? `<select class="form-select form-select-sm mt-2" data-cvt-mover="${c.id}" aria-label="Mover ${esc(c.codigo)} a otro supervisor">
+            <option value="-">Mover a…</option>${c.supervisor_id ? '<option value="0">Por asignar</option>' : ''}
+            ${enTurno.filter((s) => s.id !== c.supervisor_id).map((s) => `<option value="${s.id}">${esc(s.nombre)}</option>`).join('')}</select>` : ''}
+    </div>`;
+    const pintarTablero = () => {
+        if (!tablero) return;
+        const { casos, hoy } = tablero;
+        const enTurno = supervisores.filter((s) => s.turno), ocupados = enTurno.filter((s) => s.activos > 0);
+        const fuera = supervisores.filter((s) => !s.turno && s.activos > 0);
+        $('cvtResumen').innerHTML = `<b>${enTurno.length} en turno hoy, ${esc(hoy)}:</b> ${enTurno.length - ocupados.length} libres y ${ocupados.length} ocupados.`
+            + (fuera.length ? `<div class="text-danger small mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Casos pendientes con supervisor sin turno: ${fuera.map((s) => `${esc(s.nombre)} (${s.activos})`).join(', ')}.
+                <button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver-sup="${fuera[0].id}">Ver casos</button></div>` : '')
+            + (tablero.hay_mas ? '<div class="small text-muted mt-1">Se muestran los 300 casos abiertos más recientes.</div>' : '');
+        const bandeja = casos.filter((c) => !c.estado_escritorio);
+        $('cvtBandejaTotal').textContent = bandeja.length;
+        $('cvtBandeja').innerHTML = bandeja.map((c) => tarjeta(c, enTurno)).join('')
+            || '<p class="text-muted small mb-0">No hay casos por asignar. Suelta aquí una tarjeta para quitarle el supervisor.</p>';
+        const lista = enTurno.filter((s) => carga === 'todos' || (carga === 'ocupado') === (s.activos > 0));
+        $('cvtBoard').innerHTML = lista.map((s) => {
+            const suyos = casos.filter((c) => c.supervisor_id === s.id && c.estado_escritorio === D.derivado && !c.estado_campo);
+            return `<article class="card p-3 cvt-sup" data-cvt-drop="${s.id}">
+                <header class="cvt-sup-cab"><span class="sgs-mini-avatar" aria-hidden="true">${esc(iniciales(s.nombre))}</span>
+                    <div class="cvt-sup-nombre"><div class="fw-bold">${esc(s.nombre)}</div><small class="text-muted">Turno desde ${esc(s.turno)}</small></div>
+                    ${s.activos ? insignia(`${s.activos} ${s.activos === 1 ? 'caso' : 'casos'}`, 'warning') : insignia('Libre', 'success')}</header>
+                <div class="cvt-sup-ubi"><small class="text-muted d-block">Último registro${s.ultimo ? ' ' + hace(s.ultimo.minutos) : ''}</small>
+                    ${s.ultimo ? `<b>${esc(s.ultimo.lugar)}</b> ${esc(s.ultimo.direccion)} ${mapa(s.ultimo.coordenada)}` : '<b>Sin registros hoy</b>'}</div>
+                <div class="cvt-casos">${suyos.map((c) => tarjeta(c, enTurno)).join('') || '<div class="cvt-libre">Sin casos pendientes. Suelta aquí una tarjeta.</div>'}</div>
+                ${suyos.length < s.activos ? `<small class="text-muted d-block mt-2">${s.activos - suyos.length} más de otro supervisor de escritorio.</small>` : ''}
+            </article>`;
+        }).join('') || `<div class="card p-3 text-muted">${enTurno.length ? 'No hay supervisores con esta condición.' : 'Ningún supervisor de campo inició turno hoy.'}</div>`;
+    };
+    const cargarTablero = async () => {
+        try {
+            tablero = await pedir('api/casos_vt.php?action=tablero');
+            supervisores = tablero.supervisores;
+            supervisoresEn = Date.now();
+            pintarTablero();
+        } catch (e) { avisar(e); }
+    };
+    const ponerVista = (v) => {
+        vista = P.gestionar && v === 'tablero' ? 'tablero' : 'lista';
+        document.querySelectorAll('[data-cvt-vista]').forEach((b) => b.classList.toggle('active', b.dataset.cvtVista === vista));
+        $('cvtVistaLista').hidden = vista !== 'lista';
+        if ($('cvtVistaTablero')) $('cvtVistaTablero').hidden = vista !== 'tablero';
+        ['cvtFiltros', 'cvtTipos', 'cvtContador'].forEach((id) => { if ($(id)) $(id).hidden = vista !== 'lista'; });
+        history.replaceState(null, '', location.pathname + location.search + (vista === 'tablero' ? '#tablero' : ''));
+        if (vista === 'tablero') cargarTablero();
+        else if (listaVieja) { listaVieja = false; cargar(); }
+    };
+    document.querySelectorAll('[data-cvt-vista]').forEach((b) => b.addEventListener('click', () => ponerVista(b.dataset.cvtVista)));
+    document.querySelectorAll('[data-cvt-carga]').forEach((b) => b.addEventListener('click', () => {
+        carga = b.dataset.cvtCarga;
+        document.querySelectorAll('[data-cvt-carga]').forEach((x) => x.classList.toggle('active', x === b));
+        pintarTablero();
+    }));
+    $('cvtActualizar')?.addEventListener('click', cargarTablero);
+    const mover = async (id, destino) => {
+        const c = tablero?.casos.find((x) => x.id === id);
+        if (!c || !c.puede.mover || (c.supervisor_id || 0) === destino) return;
+        const datos = new FormData();
+        datos.append('id', id);
+        datos.append('version', c.version);
+        datos.append('supervisor', destino);
+        try { listo((await pedir('api/casos_vt.php?action=mover', datos)).message); } catch (e) { avisar(e); }
+        listaVieja = true;
+        cargarTablero();
+    };
+    const zona = $('cvtTablero');
+    zona?.addEventListener('change', (e) => {
+        const sel = e.target.closest('[data-cvt-mover]');
+        if (sel && sel.value !== '-') mover(+sel.dataset.cvtMover, +sel.value);
+    });
+    $('cvtVistaTablero')?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-cvt-ver-sup]');
+        if (!b) return;
+        $('cvtFiltroSup').value = b.dataset.cvtVerSup;
+        $('cvtFiltroEstado').value = 'Pendiente en campo';
+        listaVieja = true;
+        ponerVista('lista');
+    });
+    // Arrastrar: con el mouse desde cualquier parte de la tarjeta; en pantallas táctiles, desde el asa
+    let dr = null, sinClick = false;
+    const fin = () => {
+        if (!dr) return;
+        cancelAnimationFrame(dr.raf);
+        dr.g?.remove();
+        dr.el.classList.remove('cvt-moviendo');
+        dr.over?.classList.remove('cvt-sobre');
+        dr = null;
+    };
+    const marcar = () => {
+        const o = document.elementFromPoint(dr.cx, dr.cy)?.closest('[data-cvt-drop]') || null;
+        if (o !== dr.over) { dr.over?.classList.remove('cvt-sobre'); o?.classList.add('cvt-sobre'); dr.over = o; }
+    };
+    zona?.addEventListener('pointerdown', (e) => {
+        sinClick = false;
+        const el = e.target.closest('.cvt-caso');
+        const c = el && tablero?.casos.find((x) => x.id === +el.dataset.cvtCaso);
+        if (!c?.puede.mover || e.button || e.target.closest('select') || (e.pointerType !== 'mouse' && !e.target.closest('.cvt-asa'))) return;
+        dr = { el, x: e.clientX, y: e.clientY, p: e.pointerId };
+    });
+    addEventListener('pointermove', (e) => {
+        if (!dr || e.pointerId !== dr.p) return;
+        if (!dr.g) {
+            if (Math.hypot(e.clientX - dr.x, e.clientY - dr.y) < 6) return;
+            const b = dr.el.getBoundingClientRect();
+            dr.g = dr.el.cloneNode(true);
+            dr.g.classList.add('cvt-fantasma');
+            dr.g.style.width = `${b.width}px`;
+            document.body.append(dr.g);
+            dr.dx = dr.x - b.left;
+            dr.dy = dr.y - b.top;
+            dr.el.classList.add('cvt-moviendo');
+            dr.cx = e.clientX;
+            dr.cy = e.clientY;
+            const paso = () => { // cerca del borde de la pantalla, la página se desplaza sola
+                if (!dr) return;
+                const v = dr.cy < 70 ? -12 : dr.cy > innerHeight - 70 ? 12 : 0;
+                if (v) { scrollBy(0, v); marcar(); }
+                dr.raf = requestAnimationFrame(paso);
+            };
+            paso();
+        }
+        e.preventDefault();
+        dr.cx = e.clientX;
+        dr.cy = e.clientY;
+        dr.g.style.left = `${dr.cx - dr.dx}px`;
+        dr.g.style.top = `${dr.cy - dr.dy}px`;
+        marcar();
+    }, { passive: false });
+    addEventListener('pointerup', (e) => {
+        if (!dr || e.pointerId !== dr.p) return;
+        const g = dr.g, o = dr.over, id = +dr.el.dataset.cvtCaso;
+        fin();
+        if (!g) return;
+        sinClick = true;
+        setTimeout(() => { sinClick = false; });
+        if (o) mover(id, +o.dataset.cvtDrop);
+    });
+    addEventListener('pointercancel', fin);
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') fin(); });
+    zona?.addEventListener('dragstart', (e) => e.preventDefault());
+    zona?.addEventListener('click', (e) => { if (sinClick) { e.stopPropagation(); e.preventDefault(); } }, true);
+    // Actualización: cada 60 s solo con el tablero a la vista, sin arrastrar ni la ventana abierta; y al volver a la pestaña
+    const modalEl = $('modalCasoVt');
+    const puedeActualizar = () => vista === 'tablero' && !document.hidden && !dr && !modalEl.classList.contains('show');
+    if (P.gestionar) {
+        setInterval(() => { if (puedeActualizar()) cargarTablero(); }, 60000);
+        document.addEventListener('visibilitychange', () => { if (puedeActualizar()) cargarTablero(); });
+    }
+
+    // ---------- Ventana del caso ----------
+    const form = $('cvtForm');
+    const modal = () => bootstrap.Modal.getOrCreateInstance(modalEl); // Bootstrap carga al final de la página
+    let actual = null, ordenBuscada = '';
+    const val = (id) => $(id).value.trim();
+    const opciones = (lista, primero) => `<option value="">${esc(primero)}</option>` + lista.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    $('cvtUbicacion').insertAdjacentHTML('beforeend', D.distritos.map((d) => `<option value="${esc(d.valor)}">${esc(d.distrito)}</option>`).join(''));
+    // Elige un valor; si ya no está en la lista (dato antiguo), lo agrega solo para este caso
+    const elegir = (sel, valor, texto) => {
+        const v = valor == null ? '' : String(valor);
+        if (v !== '' && ![...sel.options].some((o) => o.value === v)) {
+            const o = new Option(texto || v, v);
+            o.dataset.cvtTemporal = '1';
+            sel.add(o);
+        }
+        sel.value = v;
+    };
+    const ponEstados = (tipo) => {
+        const lista = Object.keys(D.estados[tipo] || {});
+        const a = $('cvtEstado').value, b = $('cvtEstadoCampo').value;
+        $('cvtEstado').innerHTML = opciones(lista, 'Por revisar');
+        $('cvtEstadoCampo').innerHTML = opciones(lista.filter((x) => x !== D.derivado), 'Pendiente de atención');
+        $('cvtEstado').value = lista.includes(a) ? a : '';
+        $('cvtEstadoCampo').value = lista.includes(b) && b !== D.derivado ? b : '';
+    };
+    const opcionesSupervisor = () => {
+        const grupo = (enTurno, titulo) => {
+            const a = supervisores.filter((s) => !!s.turno === enTurno);
+            return a.length ? `<optgroup label="${titulo}">${a.map((s) => `<option value="${s.id}">${esc(s.nombre)} | ${s.activos ? s.activos + (s.activos > 1 ? ' casos' : ' caso') : 'libre'} | ${s.ultimo ? esc(s.ultimo.lugar) : 'sin registros hoy'}</option>`).join('')}</optgroup>` : '';
+        };
+        return '<option value="">Selecciona</option>' + grupo(true, 'En turno hoy') + grupo(false, 'Sin turno hoy');
+    };
+    // Qué bloques se ven según lo elegido (mismas reglas que el prototipo; la API las vuelve a revisar)
+    const ver = () => {
+        const t = val('cvtTipo'), av = t === 'Avería' || t === 'Post venta', bo = t === 'Back Office';
+        const m = val('cvtEstado'), ca = m === D.derivado, k = val('cvtEstadoCampo');
+        const nb = !P.gestionar && !actual; // Back Office registrando
+        const eje = (x) => D.conFecha.includes(x);
+        return { tipo: !!t, av, bo, escritorio: !!t && !nb, aCargo: !!t && P.gestionar && P.todos, compete: bo && !nb,
+            fvisita: av && eje(m), aut: av && m === D.conAutorizacion, detMesa: (bo && !nb) || (av && !!m),
+            campo: ca, cFecha: ca && av && eje(k), cAut: ca && av && k === D.conAutorizacion,
+            val: ca && !!k && P.gestionar, obs: ca && !!k && P.gestionar && val('cvtValidacion') === 'Devolver', hist: !!actual };
+    };
+    const PRINCIPAL = ['cvtTipo', 'cvtOrden', 'cvtBuscarOrden', 'cvtTrabajo', 'cvtTicket', 'cvtPartner', 'cvtCuadrilla', 'cvtDetCuadrilla', 'cvtMotivo',
+        'cvtNombre', 'cvtDni', 'cvtCliente', 'cvtSolicitud', 'cvtDetSolicitud', 'cvtUbicacion', 'cvtDireccion', 'cvtCoordenada'];
+    const ESCRITORIO = ['cvtCompete', 'cvtEstado', 'cvtFechaVisita', 'cvtAutorizacion', 'cvtDetEscritorio', 'cvtSupervisor'];
+    const CAMPO = ['cvtEstadoCampo', 'cvtFechaCampo', 'cvtAutCampo', 'cvtDetCampo'];
+    const cond = () => {
+        const w = ver();
+        form.querySelectorAll('[data-cvt-w]').forEach((e) => { e.hidden = !w[e.dataset.cvtW]; });
+        const a = actual ? actual.puede : { editar: true, campo: P.gestionar, validar: P.gestionar, escritorio: P.gestionar && P.todos };
+        PRINCIPAL.forEach((id) => { $(id).disabled = !a.editar; });
+        ESCRITORIO.forEach((id) => { $(id).disabled = !(P.gestionar && a.editar); });
+        if (!P.gestionar) $('cvtTipo').disabled = true; // Back Office: siempre «Back Office»
+        $('cvtEscritorio').disabled = !a.escritorio;
+        CAMPO.forEach((id) => { $(id).disabled = !a.campo; });
+        ['cvtValidacion', 'cvtMotivoDev'].forEach((id) => { $(id).disabled = !a.validar; });
+        $('cvtGuardar').hidden = !(a.editar || a.campo || a.validar);
+        const aviso = actual && P.gestionar && !a.editar ? 'Este caso está a cargo de otro supervisor de escritorio: solo puedes consultarlo.'
+            : actual?.puede.cerrado ? 'Escritorio ya confirmó este estado y no se puede cambiar.'
+            : actual?.devuelto && actual.motivo_devolucion ? `Devuelto por escritorio: ${actual.motivo_devolucion}`
+                : actual && !P.gestionar && actual.tipo === 'Back Office' && !a.editar && !a.campo ? 'Solicitud en manos del supervisor de escritorio. Solo puedes consultarla.' : '';
+        $('cvtAvisoCaso').textContent = aviso;
+        $('cvtAvisoCaso').hidden = !aviso;
+        $('cvtEstadoLabel').textContent = w.bo ? 'Estado supervisor escritorio-Back Office' : 'Estado del supervisor de escritorio';
+        const s = supervisor(+val('cvtSupervisor'));
+        $('cvtSupInfo').textContent = s && (P.gestionar || P.todos) ? `Último registro: ${ubicTexto(s)}.${s.turno ? '' : ' No inició turno hoy, así que no aparecerá en el tablero.'}` : '';
+        const co = val('cvtCoordenada');
+        $('cvtCoordMapa').href = co ? `https://www.google.com/maps?q=${encodeURIComponent(co)}` : '#';
+        $('cvtCoordMapa').classList.toggle('disabled', !co);
+    };
+    const abrir = async (id) => {
+        let det = null, historial = [];
+        if (id) {
+            try { const r = await pedir(`api/casos_vt.php?action=detalle&id=${id}`); det = r.data; historial = r.historial; } catch (e) { avisar(e); return; }
+        }
+        if (P.gestionar && Date.now() - supervisoresEn > 60000) await refrescarSupervisores();
+        actual = det;
+        ordenBuscada = det?.orden_id || '';
+        form.reset();
+        form.querySelectorAll('[data-cvt-temporal]').forEach((o) => o.remove());
+        form.querySelectorAll('.is-invalid').forEach((e) => e.classList.remove('is-invalid'));
+        $('cvtError').hidden = true;
+        $('cvtSupervisor').innerHTML = opcionesSupervisor();
+        $('cvtEscritorio').innerHTML = '<option value="0">Bandeja de escritorio (sin asignar)</option>' + D.escritorios.map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join('');
+        const c = det || { tipo: P.gestionar ? '' : 'Back Office', fecha_registro: D.hoy };
+        $('cvtTitulo').querySelector('span').textContent = det ? det.codigo : P.gestionar ? 'Registrar caso' : 'Registrar solicitud';
+        $('cvtGuardar').textContent = det ? 'Guardar cambios' : P.gestionar ? 'Guardar caso' : 'Registrar solicitud';
+        $('cvtId').value = det?.id || '';
+        $('cvtVersion').value = det?.version || '';
+        $('cvtFecha').value = fecha(c.fecha_registro);
+        $('cvtFechaVisita').min = $('cvtFechaCampo').min = D.hoy; // la visita no puede ser antes de hoy
+        elegir($('cvtTipo'), c.tipo);
+        ponEstados(c.tipo);
+        const textos = { cvtOrden: c.orden_id, cvtTrabajo: c.tipo_trabajo, cvtTicket: c.ticket, cvtPartner: c.partner, cvtCuadrilla: c.cuadrilla,
+            cvtDetCuadrilla: c.detalle_cuadrilla, cvtNombre: c.solicitante_nombre, cvtDni: c.solicitante_dni, cvtDetSolicitud: c.detalle_solicitud,
+            cvtDireccion: c.direccion, cvtCoordenada: c.coordenada, cvtFechaVisita: c.fecha_visita, cvtDetEscritorio: c.detalle_escritorio,
+            cvtFechaCampo: c.fecha_visita_campo, cvtDetCampo: c.detalle_campo };
+        Object.entries(textos).forEach(([campo, v]) => { $(campo).value = v ?? ''; });
+        $('cvtCliente').value = c.es_cliente_win == null ? '' : String(c.es_cliente_win);
+        elegir($('cvtMotivo'), c.motivo_cancelacion);
+        elegir($('cvtSolicitud'), c.solicitud);
+        elegir($('cvtAutorizacion'), c.autorizacion);
+        elegir($('cvtAutCampo'), c.autorizacion_campo);
+        elegir($('cvtCompete'), c.compete_win);
+        elegir($('cvtUbicacion'), c.ubicacion, c.distrito);
+        elegir($('cvtEstado'), c.estado_escritorio);
+        elegir($('cvtSupervisor'), c.supervisor_id, c.supervisor);
+        elegir($('cvtEscritorio'), det ? det.escritorio_id ?? 0 : 0, det?.escritorio);
+        const enValidacion = c.estado_campo === 'En validación'; // Back Office: estado de campo sin confirmar
+        $('cvtEstadoCampo').options[0].textContent = enValidacion ? 'En validación por el supervisor de escritorio' : 'Pendiente de atención';
+        if (!enValidacion) elegir($('cvtEstadoCampo'), c.estado_campo);
+        $('cvtValidacion').value = c.validacion_campo === 'Confirmado' ? 'Confirmado' : 'Por validar';
+        $('cvtHistorial').innerHTML = historial.map((h) => `<li><i class="bi ${+h.interno ? 'bi-lock' : 'bi-dot'}" aria-hidden="true"${+h.interno ? ' title="Interno: Back Office no lo ve"' : ''}></i>
+            <div><b>${esc(h.usuario)}</b> · ${fechaHora(h.fecha_registro)}<br>${esc(h.accion)}</div></li>`).join('') || '<li class="text-muted">Sin movimientos.</li>';
+        $('cvtOrdenInfo').textContent = det ? '' : 'Escribe la orden y presiona Enter: los datos se traen de Phoenix.';
+        $('cvtOrdenInfo').classList.remove('text-danger');
+        cond();
+        modal().show();
+    };
+    $('cvtNuevo')?.addEventListener('click', () => abrir(0));
+    $('cvtTipo').addEventListener('change', () => { ponEstados(val('cvtTipo')); cond(); });
+    ['cvtEstado', 'cvtEstadoCampo', 'cvtValidacion', 'cvtEscritorio'].forEach((id) => $(id).addEventListener('change', cond));
+    $('cvtCoordenada').addEventListener('input', cond);
+    // Otro supervisor: la parte de campo empieza de nuevo
+    $('cvtSupervisor').addEventListener('change', () => {
+        if (actual && +val('cvtSupervisor') !== actual.supervisor_id) {
+            CAMPO.forEach((id) => { $(id).value = ''; });
+            $('cvtValidacion').value = 'Por validar';
+        }
+        cond();
+    });
+    // Phoenix: trae ticket, cuadrilla (y su partner) y dirección; avisa si la orden ya tiene un caso abierto
+    const sinTildes = (v) => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    const distritoDe = (direccion) => {
+        const dir = ` ${sinTildes(direccion).replace(/[^A-Z0-9]+/g, ' ')} `;
+        const hallados = D.distritos.filter((d) => dir.includes(` ${sinTildes(d.distrito)} `));
+        return hallados.sort((a, b) => b.distrito.length - a.distrito.length)[0]?.valor || '';
+    };
+    let ordenTurno = 0;
+    const buscarOrden = async () => {
+        const numero = val('cvtOrden').replace(/\D/g, '').replace(/^0+/, '');
+        if (!numero || numero === ordenBuscada) return;
+        ordenBuscada = numero;
+        const yo = ++ordenTurno;
+        $('cvtOrdenInfo').classList.remove('text-danger');
+        $('cvtOrdenInfo').textContent = 'Buscando la orden en Phoenix…';
+        try {
+            const r = await pedir(`api/casos_vt.php?action=orden&numero=${encodeURIComponent(numero)}&id=${actual?.id || 0}`);
+            if (yo !== ordenTurno) return;
+            const o = r.orden;
+            if (o) {
+                [['cvtTicket', o.ticket], ['cvtCuadrilla', o.cuadrilla], ['cvtPartner', o.partner], ['cvtDireccion', o.direccion]].forEach(([campo, v]) => { if (v) $(campo).value = v; });
+                if (o.direccion && !val('cvtUbicacion')) $('cvtUbicacion').value = distritoDe(o.direccion);
+            }
+            $('cvtOrdenInfo').textContent = [r.message, o?.estado ? `Estado en Phoenix: ${o.estado}.` : '', r.duplicado ? `Esta orden ya tiene un caso abierto del ${r.duplicado}.` : ''].filter(Boolean).join(' ');
+            $('cvtOrdenInfo').classList.toggle('text-danger', !!r.duplicado);
+        } catch (e) {
+            if (yo === ordenTurno) $('cvtOrdenInfo').textContent = e.message;
+            ordenBuscada = '';
+        }
+    };
+    $('cvtOrden').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); buscarOrden(); } });
+    $('cvtOrden').addEventListener('change', buscarOrden);
+    $('cvtBuscarOrden').addEventListener('click', () => { ordenBuscada = ''; buscarOrden(); });
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('cvtError').hidden = true;
+        form.querySelectorAll('.is-invalid').forEach((x) => x.classList.remove('is-invalid'));
+        const datos = new FormData(form); // los campos bloqueados no se envían: la API conserva lo que no le toca cambiar
+        if (!P.gestionar && !actual) datos.set('tipo', 'Back Office');
+        $('cvtGuardar').disabled = true;
+        try {
+            const r = await pedir('api/casos_vt.php?action=guardar', datos);
+            modal().hide();
+            listo(r.message);
+            cargar();
+            if (vista === 'tablero') cargarTablero();
+        } catch (err) {
+            $('cvtError').textContent = err.message;
+            $('cvtError').hidden = false;
+            const campo = err.campo && form.querySelector(`[name="${err.campo}"]`);
+            if (campo) { campo.classList.add('is-invalid'); campo.focus(); }
+        } finally {
+            $('cvtGuardar').disabled = false;
+        }
+    });
+
+    // Inicio: la lista; el tablero si se pidió (#tablero); y el caso de un aviso de la campana (?caso=ID)
+    cargar();
+    if (location.hash === '#tablero') ponerVista('tablero');
+    const casoAviso = +new URLSearchParams(location.search).get('caso');
+    if (casoAviso) window.addEventListener('load', () => abrir(casoAviso), { once: true }); // Bootstrap carga al final
+})();

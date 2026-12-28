@@ -3,6 +3,8 @@
 // datos alimente las funciones que las requieran»). Única fuente: la tabla catalogo_trabajos (cambio 2026-11-25_01).
 //   · postventa:       «Trabajo programado» de Postventa.
 //   · cierre_tecnico:  «Solución aplicada / cierre técnico» de Avería, Reiterada y Garantía.
+//   · vt_solicitud, vt_motivo y vt_autorizacion (2026-12-24, Casos VT): tipos de solicitud de Back Office, motivos de cancelación
+//     y autorizaciones a brindar. Los lee config/casos_vt.php, no esta función.
 // Se administran en la tabla (agregar, cambiar el nombre, activo = 0 para quitarla, orden). Las supervisiones guardadas no cambian.
 // Liviano: una sola consulta indexada por petición (caché static); la pantalla las recibe con sus datos (SGS_SUPERVISION).
 

@@ -4,6 +4,34 @@ Formato: [versión] — fecha. Tipos: Añadido, Cambiado, Seguridad, Eliminado.
 
 ## [0.10.1] — 2026-10-08 — Preparación para hosting (Linux)
 
+### Casos de visita técnica, paso 2: módulo completo (2026-12-28, pedido del usuario: «implementa todo… exclusivamente por ahora para Lima»)
+- **Añadido — Pantalla «Casos de visita técnica»** (menú Supervisiones → Casos VT; `pages/casos_vt.php`, `assets/js/casos_vt.js`, `api/casos_vt.php`, `config/casos_vt.php`), aparte de las pendientes de cancelaciones. Sigue el prototipo del equipo VT.
+  - Tipos: Avería, Post venta y Back Office. Solo Lima Metropolitana por ahora (distritos de ubigeo; para sumar Callao basta agregarlo en `SGS_CASOS_VT_UBICACIONES`).
+  - **Escritorio** («Gestionar casos»): registra Avería y Post venta con el OrdenId (trae de Phoenix ticket, cuadrilla, su partner y dirección; avisa si la orden ya tiene un caso abierto; si Phoenix no responde, se llena a mano) y atiende las solicitudes de Back Office. Da el estado de escritorio (con fecha de visita y autorización cuando corresponde) o deriva a un supervisor de campo. Puede llenar la parte de campo si campo le informa por teléfono.
+  - **Tablero de supervisores**: supervisores de campo con turno hoy, «Turno desde», su último registro de hoy (última supervisión con ubicación o inicio de turno) con Ver mapa, Libres / Ocupados y la bandeja «Por asignar». Se arrastra la tarjeta (en celular, desde el asa) o se usa «Mover a». Avisa de casos pendientes con supervisores sin turno. Se actualiza cada 60 s solo si está a la vista.
+  - **Campo** («Atender casos»): ve solo sus casos derivados y da su estado y detalle; queda «Por validar». Escritorio o el líder lo **confirma** (definitivo) o lo **devuelve** con motivo (vuelve pendiente al mismo supervisor, que ve el motivo). Cambiar de supervisor reinicia la parte de campo.
+  - **Back Office** («Registrar solicitudes»): registra solicitudes y las corrige mientras sigan «Por revisar». Ve el estado de campo solo cuando escritorio lo confirma, y no ve el historial interno.
+  - **Quién ve qué** (regla del usuario): cada trabajador ve lo que registró o tiene a su cargo. Las solicitudes nuevas quedan en la bandeja de escritorio (la ven todos los de escritorio) hasta que alguien las trabaja y pasan a su cargo; lo que registró y pasó a otro, solo lo consulta. Los líderes («Ver de todos») ven según su alcance y eligen el supervisor de escritorio a cargo.
+  - Avisos en la campana: caso asignado o devuelto (campo), estado por validar (escritorio a cargo), solicitud atendida o con estado de escritorio (Back Office), caso que el líder pasa a otro escritorio. El aviso abre el caso.
+  - Historial de cada cambio con quién y cuándo; «version» evita pisar el cambio de otra persona. Lista de 50 en 50, pestañas por tipo con totales, filtros (buscar, estado, supervisor de campo, registrado por) y aviso de estados por validar.
+- **Base — Cambio `2026-12-24_02`**: tablas `casos_vt` y `casos_vt_historial`; listas `vt_solicitud` (8), `vt_motivo` (12) y `vt_autorizacion` (7) en `catalogo_trabajos`; permisos por perfil: Back Office (ver y registrar solicitudes), Supervisor de escritorio (ver y gestionar), Líder técnico (ver, ver los de todos y gestionar), Supervisor UM - LIMA (ver y atender).
+  - En el hosting: aplicados el 2026-12-28 solo `2026-12-24_01` y `_02` (respaldo previo de perfiles, perfil_permisos, catalogo_trabajos y sgs_migracion) y anotados a mano en `sgs_migracion`, sin migrar.php. Instalación, diccionario y diagrama regenerados desde la base del hosting.
+- **Permisos**: pantalla «Casos de visita técnica» (sección Supervisiones, tipo Registro): Ver, Ver de todos, Registrar solicitudes, Gestionar casos y Atender casos («Atender casos» es de campo: el administrador no lo recibe solo). Novedades 36 (Back Office), 37 (escritorio) y 38 (campo). Estilos: sección 83.
+  - Quien solo tiene esta pantalla entra directo a ella.
+
+### Casos de visita técnica, paso 1: perfiles Back Office y Supervisor de escritorio (2026-12-24, pedido del usuario)
+- **Añadido — Perfiles «Back Office» (BO) y «Supervisor de escritorio» (SESC)**, sin pantallas todavía (el usuario pidió no asignarles ninguna ventana aún). Cambio de base `2026-12-24_01`.
+  - Los dos con «¿Qué datos puede ver?» = Sus zonas a cargo (tipo Coordinador): no registran turno ni reciben los avisos de pendientes (que son del tipo Supervisor).
+  - Por ahora solo los asigna el administrador general.
+  - Son el primer paso de la propuesta «Casos de visita técnica» (prototipo del equipo VT): Back Office registra solicitudes; escritorio registra, asigna y valida.
+- **Añadido — Pantalla «Casos de visita técnica» con las solicitudes de Back Office** (Supervisiones → Casos VT; pedido del usuario: «realiza solo lo de Back Office»). Cambio de base `2026-12-24_02`.
+  - Tablas nuevas `casos_vt` y `casos_vt_historial`. Los 8 tipos de solicitud están en `catalogo_trabajos` (lista `vt_solicitud`): ahí se agregan o se quitan.
+  - Back Office registra: nombre y DNI del solicitante (8 dígitos), ¿es cliente WIN?, distrito (Lima, Callao y Norte Chico, validado contra ubigeo), dirección, solicitud y detalle. La fecha de asignación se pone sola.
+  - Ve todas las solicitudes de Back Office (o solo las de sus zonas si las tiene marcadas), con filtros y de 50 en 50. Corrige solo las suyas y mientras sigan «Por revisar»; después solo las consulta.
+  - Ya muestra lo que hará el supervisor de escritorio: ¿compete a WIN?, su estado y el supervisor de campo (solo el nombre). El estado de campo sale «En validación» hasta que escritorio lo confirme. El historial no muestra lo interno.
+  - Permisos nuevos en «Casos de visita técnica»: Ver y Registrar solicitudes (los dos para el perfil Back Office). Quien solo tiene esta pantalla entra directo a ella.
+  - Novedad 36. La pantalla de escritorio, la de campo y los tipos Avería y Post venta vienen después.
+
 ### Los 14 puntos del usuario (2026-11-26)
 - **Añadido — Multiempresa (WIN, Ultra, Perú Fibra)**:
   - Tablas `empresas`, `partner_empresas` (una contrata, varias empresas) y `usuario_empresas`, más la columna `supervisiones.empresa_id`. Cambio de base `2026-11-26_02`; todo lo existente queda como WIN.

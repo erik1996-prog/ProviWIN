@@ -1,6 +1,6 @@
 <?php // 03_FRONTEND/src/layouts/validar_cto_modal.php - Ventana "Validar CTO" de Supervisiones (2026-12-23). Lógica: config/validar_cto.php.
-// Pedido del usuario: la ubicación de la CTO con Google Maps y la sección «Ordenado» (un puerto por fila, con la tabla de Consultar
-// puertos). El texto del bot no se muestra. Lo llena validar_cto.js. ?>
+// Pedido del usuario: la ubicación de la CTO con Google Maps y la sección «Ordenado» (un puerto por fila, con la tabla pc-tabla
+// de la sección 72 del CSS). El texto del bot no se muestra. Lo llena validar_cto.js. ?>
 <div class="modal fade" id="modalValidarCto" tabindex="-1" aria-labelledby="ctoTitulo" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down">
     <div class="modal-content">
@@ -9,7 +9,6 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
       </div>
       <div class="modal-body">
-        <p class="text-muted small mb-3">Escribe el código de la CTO: el sistema se lo pregunta al bot de Telegram y te muestra dónde está y sus puertos ordenados. Suele tardar unos 20 segundos.</p>
         <form class="sgs-filtros mb-3" id="ctoForm" novalidate>
           <div class="sgs-filtro sgs-filtro--ancho">
             <label class="form-label" for="ctoCodigo">Código de la CTO</label>

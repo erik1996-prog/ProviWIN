@@ -57,6 +57,8 @@ $tablasSgs = [
     'examen_convocatoria_tecnicos' => 'vacia',
     'examen_respuestas' => 'vacia',
     'documentos_vencimiento' => 'vacia',
+    'casos_vt' => 'vacia',                 // 2026-12-24: casos de visita técnica (solicitudes de Back Office)
+    'casos_vt_historial' => 'vacia',
     'sgs_migracion' => 'vacia',
 ];
 // Filas de prueba que no viajan aunque la tabla lleve datos

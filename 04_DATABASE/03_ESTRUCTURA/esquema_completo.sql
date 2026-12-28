@@ -1,13 +1,13 @@
 -- 04_DATABASE/03_ESTRUCTURA/esquema_completo.sql
--- Estructura de SGS: 37 tablas en orden de dependencias, sin datos ni DROP.
--- Generado por 07_SCRIPTS/generar_instalacion.php el 2026-11-26. No editar a mano: los cambios van como migración en 02_CAMBIOS.
+-- Estructura de SGS: 40 tablas en orden de dependencias, sin datos ni DROP.
+-- Generado por 07_SCRIPTS/generar_instalacion.php el 2026-12-28. No editar a mano: los cambios van como migración en 02_CAMBIOS.
 
 SET NAMES utf8mb4;
 
--- Tabla `catalogo_trabajos`: Listas de trabajos de Supervisiones: Postventa y solución aplicada / cierre técnico (Avería, Reiterada, Garantía)
+-- Tabla `catalogo_trabajos`: Listas que se eligen en las pantallas: trabajos de Postventa, solución aplicada / cierre técnico y listas de Casos de visita técnica
 CREATE TABLE IF NOT EXISTS `catalogo_trabajos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `lista` varchar(30) NOT NULL COMMENT 'postventa | cierre_tecnico',
+  `lista` varchar(30) NOT NULL COMMENT 'postventa | cierre_tecnico | vt_solicitud | vt_motivo | vt_autorizacion',
   `nombre` varchar(150) NOT NULL,
   `activo` tinyint(1) NOT NULL DEFAULT 1,
   `orden` int(11) NOT NULL DEFAULT 0,
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS `catalogo_trabajos` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_catalogo_trabajos_lista_nombre` (`lista`,`nombre`),
   KEY `idx_catalogo_trabajos_lista_activo_orden` (`lista`,`activo`,`orden`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Listas de trabajos de Supervisiones: Postventa y solución aplicada / cierre técnico (Avería, Reiterada, Garantía)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Listas que se eligen en las pantallas: trabajos de Postventa, solución aplicada / cierre técnico y listas de Casos de visita técnica';
 
 -- Tabla `categorias_observacion`: Categorías de observación
 CREATE TABLE IF NOT EXISTS `categorias_observacion` (
@@ -163,9 +163,9 @@ CREATE TABLE IF NOT EXISTS `subopciones_observacion` (
 -- Tabla `usuarios`: Usuarios del sistema (personal WIN y de partners) (depende de: partners, perfiles)
 CREATE TABLE IF NOT EXISTS `usuarios` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `dni` varchar(8) NOT NULL,
+  `dni` varchar(11) DEFAULT NULL COMMENT 'DNI (8 dígitos), RUC del partner (11 dígitos) o NULL en cuentas de partner sin documento',
   `nombres` varchar(100) DEFAULT NULL,
-  `apellidos` varchar(100) DEFAULT NULL,
+  `apellidos` varchar(100) DEFAULT '',
   `usuario` varchar(50) DEFAULT NULL,
   `nombre_completo` varchar(200) NOT NULL,
   `email` varchar(150) NOT NULL,
@@ -264,6 +264,61 @@ CREATE TABLE IF NOT EXISTS `ausencias_supervisores` (
   CONSTRAINT `fk_ausencias_supervisores_supervisor_id` FOREIGN KEY (`supervisor_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Vacaciones, descansos médicos y licencias de los supervisores (Mi turno)';
 
+-- Tabla `casos_vt`: Casos de visita técnica: Avería, Post venta y Back Office (2026-12-24, por ahora solo Lima) (depende de: usuarios)
+CREATE TABLE IF NOT EXISTS `casos_vt` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `tipo` enum('Avería','Post venta','Back Office') NOT NULL COMMENT 'Tipo de VT',
+  `registrado_por` int(11) NOT NULL COMMENT 'Usuario que registró el caso',
+  `escritorio_id` int(11) DEFAULT NULL COMMENT 'Supervisor de escritorio a cargo; NULL = en la bandeja de escritorio',
+  `departamento` varchar(100) NOT NULL COMMENT 'Ubicación del cliente, validada contra ubigeo (por ahora solo Lima)',
+  `provincia` varchar(100) NOT NULL,
+  `distrito` varchar(100) NOT NULL,
+  `direccion` varchar(250) NOT NULL,
+  `latitud` decimal(10,7) DEFAULT NULL COMMENT 'Coordenada del cliente (Avería y Post venta)',
+  `longitud` decimal(10,7) DEFAULT NULL,
+  `orden_id` varchar(20) DEFAULT NULL COMMENT 'Avería y Post venta: OrdenId de Phoenix',
+  `tipo_trabajo` varchar(120) DEFAULT NULL,
+  `ticket` varchar(60) DEFAULT NULL COMMENT 'Ticket cliente (Phoenix)',
+  `partner` varchar(120) DEFAULT NULL,
+  `cuadrilla` varchar(150) DEFAULT NULL,
+  `detalle_cuadrilla` text DEFAULT NULL COMMENT 'Lo que reporta el técnico',
+  `motivo_cancelacion` varchar(150) DEFAULT NULL COMMENT 'catalogo_trabajos, lista vt_motivo',
+  `solicitante_nombre` varchar(120) DEFAULT NULL COMMENT 'Back Office: nombre de quien hace la solicitud (dato personal)',
+  `solicitante_dni` char(8) DEFAULT NULL COMMENT 'Back Office: DNI de quien hace la solicitud (dato personal)',
+  `es_cliente_win` tinyint(1) DEFAULT NULL COMMENT 'Back Office: 1 = es cliente WIN',
+  `solicitud` varchar(150) DEFAULT NULL COMMENT 'Back Office: tipo de solicitud (catalogo_trabajos, lista vt_solicitud)',
+  `detalle_solicitud` text DEFAULT NULL COMMENT 'Back Office: todo lo que indica el solicitante',
+  `compete_win` enum('Sí','No','No determinado') DEFAULT NULL COMMENT 'Back Office: lo define escritorio',
+  `estado_escritorio` varchar(60) DEFAULT NULL COMMENT 'Estado del supervisor de escritorio; NULL = Por revisar',
+  `detalle_escritorio` text DEFAULT NULL,
+  `fecha_visita` date DEFAULT NULL COMMENT 'Fecha programada de visita que da escritorio',
+  `autorizacion` varchar(150) DEFAULT NULL COMMENT 'Autorización a brindar que da escritorio (lista vt_autorizacion)',
+  `supervisor_id` int(11) DEFAULT NULL COMMENT 'Supervisor de campo a cargo: solo con «Derivado a supervisor de campo»',
+  `asignado_en` datetime DEFAULT NULL,
+  `estado_campo` varchar(60) DEFAULT NULL COMMENT 'Estado del supervisor de campo; NULL = Pendiente de atención',
+  `detalle_campo` text DEFAULT NULL,
+  `fecha_visita_campo` date DEFAULT NULL,
+  `autorizacion_campo` varchar(150) DEFAULT NULL,
+  `validacion_campo` enum('Por validar','Confirmado') DEFAULT NULL COMMENT 'Validación de escritorio o del líder técnico del estado de campo',
+  `motivo_devolucion` text DEFAULT NULL COMMENT 'Último motivo con que escritorio devolvió el estado de campo',
+  `validado_por` int(11) DEFAULT NULL,
+  `validado_en` datetime DEFAULT NULL,
+  `version` int(11) NOT NULL DEFAULT 1 COMMENT 'Sube con cada cambio: así no se pisa el cambio de otra persona',
+  `fecha_registro` datetime NOT NULL DEFAULT current_timestamp() COMMENT 'Fecha de asignación: cuando se registró',
+  `fecha_actualizacion` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_casos_vt_tipo_id` (`tipo`,`id`),
+  KEY `idx_casos_vt_registrado_por` (`registrado_por`),
+  KEY `idx_casos_vt_escritorio_id` (`escritorio_id`),
+  KEY `idx_casos_vt_supervisor_id_estado_campo` (`supervisor_id`,`estado_campo`),
+  KEY `idx_casos_vt_orden_id` (`orden_id`),
+  KEY `idx_casos_vt_validado_por` (`validado_por`),
+  CONSTRAINT `fk_casos_vt_escritorio_id` FOREIGN KEY (`escritorio_id`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_casos_vt_registrado_por` FOREIGN KEY (`registrado_por`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_casos_vt_supervisor_id` FOREIGN KEY (`supervisor_id`) REFERENCES `usuarios` (`id`),
+  CONSTRAINT `fk_casos_vt_validado_por` FOREIGN KEY (`validado_por`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Casos de visita técnica: Avería, Post venta y Back Office (2026-12-24, por ahora solo Lima)';
+
 -- Tabla `examen_convocatorias`: Links generales de examen (un link para un grupo de técnicos) (depende de: usuarios)
 CREATE TABLE IF NOT EXISTS `examen_convocatorias` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -319,7 +374,7 @@ CREATE TABLE IF NOT EXISTS `lluvias_zona` (
   CONSTRAINT `fk_lluvias_zona_reportado_por` FOREIGN KEY (`reportado_por`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Lluvia avisada por los supervisores en su zona (línea de tiempo)';
 
--- Tabla `tecnicos`: Técnicos por partner: líderes (T1) y de apoyo (T2) (depende de: partners, usuarios, vehiculos)
+-- Tabla `tecnicos`: Técnicos por partner: líderes (T1) y de apoyo (T2) (depende de: empresas, partners, usuarios, vehiculos)
 CREATE TABLE IF NOT EXISTS `tecnicos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `nombre_tecnico` varchar(255) NOT NULL,
@@ -331,6 +386,7 @@ CREATE TABLE IF NOT EXISTS `tecnicos` (
   `fecha_registro` datetime DEFAULT current_timestamp(),
   `fecha_actualizacion` datetime DEFAULT NULL ON UPDATE current_timestamp(),
   `partner_id` int(11) DEFAULT NULL,
+  `empresa_id` int(11) NOT NULL DEFAULT 1 COMMENT 'Operadora de la cuadrilla (empresas): WIN=1 viene de Phoenix; Ultra=2 y Perú Fibra=3 son manuales',
   `provincia` varchar(100) DEFAULT NULL COMMENT 'Provincia de trabajo (tal como viene en el Excel de técnicos líderes)',
   `departamento` varchar(100) DEFAULT NULL COMMENT 'Zona: departamento de la provincia; filtra los técnicos en el formulario de supervisión',
   `usuario_id` int(11) DEFAULT NULL,
@@ -345,7 +401,9 @@ CREATE TABLE IF NOT EXISTS `tecnicos` (
   KEY `idx_tecnicos_vehiculo_id` (`vehiculo_id`),
   KEY `fk_tecnicos_apoyo_id` (`apoyo_id`),
   KEY `idx_tecnicos_departamento` (`departamento`),
+  KEY `idx_tecnicos_empresa_id` (`empresa_id`),
   CONSTRAINT `fk_tecnicos_apoyo_id` FOREIGN KEY (`apoyo_id`) REFERENCES `tecnicos` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_tecnicos_empresa_id` FOREIGN KEY (`empresa_id`) REFERENCES `empresas` (`id`),
   CONSTRAINT `fk_tecnicos_partner_id` FOREIGN KEY (`partner_id`) REFERENCES `partners` (`id`),
   CONSTRAINT `fk_tecnicos_usuario_id` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_tecnicos_vehiculo_id` FOREIGN KEY (`vehiculo_id`) REFERENCES `vehiculos` (`id`)
@@ -394,6 +452,21 @@ CREATE TABLE IF NOT EXISTS `asistencia_eventos` (
   KEY `idx_asistencia_eventos_asistencia_id_inicio_evento` (`asistencia_id`,`inicio_evento`),
   CONSTRAINT `fk_asistencia_eventos_asistencia_id` FOREIGN KEY (`asistencia_id`) REFERENCES `asistencia_supervisores` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Pausas dentro del turno (almuerzo, reunión, capacitación)';
+
+-- Tabla `casos_vt_historial`: Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) (depende de: casos_vt, usuarios)
+CREATE TABLE IF NOT EXISTS `casos_vt_historial` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `caso_id` int(11) NOT NULL,
+  `usuario_id` int(11) NOT NULL,
+  `accion` varchar(1000) NOT NULL COMMENT 'Qué hizo, en una frase',
+  `interno` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = no se muestra a Back Office (estados de campo sin confirmar, devoluciones)',
+  `fecha_registro` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_casos_vt_historial_caso_id` (`caso_id`,`id`),
+  KEY `idx_casos_vt_historial_usuario_id` (`usuario_id`),
+  CONSTRAINT `fk_casos_vt_historial_caso_id` FOREIGN KEY (`caso_id`) REFERENCES `casos_vt` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_casos_vt_historial_usuario_id` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24)';
 
 -- Tabla `examen_convocatoria_tecnicos`: Técnicos de cada link general de examen (depende de: examen_convocatorias, tecnicos)
 CREATE TABLE IF NOT EXISTS `examen_convocatoria_tecnicos` (
@@ -548,6 +621,25 @@ CREATE TABLE IF NOT EXISTS `supervisiones` (
   CONSTRAINT `fk_supervisiones_vehiculo_id` FOREIGN KEY (`vehiculo_id`) REFERENCES `vehiculos` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Supervisiones de campo y órdenes pendientes asignadas';
 
+-- Tabla `checklist_vigente`: Último estado de cada ítem del checklist técnico por cuadrilla (técnico líder) (depende de: usuarios, supervisiones, tecnicos)
+CREATE TABLE IF NOT EXISTS `checklist_vigente` (
+  `tecnico_id` int(11) NOT NULL,
+  `criterio` varchar(255) NOT NULL,
+  `estado` enum('Bueno','Regular','Malo','No tiene','Sí','No','Para cambio','No revisado','Mal estado','No amerita') NOT NULL,
+  `observacion` varchar(500) DEFAULT NULL,
+  `foto_evidencia` varchar(255) DEFAULT NULL,
+  `supervision_id` int(11) DEFAULT NULL,
+  `actualizado_por` int(11) DEFAULT NULL,
+  `fecha_creacion` datetime NOT NULL DEFAULT current_timestamp(),
+  `fecha_actualizacion` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`tecnico_id`,`criterio`),
+  KEY `idx_checklist_vigente_supervision_id` (`supervision_id`),
+  KEY `idx_checklist_vigente_actualizado_por` (`actualizado_por`),
+  CONSTRAINT `fk_checklist_vigente_actualizado_por` FOREIGN KEY (`actualizado_por`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_checklist_vigente_supervision_id` FOREIGN KEY (`supervision_id`) REFERENCES `supervisiones` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_checklist_vigente_tecnico_id` FOREIGN KEY (`tecnico_id`) REFERENCES `tecnicos` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Último estado de cada ítem del checklist técnico por cuadrilla (técnico líder)';
+
 -- Tabla `checklists_tecnicos`: Checklist de cuadrilla por supervisión (depende de: supervisiones, usuarios)
 CREATE TABLE IF NOT EXISTS `checklists_tecnicos` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -647,6 +739,7 @@ CREATE TABLE IF NOT EXISTS `observaciones_supervision` (
   `plazo_subsanacion_dias` tinyint(3) unsigned NOT NULL DEFAULT 3,
   `subsanacion_inmediata` tinyint(1) NOT NULL DEFAULT 0,
   `estado_respuesta` enum('Pendiente','Respondido','En revisión','Penalidad Directa','Apelación Aprobada','Apelación Rechazada','Levantamiento validado','Levantamiento rechazado') DEFAULT 'Pendiente',
+  `penalidad_motivo` varchar(20) DEFAULT NULL,
   `anulado` tinyint(1) NOT NULL DEFAULT 0,
   `anulado_motivo` varchar(500) DEFAULT NULL,
   `anulado_por` int(11) DEFAULT NULL,
@@ -732,7 +825,7 @@ CREATE TABLE IF NOT EXISTS `checklist_respuestas` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `checklist_id` int(11) NOT NULL,
   `criterio` varchar(255) NOT NULL,
-  `estado` enum('Bueno','Regular','Malo','No tiene','Sí','No','Para cambio','No revisado','Mal estado') NOT NULL,
+  `estado` enum('Bueno','Regular','Malo','No tiene','Sí','No','Para cambio','No revisado','Mal estado','No amerita') NOT NULL,
   `observacion` varchar(500) DEFAULT NULL,
   `foto_evidencia` varchar(255) DEFAULT NULL,
   `descargo_foto` varchar(255) DEFAULT NULL,

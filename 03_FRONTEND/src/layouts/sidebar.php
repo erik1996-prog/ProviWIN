@@ -95,6 +95,8 @@ $menuItem = static function (string $href, array $pages, string $icon, string $l
         ]],
         ['Supervisiones', 'bi-journal-check', [
             [$canViewSupervisions, 'index.php?page=supervision_lista', ['supervision_lista', 'supervision_registro'], $isPartnerMenu ? 'bi-calendar-check' : 'bi-journal-check', $isPartnerMenu ? ($rol === Auth::ROLE_JEFE_OPERACIONES ? 'Órdenes del partner' : 'Mi agenda') : 'Supervisiones'],
+            // 2026-12-24: Casos de visita técnica (paso 1: solicitudes de Back Office)
+            [$ve(Auth::PERM_CASOS_VT_VIEW), 'index.php?page=casos_vt', ['casos_vt'], 'bi-house-gear', 'Casos VT', 'Casos de visita técnica'],
         ]],
         ['Seguimiento', 'bi-person-workspace', [
             [$canViewTimeline, 'index.php?page=timeline_supervisores', ['timeline_supervisores'], 'bi-diagram-3', 'Línea de tiempo'],

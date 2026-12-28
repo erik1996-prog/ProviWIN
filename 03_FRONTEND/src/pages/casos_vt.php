@@ -1,0 +1,243 @@
+<?php
+// 03_FRONTEND/src/pages/casos_vt.php - Casos de visita técnica (2026-12-24; completo el 2026-12-28; por ahora solo Lima).
+// Aparte de las pendientes de cancelaciones (Supervisiones). Lo que ve cada quien:
+//   - Escritorio («Gestionar casos»): Lista de casos y Tablero de supervisores (arrastrar a un supervisor = derivarlo).
+//   - Back Office («Registrar solicitudes»): sus solicitudes.  - Campo («Atender casos»): sus casos asignados.
+//   - Líderes («Ver de todos»): los de todos según su alcance.
+// Programa: assets/js/casos_vt.js; datos y reglas: api/casos_vt.php y config/casos_vt.php; estilos: sección 83 de sgs-theme.css.
+require_once BACKEND_PATH . '/config/casos_vt.php';
+Auth::requireLogin();
+$user = Auth::getLoggedInUser();
+$pdo = Database::getConnection();
+$cvt = sgsCasosVtPermisos($user);
+$cvtListas = sgsCasosVtListas($pdo);
+$cvtRegistra = $cvt['gestionar'] || $cvt['solicitud'];
+$cvtVeEquipo = $cvt['gestionar'] || $cvt['todos'];
+$cvtSupervisores = $cvtVeEquipo ? array_values(sgsCasosVtSupervisores($pdo)) : [];
+$cvtEscritorios = [];
+if ($cvt['gestionar'] && $cvt['todos']) {
+    foreach (sgsCasosVtUsuariosConPermiso($pdo, Auth::PERM_CASOS_VT_GESTIONAR) as $id => $nombre) $cvtEscritorios[] = ['id' => (int)$id, 'nombre' => $nombre];
+}
+$cvtEstadosFiltro = array_unique(array_merge(array_keys(sgsCasosVtEstados('Avería')), array_keys(sgsCasosVtEstados('Back Office'))));
+$h = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+$opciones = static fn(array $lista): string => implode('', array_map(static fn($v) => '<option value="' . $h($v) . '">' . $h($v) . '</option>', $lista));
+?>
+<div class="container-fluid p-3 p-md-4" id="casosVt">
+    <div class="card sgs-toolbar-card p-3 mb-3">
+        <div class="sgs-toolbar">
+            <div class="cvt-segmentos">
+                <?php if ($cvt['gestionar']): ?>
+                <div class="sgs-segmented" role="group" aria-label="Vista" id="cvtVista">
+                    <button type="button" class="filter-tab-btn active" data-cvt-vista="lista"><i class="bi bi-list-ul me-1"></i>Lista de casos</button>
+                    <button type="button" class="filter-tab-btn" data-cvt-vista="tablero"><i class="bi bi-kanban me-1"></i>Tablero de supervisores</button>
+                </div>
+                <?php endif; ?>
+                <?php if (!$cvt['solo_bo']): ?>
+                <div class="sgs-segmented" role="group" aria-label="Tipo de VT" id="cvtTipos">
+                    <button type="button" class="filter-tab-btn active" data-cvt-tipo="">Todos <span class="sgs-seg-count">0</span></button>
+                    <?php foreach (SGS_CASOS_VT_TIPOS as $t): ?>
+                    <button type="button" class="filter-tab-btn" data-cvt-tipo="<?= $h($t) ?>"><?= $h($t) ?> <span class="sgs-seg-count">0</span></button>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
+            </div>
+            <div class="sgs-toolbar-actions">
+                <span class="sgs-counter" id="cvtContador">0 casos</span>
+                <?php if ($cvtRegistra): ?>
+                <button type="button" class="btn btn-win" id="cvtNuevo"><i class="bi bi-plus-lg me-1"></i><?= $cvt['gestionar'] ? 'Registrar caso' : 'Registrar solicitud' ?></button>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="sgs-toolbar-row" id="cvtFiltros"><div class="sgs-filtros">
+            <div class="sgs-filtro sgs-filtro--ancho"><label class="form-label" for="cvtBuscar">Buscar</label>
+                <div class="sgs-filtro-busqueda"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="cvtBuscar" type="search" placeholder="<?= $cvt['solo_bo'] ? 'Código, solicitante, DNI o dirección' : 'Orden, ticket, BO-0001, nombre, DNI o dirección' ?>" maxlength="80"></div></div>
+            <div class="sgs-filtro"><label class="form-label" for="cvtFiltroEstado">Estado</label>
+                <select class="form-select" id="cvtFiltroEstado">
+                    <option value="">Todos</option><option value="Por revisar">Por revisar</option><option value="Pendiente en campo">Pendiente en campo</option>
+                    <?php if (!$cvt['solo_bo']): ?><option value="Por validar">Por validar</option><?php endif; ?>
+                    <?= $opciones($cvtEstadosFiltro) ?>
+                </select></div>
+            <?php if ($cvtVeEquipo): ?>
+            <div class="sgs-filtro"><label class="form-label" for="cvtFiltroSup">Supervisor de campo</label>
+                <select class="form-select" id="cvtFiltroSup"><option value="">Todos</option>
+                    <?php foreach ($cvtSupervisores as $s): ?><option value="<?= (int)$s['id'] ?>"><?= $h($s['nombre']) ?></option><?php endforeach; ?>
+                </select></div>
+            <div class="sgs-filtro"><label class="form-label" for="cvtFiltroReg">Registrado por</label>
+                <select class="form-select" id="cvtFiltroReg"><option value="">Todos</option></select></div>
+            <?php endif; ?>
+            <button type="button" class="btn btn-outline-secondary sgs-filtro-limpiar" id="cvtLimpiar"><i class="bi bi-x-lg me-1"></i>Limpiar</button>
+        </div></div>
+    </div>
+
+    <div id="cvtVistaLista">
+        <div class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 mb-3" id="cvtPorValidar" hidden>
+            <i class="bi bi-hourglass-split" aria-hidden="true"></i><span id="cvtPorValidarTexto"></span>
+            <button type="button" class="btn btn-link p-0 cvt-link" id="cvtVerPorValidar">Revisar</button>
+        </div>
+        <div class="card p-0 overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle sgs-tabla-tarjetas cvt-tabla">
+                    <thead><tr><th>Caso</th><th>Tipo de VT y motivo</th><th>Ubicación del cliente</th><th>Registro</th><th>Estado de escritorio</th><th>Supervisor de campo</th><th>Estado de campo</th></tr></thead>
+                    <tbody id="cvtLista"><tr><td colspan="7" class="text-muted">Cargando…</td></tr></tbody>
+                </table>
+            </div>
+            <div class="p-3 text-center d-none" id="cvtMasCaja"><button type="button" class="btn btn-outline-secondary" id="cvtMas">Cargar más</button></div>
+        </div>
+    </div>
+
+    <?php if ($cvt['gestionar']): ?>
+    <div id="cvtVistaTablero" hidden>
+        <div class="card p-3 mb-3 cvt-resumen">
+            <div class="cvt-resumen-texto" id="cvtResumen">Cargando…</div>
+            <div class="sgs-toolbar-actions">
+                <div class="sgs-segmented" role="group" aria-label="Supervisores" id="cvtCarga">
+                    <button type="button" class="filter-tab-btn active" data-cvt-carga="todos">Todos</button>
+                    <button type="button" class="filter-tab-btn" data-cvt-carga="libre">Libres</button>
+                    <button type="button" class="filter-tab-btn" data-cvt-carga="ocupado">Ocupados</button>
+                </div>
+                <button type="button" class="btn btn-outline-secondary sgs-btn-icono" id="cvtActualizar" title="Actualizar el tablero" aria-label="Actualizar el tablero"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+        </div>
+        <div class="cvt-tablero" id="cvtTablero">
+            <section class="card p-3 cvt-bandeja" data-cvt-drop="0" aria-label="Casos por asignar">
+                <h5 class="mb-2"><i class="bi bi-inbox me-2 text-primary"></i>Por asignar (<span id="cvtBandejaTotal">0</span>)</h5>
+                <div class="cvt-casos" id="cvtBandeja"></div>
+            </section>
+            <div class="cvt-board" id="cvtBoard"></div>
+        </div>
+        <p class="text-muted small mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>Arrastra una tarjeta (en celular, desde <i class="bi bi-grip-vertical"></i>) hasta un supervisor para derivarle el caso, o a «Por asignar» para quitárselo. También puedes usar «Mover a». La ubicación es su último registro de hoy en el sistema, no un seguimiento en vivo.</p>
+    </div>
+    <?php endif; ?>
+</div>
+
+<div class="modal fade" id="modalCasoVt" tabindex="-1" aria-labelledby="cvtTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="cvtForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="cvtTitulo"><i class="bi bi-house-gear me-2"></i><span>Registrar caso</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="cvtId"><input type="hidden" name="version" id="cvtVersion">
+                <div class="alert alert-info py-2 px-3 small" id="cvtAvisoCaso" hidden></div>
+                <div class="row g-2">
+                    <div class="col-md-6"><label class="form-label" for="cvtTipo">Tipo de VT</label>
+                        <select class="form-select" name="tipo" id="cvtTipo" required><option value="">Selecciona</option><?= $opciones(SGS_CASOS_VT_TIPOS) ?></select></div>
+                    <div class="col-md-6"><label class="form-label" for="cvtFecha">Fecha de asignación</label>
+                        <input class="form-control" id="cvtFecha" type="text" readonly tabindex="-1"></div>
+                </div>
+
+                <fieldset class="cvt-seccion" data-cvt-w="av">
+                    <legend>Datos de la orden</legend>
+                    <div class="row g-2">
+                        <div class="col-md-6"><label class="form-label" for="cvtOrden">OrdenId</label>
+                            <div class="input-group"><input class="form-control" name="orden_id" id="cvtOrden" inputmode="numeric" maxlength="12" autocomplete="off">
+                                <button type="button" class="btn btn-outline-secondary" id="cvtBuscarOrden" title="Traer los datos de Phoenix" aria-label="Traer los datos de la orden de Phoenix"><i class="bi bi-search"></i></button></div>
+                            <small class="text-muted d-block mt-1" id="cvtOrdenInfo">Escribe la orden y presiona Enter: los datos se traen de Phoenix.</small></div>
+                        <div class="col-md-6"><label class="form-label" for="cvtTrabajo">Tipo de trabajo</label><input class="form-control" name="tipo_trabajo" id="cvtTrabajo" maxlength="120"></div>
+                        <div class="col-md-4"><label class="form-label" for="cvtTicket">Ticket cliente</label><input class="form-control" name="ticket" id="cvtTicket" maxlength="60"></div>
+                        <div class="col-md-4"><label class="form-label" for="cvtPartner">Partner</label><input class="form-control" name="partner" id="cvtPartner" maxlength="120"></div>
+                        <div class="col-md-4"><label class="form-label" for="cvtCuadrilla">Cuadrilla</label><input class="form-control" name="cuadrilla" id="cvtCuadrilla" maxlength="150"></div>
+                        <div class="col-12"><label class="form-label" for="cvtDetCuadrilla">Detalle cuadrilla</label>
+                            <textarea class="form-control" name="detalle_cuadrilla" id="cvtDetCuadrilla" rows="2" maxlength="2000" placeholder="Lo que reporta el técnico"></textarea></div>
+                        <div class="col-md-6"><label class="form-label" for="cvtMotivo">Motivo de cancelación</label>
+                            <select class="form-select" name="motivo_cancelacion" id="cvtMotivo"><option value="">Selecciona</option><?= $opciones($cvtListas['motivo']) ?></select></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cvt-seccion" data-cvt-w="bo">
+                    <legend>Datos de la solicitud</legend>
+                    <div class="row g-2">
+                        <div class="col-md-6"><label class="form-label" for="cvtNombre">Nombre</label><input class="form-control" name="solicitante_nombre" id="cvtNombre" maxlength="120" autocomplete="off"></div>
+                        <div class="col-md-3"><label class="form-label" for="cvtDni">DNI</label><input class="form-control" name="solicitante_dni" id="cvtDni" inputmode="numeric" maxlength="8" pattern="\d{8}" autocomplete="off"></div>
+                        <div class="col-md-3"><label class="form-label" for="cvtCliente">¿Es cliente WIN?</label>
+                            <select class="form-select" name="es_cliente_win" id="cvtCliente"><option value="">Selecciona</option><option value="1">Sí</option><option value="0">No</option></select></div>
+                        <div class="col-md-6"><label class="form-label" for="cvtSolicitud">Solicitud</label>
+                            <select class="form-select" name="solicitud" id="cvtSolicitud"><option value="">Selecciona</option><?= $opciones($cvtListas['solicitud']) ?></select></div>
+                        <div class="col-12"><label class="form-label" for="cvtDetSolicitud">Detalle de solicitud</label>
+                            <textarea class="form-control" name="detalle_solicitud" id="cvtDetSolicitud" rows="2" maxlength="2000" placeholder="Todo lo que indica el solicitante"></textarea></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cvt-seccion" data-cvt-w="tipo">
+                    <legend>Ubicación del cliente</legend>
+                    <div class="row g-2">
+                        <div class="col-md-4"><label class="form-label" for="cvtUbicacion">Distrito (Lima)</label>
+                            <select class="form-select" name="ubicacion" id="cvtUbicacion"><option value="">Selecciona</option></select></div>
+                        <div class="col-md-8"><label class="form-label" for="cvtDireccion">Dirección</label><input class="form-control" name="direccion" id="cvtDireccion" maxlength="250"></div>
+                        <div class="col-md-6" data-cvt-w="av"><label class="form-label" for="cvtCoordenada">Coordenada</label>
+                            <div class="input-group"><input class="form-control" name="coordenada" id="cvtCoordenada" maxlength="40" placeholder="-12.0464,-77.0428" autocomplete="off">
+                                <a class="btn btn-outline-secondary" id="cvtCoordMapa" href="#" target="_blank" rel="noopener" title="Ver en el mapa" aria-label="Ver la coordenada en el mapa"><i class="bi bi-geo-alt"></i></a></div></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cvt-seccion" data-cvt-w="escritorio">
+                    <legend>Supervisor de escritorio</legend>
+                    <div class="row g-2">
+                        <div class="col-md-6" data-cvt-w="aCargo"><label class="form-label" for="cvtEscritorio">Supervisor de escritorio a cargo</label>
+                            <select class="form-select" name="escritorio_id" id="cvtEscritorio"></select></div>
+                        <div class="col-md-6" data-cvt-w="compete"><label class="form-label" for="cvtCompete">¿Compete a WIN?</label>
+                            <select class="form-select" name="compete_win" id="cvtCompete"><option value="">Selecciona</option><option>Sí</option><option>No</option><option>No determinado</option></select></div>
+                        <div class="col-md-6"><label class="form-label" for="cvtEstado" id="cvtEstadoLabel">Estado del supervisor de escritorio</label>
+                            <select class="form-select" name="estado_escritorio" id="cvtEstado"></select></div>
+                        <div class="col-md-6" data-cvt-w="fvisita"><label class="form-label" for="cvtFechaVisita">Fecha programada de visita</label>
+                            <input class="form-control" type="date" name="fecha_visita" id="cvtFechaVisita"></div>
+                        <div class="col-md-6" data-cvt-w="aut"><label class="form-label" for="cvtAutorizacion">Autorización a brindar</label>
+                            <select class="form-select" name="autorizacion" id="cvtAutorizacion"><option value="">Selecciona</option><?= $opciones($cvtListas['autorizacion']) ?></select></div>
+                        <div class="col-12" data-cvt-w="detMesa"><label class="form-label" for="cvtDetEscritorio">Detalle de supervisor de escritorio</label>
+                            <textarea class="form-control" name="detalle_escritorio" id="cvtDetEscritorio" rows="2" maxlength="2000"></textarea></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cvt-seccion" data-cvt-w="campo">
+                    <legend>Supervisor de campo</legend>
+                    <div class="row g-2">
+                        <div class="col-md-6"><label class="form-label" for="cvtSupervisor">Supervisor de campo a cargo</label>
+                            <select class="form-select" name="supervisor_id" id="cvtSupervisor"></select>
+                            <small class="text-muted d-block mt-1" id="cvtSupInfo"></small></div>
+                        <div class="col-md-6"><label class="form-label" for="cvtEstadoCampo">Estado del supervisor de campo</label>
+                            <select class="form-select" name="estado_campo" id="cvtEstadoCampo"></select></div>
+                        <div class="col-md-6" data-cvt-w="cFecha"><label class="form-label" for="cvtFechaCampo">Fecha programada de visita</label>
+                            <input class="form-control" type="date" name="fecha_visita_campo" id="cvtFechaCampo"></div>
+                        <div class="col-md-6" data-cvt-w="cAut"><label class="form-label" for="cvtAutCampo">Autorización a brindar</label>
+                            <select class="form-select" name="autorizacion_campo" id="cvtAutCampo"><option value="">Selecciona</option><?= $opciones($cvtListas['autorizacion']) ?></select></div>
+                        <div class="col-12"><label class="form-label" for="cvtDetCampo">Detalle supervisor de campo</label>
+                            <textarea class="form-control" name="detalle_campo" id="cvtDetCampo" rows="2" maxlength="2000"></textarea></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cvt-seccion" data-cvt-w="val">
+                    <legend>Validación de escritorio</legend>
+                    <div class="row g-2">
+                        <div class="col-md-6"><label class="form-label" for="cvtValidacion">Estado del supervisor de campo</label>
+                            <select class="form-select" name="validacion" id="cvtValidacion">
+                                <option value="Por validar">Por validar</option><option value="Confirmado">Confirmado (el estado es definitivo)</option><option value="Devolver">Devolver al supervisor de campo</option>
+                            </select></div>
+                        <div class="col-12" data-cvt-w="obs"><label class="form-label" for="cvtMotivoDev">Motivo de la devolución</label>
+                            <textarea class="form-control" name="motivo_devolucion" id="cvtMotivoDev" rows="2" maxlength="1000"></textarea></div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="cvt-seccion" data-cvt-w="hist">
+                    <legend>Historial</legend>
+                    <ul class="list-unstyled mb-0 sgs-rescate-historial" id="cvtHistorial"></ul>
+                </fieldset>
+            </div>
+            <div class="modal-footer">
+                <div class="alert alert-danger py-2 px-3 mb-0 me-auto small" id="cvtError" hidden></div>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="submit" class="btn btn-win" id="cvtGuardar">Guardar caso</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+// Datos del servidor para casos_vt.js (2026-12-28)
+window.SGS_CASOS_VT = <?= json_encode([
+    'permisos' => $cvt, 'hoy' => date('Y-m-d'), 'tipos' => SGS_CASOS_VT_TIPOS,
+    'estados' => array_combine(SGS_CASOS_VT_TIPOS, array_map('sgsCasosVtEstados', SGS_CASOS_VT_TIPOS)),
+    'derivado' => SGS_CASOS_VT_DERIVADO, 'conFecha' => SGS_CASOS_VT_CON_FECHA, 'conAutorizacion' => SGS_CASOS_VT_CON_AUTORIZACION,
+    'distritos' => sgsCasosVtDistritos($pdo), 'supervisores' => $cvtSupervisores, 'escritorios' => $cvtEscritorios,
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+</script>
+<script src="03_FRONTEND/src/assets/js/casos_vt.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>

@@ -97,6 +97,16 @@ function sgsNovedades(): array {
         ['id' => 35, 'fecha' => '2026-12-23', 'icono' => 'bi-key', 'titulo' => 'Clave para n8n en Mi información',
          'texto' => 'La clave con la que n8n entrega las órdenes de Phoenix ahora está en Mi información → Clave para n8n: ahí ves cuándo la usó n8n por última vez y puedes crear otra o anularla. Consultar puertos y Validar cobertura se quitaron.',
          'url' => 'index.php?page=mi_informacion', 'puede' => static fn(array $u): bool => Auth::puedeVincularPhoenix($u)],
+        // 2026-12-28: Casos de visita técnica (por ahora solo Lima); una novedad por perfil para que nadie la vea repetida
+        ['id' => 36, 'fecha' => '2026-12-28', 'icono' => 'bi-house-gear', 'titulo' => 'Casos de visita técnica: solicitudes de Back Office',
+         'texto' => 'En Supervisiones → Casos VT registra las solicitudes de visita técnica de Lima con los datos del solicitante, el distrito, la dirección y el detalle. Quedan «Por revisar» y puedes corregirlas hasta que el supervisor de escritorio las tome. Solo ves las tuyas, y el estado de campo aparece cuando escritorio lo confirma.',
+         'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_SOLICITUD, $u) && !Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u)],
+        ['id' => 37, 'fecha' => '2026-12-28', 'icono' => 'bi-kanban', 'titulo' => 'Casos de visita técnica: escritorio y tablero',
+         'texto' => 'En Supervisiones → Casos VT registra casos de Avería y Post venta (con el OrdenId se traen los datos de Phoenix) y atiende las solicitudes de Back Office: dales su estado o derívalas a un supervisor de campo. En Tablero de supervisores ves quién está en turno, su último registro y sus casos, y asignas arrastrando la tarjeta. Tú validas lo que informa campo: Confirmado o Devuelto con motivo. Por ahora solo Lima.',
+         'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u)],
+        ['id' => 38, 'fecha' => '2026-12-28', 'icono' => 'bi-house-check', 'titulo' => 'Casos de visita técnica asignados',
+         'texto' => 'En Supervisiones → Casos VT ves los casos de visita técnica que escritorio te deriva (te llega un aviso en la campana). Da tu estado y el detalle de lo que encontraste: queda «Por validar» hasta que escritorio lo confirme. Si te lo devuelve, verás el motivo.',
+         'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u) && !Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u)],
     ];
 }
 

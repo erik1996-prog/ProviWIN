@@ -89,6 +89,13 @@ class Auth {
     public const PERM_OBSERVATION_REOPEN = 'observation.reopen';   // reabrir una observación penalizada (nuevo plazo para regularizar)
     public const PERM_OBSERVATION_PENALTY = 'observation.penalty'; // quitar la penalización (pasar a No penalizado)
     public const PERM_OBSERVATION_EXTEND = 'observation.extend';   // ampliar el plazo, incluso vencido o más de 72 h     // 2026-11-25: anular observaciones y penalidades (desaparecen de su bandeja)
+    // 2026-12-24: Casos de visita técnica (propuesta del equipo VT; por ahora solo Lima). Cada trabajador ve lo que registró o
+    // tiene a su cargo; quien tiene «Ver de todos» (líderes) ve según su alcance (todo el país o sus zonas).
+    public const PERM_CASOS_VT_VIEW = 'casos_vt.view';
+    public const PERM_CASOS_VT_TODOS = 'casos_vt.todos';           // líder técnico
+    public const PERM_CASOS_VT_SOLICITUD = 'casos_vt.solicitud';   // Back Office
+    public const PERM_CASOS_VT_GESTIONAR = 'casos_vt.gestionar';   // supervisor de escritorio y líder técnico
+    public const PERM_CASOS_VT_ATENDER = 'casos_vt.atender';       // supervisor de campo
 
     /** Orden de los roles (2026-10-27): un líder solo asigna roles por debajo del suyo. */
     public const NIVEL_ROL = ['Administrador' => 5, 'Gerente' => 4, 'Coordinador' => 3, 'Jefe de operaciones' => 2, 'Supervisor' => 1];
@@ -167,7 +174,7 @@ class Auth {
     /** Acciones de campo (2026-11-01): un perfil administrador no las tiene aunque tenga acceso total (no registra supervisiones,
      *  ni su turno, ni avisa lluvias, ni responde observaciones como partner). Se dan marcándolas en otros perfiles. */
     public const PERMISOS_DE_CAMPO = [self::PERM_SUPERVISION_CREATE, self::PERM_ATTENDANCE_SELF, self::PERM_CLIMA_EDIT, self::PERM_OBSERVATION_RESPOND,
-        self::PERM_VACACIONES_REQUEST];
+        self::PERM_VACACIONES_REQUEST, self::PERM_CASOS_VT_ATENDER]; // 2026-12-24: el administrador no sale como supervisor de campo
 
     /** Permisos que un perfil administrador NO tiene por defecto (2026-11-21): solo si se marcan en su perfil. La clave para n8n
      *  entrega al sistema las órdenes de Phoenix con la cuenta de esa persona: se da a propósito. */
@@ -287,6 +294,11 @@ class Auth {
             self::PERM_ORDENES_CERCANAS => ['boton'=>'Órdenes cercanas','group'=>'Supervisiones','label'=>'Ver las órdenes de Winbo cercanas a su ubicación (solo personal de WIN)'],
             self::PERM_VALIDAR_CTO => ['boton'=>'Validar CTO','group'=>'Supervisiones','label'=>'Validar una CTO preguntándole al bot de Telegram por n8n; las consultas salen con la cuenta de Telegram vinculada en el VPS (solo personal de WIN de provincia: Lima, Callao y Norte Chico no lo ven)'],
             self::PERM_VINCULOS => ['boton'=>'Clave para n8n','group'=>'Supervisiones','requiere'=>false,'label'=>'Ver si Phoenix está conectado (arriba a la derecha) y crear en Mi información la clave con la que n8n entrega las órdenes de Phoenix (solo personal de WIN; un perfil administrador también necesita marcarlo)','action'=>'editar'],
+            self::PERM_CASOS_VT_VIEW => ['group'=>'Casos de visita técnica','label'=>'Ver sus casos de visita técnica (solo Lima por ahora): los que registró o tiene a su cargo','action'=>'ver'],
+            self::PERM_CASOS_VT_TODOS => ['boton'=>'Ver de todos','group'=>'Casos de visita técnica','label'=>'Ver los casos de todos según su alcance (todo el país o sus zonas): para líderes'],
+            self::PERM_CASOS_VT_SOLICITUD => ['boton'=>'Registrar solicitudes','group'=>'Casos de visita técnica','label'=>'Back Office: registrar solicitudes y corregir las suyas mientras sigan «Por revisar»','action'=>'editar'],
+            self::PERM_CASOS_VT_GESTIONAR => ['boton'=>'Gestionar casos','group'=>'Casos de visita técnica','label'=>'Escritorio: registrar casos de Avería, Post venta y Back Office, darles el estado de escritorio, derivarlos a campo (también en el tablero) y validar el estado de campo','action'=>'editar'],
+            self::PERM_CASOS_VT_ATENDER => ['boton'=>'Atender casos','group'=>'Casos de visita técnica','label'=>'Campo: atender los casos que le derivan y dar su estado y detalle (aparece en el tablero de escritorio)','action'=>'editar'],
             // 2026-11-01: antes "reservados" (fijos del tipo Administrador); ahora se dan por perfil como los demás
             self::PERM_SUPERVISION_IMPORT => ['boton'=>'Subir pendientes','group'=>'Supervisiones','label'=>'Subir pendientes (Excel de cancelaciones), corregirlas y marcarlas con prioridad alta (con "Sus zonas y su área", solo las suyas)','action'=>'editar'],
             self::PERM_SUPERVISION_DELETE => ['group'=>'Supervisiones','label'=>'Eliminar supervisiones','action'=>'eliminar'],
