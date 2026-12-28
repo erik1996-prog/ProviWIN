@@ -159,6 +159,13 @@
         sel.innerHTML = '<option value="">Todos los distritos</option>'
             + lugares.map((l) => `<option value="${esc(l)}"${l === distrito ? ' selected' : ''}>${esc(l)}</option>`).join('');
     };
+    // Caso en campo de otro supervisor de escritorio (2026-12-28, pedido del usuario): no se abre ni se mueve, pero se ve que ese
+    // supervisor de campo ya está ocupado, cuál es el caso y quién se lo derivó.
+    const cuantos = (n) => (n === 1 ? 'un caso' : `${n} casos`);
+    const textoAjeno = (a) => `${a.codigo} (${a.escritorio ? 'de ' + nombreCorto(a.escritorio) : 'sin escritorio a cargo'})`;
+    const ajeno = (a) => `<div class="cvt-ajeno" title="Caso de otro supervisor de escritorio: no puedes abrirlo"><i class="bi bi-lock" aria-hidden="true"></i>
+        <div><b>${esc(a.codigo)}</b> · ${esc(a.tipo)}<small>${a.escritorio ? 'Se lo derivó ' + esc(nombreCorto(a.escritorio)) : 'Sin supervisor de escritorio a cargo'}`
+        + `${a.asignado_en ? ' · ' + fechaHora(a.asignado_en) : ''}</small></div></div>`;
     const tarjeta = (c, enTurno) => `<div class="cvt-caso" data-cvt-caso="${c.id}">
         <div class="cvt-caso-cab"><button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver="${c.id}">${esc(c.codigo)}</button>
             ${insignia(c.tipo, c.tipo === 'Back Office' ? 'secondary' : 'primary')}
@@ -168,7 +175,7 @@
         <small class="text-muted d-block">${c.asignado_en ? 'Asignado: ' + fechaHora(c.asignado_en) : 'Registrado: ' + fechaHora(c.fecha_registro)}</small>
         ${c.puede.mover ? `<select class="form-select form-select-sm mt-2" data-cvt-mover="${c.id}" aria-label="Mover ${esc(c.codigo)} a otro supervisor">
             <option value="-">Mover a…</option>${c.supervisor_id ? '<option value="0">Por asignar</option>' : ''}
-            ${enTurno.filter((s) => s.id !== c.supervisor_id).map((s) => `<option value="${s.id}">${esc(s.nombre)}</option>`).join('')}</select>` : ''}
+            ${enTurno.filter((s) => s.id !== c.supervisor_id).map((s) => `<option value="${s.id}">${esc(s.nombre)}${s.activos ? ` (${s.activos === 1 ? '1 caso' : s.activos + ' casos'})` : ''}</option>`).join('')}</select>` : ''}
     </div>`;
     const pintarTablero = () => {
         if (!tablero) return;
@@ -202,7 +209,7 @@
         const lista = enTurno.filter((s) => (carga === 'todos' || carga === estadoDe(s) || (carga === 'pausa' && enPausa(estadoDe(s))))
             && (!distrito || distritoSup(s) === distrito));
         $('cvtBoard').innerHTML = lista.map((s) => {
-            const suyos = casos.filter((c) => c.supervisor_id === s.id && c.estado_escritorio === D.derivado && !c.estado_campo);
+            const suyos = casos.filter((c) => c.supervisor_id === s.id && c.estado_escritorio === D.derivado && !c.estado_campo), otros = s.ajenos || [];
             return `<article class="card p-3 cvt-sup" data-cvt-drop="${s.id}">
                 <header class="cvt-sup-cab">${foto(s)}
                     <div class="cvt-sup-nombre"><div class="fw-bold">${esc(s.nombre)}</div>
@@ -211,8 +218,9 @@
                 ${s.supervision ? `<div class="cvt-sup-ahora"><i class="bi bi-clipboard-check me-1"></i>En supervisión desde las ${esc(s.supervision.desde)}${s.supervision.lugar ? ' · ' + esc(s.supervision.lugar) : ''}</div>` : ''}
                 <div class="cvt-sup-ubi"><small class="text-muted d-block">Último registro${s.ultimo ? ' ' + hace(s.ultimo.minutos) : ''}</small>
                     ${s.ultimo ? `<b>${esc(s.ultimo.lugar)}</b> ${esc(s.ultimo.direccion)} ${mapa(s.ultimo.coordenada)}` : '<b>Sin registros hoy</b>'}</div>
-                <div class="cvt-casos">${suyos.map((c) => tarjeta(c, enTurno)).join('') || '<div class="cvt-libre">Sin casos pendientes. Suelta aquí una tarjeta.</div>'}</div>
-                ${suyos.length < s.activos ? `<small class="text-muted d-block mt-2">${s.activos - suyos.length} más de otro supervisor de escritorio.</small>` : ''}
+                <div class="cvt-casos">${suyos.map((c) => tarjeta(c, enTurno)).join('')}${otros.map(ajeno).join('')}
+                    ${suyos.length || otros.length ? '' : '<div class="cvt-libre">Sin casos pendientes. Suelta aquí una tarjeta.</div>'}</div>
+                ${s.activos > suyos.length + otros.length ? `<small class="text-muted d-block mt-2">${s.activos - suyos.length - otros.length} más de otro supervisor de escritorio.</small>` : ''}
             </article>`;
         }).join('') || `<div class="card p-3 text-muted">${enTurno.length ? 'No hay supervisores con esta condición.' : 'Ningún supervisor de campo inició turno hoy.'}</div>`;
     };
@@ -366,9 +374,20 @@
             bootstrap.Modal.getInstance(mapaEl)?.hide();
         }
     });
+    // Quién recibe la bandeja de Back Office: lo elige el líder (2026-12-28)
+    $('cvtReceptoresForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            listo((await pedir('api/casos_vt.php?action=receptores', new FormData(e.target))).message);
+            bootstrap.Modal.getInstance($('cvtReceptoresModal'))?.hide();
+        } catch (er) { avisar(er); }
+    });
     const mover = async (id, destino) => {
         const c = tablero?.casos.find((x) => x.id === id);
         if (!c || !c.puede.mover || (c.supervisor_id || 0) === destino) return;
+        const s = supervisor(destino), otros = s?.ajenos || [];
+        if (otros.length && !confirm(`${s.nombre} ya tiene ${cuantos(otros.length)} de otro supervisor de escritorio: ${otros.map(textoAjeno).join('; ')}.`
+            + `\n\n¿Le derivas también ${c.codigo}?`)) { pintarTablero(); return; } // así el «Mover a…» vuelve a su lugar
         const datos = new FormData();
         datos.append('id', id);
         datos.append('version', c.version);
@@ -526,8 +545,9 @@
         $('cvtAvisoCaso').textContent = aviso;
         $('cvtAvisoCaso').hidden = !aviso;
         $('cvtEstadoLabel').textContent = w.bo ? 'Estado supervisor escritorio-Back Office' : 'Estado del supervisor de escritorio';
-        const s = supervisor(+val('cvtSupervisor'));
-        $('cvtSupInfo').textContent = s && (P.gestionar || P.todos) ? `Último registro: ${ubicTexto(s)}.${s.turno ? '' : ' No inició turno hoy, así que no aparecerá en el tablero.'}` : '';
+        const s = supervisor(+val('cvtSupervisor')), otros = s?.ajenos || [];
+        $('cvtSupInfo').textContent = s && (P.gestionar || P.todos) ? `Último registro: ${ubicTexto(s)}.${s.turno ? '' : ' No inició turno hoy, así que no aparecerá en el tablero.'}`
+            + (otros.length ? ` Ya tiene ${cuantos(otros.length)} de otro supervisor de escritorio: ${otros.map(textoAjeno).join('; ')}.` : '') : '';
         const co = val('cvtCoordenada');
         $('cvtCoordMapa').href = co ? `https://www.google.com/maps?q=${encodeURIComponent(co)}` : '#';
         $('cvtCoordMapa').classList.toggle('disabled', !co);

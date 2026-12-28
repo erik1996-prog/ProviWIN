@@ -42,6 +42,7 @@ class Auth {
     public const PERM_STAFF_MANAGE = 'users.staff';
     public const PERM_USERS_TEAM = 'users.team'; // 2026-10-27: el líder registra y da de baja a su equipo (hacia abajo)
     public const PERM_USERS_TEAM_ACCESS = 'users.team.access'; // 2026-12-28: el líder vuelve a activar y restablece la contraseña de los suyos
+    public const PERM_USERS_VER_COMO = 'users.ver_como'; // 2026-12-28: el líder ve el sistema como uno de su equipo (solo mirar)
     public const PERM_USERS_MANAGE = 'users.manage';
     public const PERM_DASHBOARD_VIEW = 'dashboard.view';
     public const PERM_SYSTEM_MANAGE = 'system.manage';
@@ -99,6 +100,7 @@ class Auth {
     public const PERM_CASOS_VT_GESTIONAR = 'casos_vt.gestionar';   // supervisor de escritorio y líder técnico
     public const PERM_CASOS_VT_ATENDER = 'casos_vt.atender';       // supervisor de campo
     public const PERM_CASOS_VT_MAPA = 'casos_vt.mapa';             // 2026-12-28: mapa de supervisores (escritorio)
+    public const PERM_CASOS_VT_BANDEJA = 'casos_vt.bandeja';       // 2026-12-28: el líder elige quién recibe Back Office
 
     /** Orden de los roles (2026-10-27): un líder solo asigna roles por debajo del suyo. */
     public const NIVEL_ROL = ['Administrador' => 5, 'Gerente' => 4, 'Coordinador' => 3, 'Jefe de operaciones' => 2, 'Supervisor' => 1];
@@ -181,7 +183,8 @@ class Auth {
 
     /** Permisos que un perfil administrador NO tiene por defecto (2026-11-21): solo si se marcan en su perfil. La clave para n8n
      *  entrega al sistema las órdenes de Phoenix con la cuenta de esa persona: se da a propósito. */
-    public const PERMISOS_EXPLICITOS = [self::PERM_VINCULOS];
+    public const PERMISOS_EXPLICITOS = [self::PERM_VINCULOS,
+        self::PERM_USERS_VER_COMO]; // 2026-12-28: «Ver como» es de la cuenta principal (sin marcar) y del líder al que se lo marquen
 
     /**
      * Perfiles (2026-10-31): los permisos salen del perfil del usuario (sin perfil: el perfil base de su rol). Desde
@@ -267,6 +270,7 @@ class Auth {
             self::PERM_STAFF_MANAGE => ['boton'=>'Datos personales','group'=>'Usuarios y perfiles','label'=>'Agregar y editar personal (solo datos personales; sin acceso, rol ni activar)','action'=>'editar'],
             self::PERM_USERS_TEAM => ['boton'=>'Su equipo','group'=>'Usuarios y perfiles','label'=>'Registrar, editar, desbloquear y dar de baja a sus supervisores (directos o de partner; sus zonas, su área y sus permisos)','action'=>'editar'],
             self::PERM_USERS_TEAM_ACCESS => ['boton'=>'Activar y contraseñas','group'=>'Usuarios y perfiles','label'=>'Volver a activar y restablecer la contraseña de su equipo (a los nuevos «Por activar» los activa la cuenta principal)','action'=>'editar','requiere'=>self::PERM_USERS_TEAM],
+            self::PERM_USERS_VER_COMO => ['boton'=>'Ver como su equipo','group'=>'Usuarios y perfiles','label'=>'Ver el sistema como uno de su equipo, solo para mirar: no se guarda nada y queda registrado. Nunca como administradores, gerentes ni otros líderes','requiere'=>self::PERM_USERS_TEAM], // sin 'action' => 'ver': si no, pasaría a ser el «Ver» de Usuarios
             self::PERM_DASHBOARD_VIEW => ['group'=>'Dashboard de supervisiones','label'=>'Ver Dashboard de supervisiones','action'=>'ver'],
             self::PERM_PARTNERS_DASHBOARD => ['group'=>'Dashboard de partners','label'=>'Ver Dashboard de partners','action'=>'ver'],
             self::PERM_PENDIENTES_VIEW => ['group'=>'Pendientes y rescates','label'=>'Ver Pendientes y rescates','action'=>'ver'],
@@ -310,6 +314,7 @@ class Auth {
             self::PERM_CASOS_VT_GESTIONAR => ['boton'=>'Gestionar casos','group'=>'Casos de visita técnica','label'=>'Escritorio: registrar casos de Avería, Post venta y Back Office, darles el estado de escritorio, derivarlos a campo (también en el tablero) y validar el estado de campo','action'=>'editar'],
             self::PERM_CASOS_VT_ATENDER => ['boton'=>'Atender casos','group'=>'Casos de visita técnica','label'=>'Campo: atender los casos que le derivan y dar su estado y detalle (aparece en el tablero de escritorio)','action'=>'editar'],
             self::PERM_CASOS_VT_MAPA => ['boton'=>'Mapa de supervisores','group'=>'Casos de visita técnica','label'=>'Escritorio: ver en un mapa dónde está cada supervisor de campo en turno, con su foto y su estado (en supervisión, disponible, en almuerzo…). Su ubicación llega cada 3 minutos mientras tiene el SGS abierto','requiere'=>self::PERM_CASOS_VT_GESTIONAR], // sin 'action' => 'ver': el «Ver» de la pantalla es casos_vt.view
+            self::PERM_CASOS_VT_BANDEJA => ['boton'=>'Elegir quién recibe Back Office','group'=>'Casos de visita técnica','label'=>'Líder: elegir qué supervisores de escritorio reciben la bandeja (las solicitudes de Back Office y los casos que quedan sin escritorio); los demás de escritorio ven solo sus casos. Si no elige a nadie, la ven todos','requiere'=>self::PERM_CASOS_VT_TODOS],
             // 2026-11-01: antes "reservados" (fijos del tipo Administrador); ahora se dan por perfil como los demás
             self::PERM_SUPERVISION_IMPORT => ['boton'=>'Subir pendientes','group'=>'Supervisiones','label'=>'Subir pendientes (Excel de cancelaciones), corregirlas y marcarlas con prioridad alta (con "Sus zonas y su área", solo las suyas)','action'=>'editar'],
             self::PERM_SUPERVISION_DELETE => ['group'=>'Supervisiones','label'=>'Eliminar supervisiones','action'=>'eliminar'],
@@ -544,7 +549,8 @@ class Auth {
     }
 
     // ---------- "Ver como" (2026-10-28) ----------
-    // Solo la cuenta principal (administrador) puede ver el sistema como otro usuario activo, para revisar lo que ve. Es solo
+    // La cuenta principal (administrador) puede ver el sistema como otro usuario activo, para revisar lo que ve. Desde 2026-12-28
+    // también el líder con «Ver como su equipo», solo como los suyos (la regla de «Su equipo»). Es solo
     // mirar: requireLogin rechaza todo lo que guarda (POST) salvo salir. Sus datos se guardan en la sesión y se recuperan al
     // salir. Queda en la auditoría (audit_ver_como); al usuario no le llega aviso. Nadie puede ver como una cuenta protegida.
 
@@ -557,8 +563,8 @@ class Auth {
         $actual = self::verComoActivo();
         $actorId = (int)($actual['admin_id'] ?? $_SESSION['user_id'] ?? 0);
         $actorRol = (string)($actual['admin']['user_rol'] ?? $_SESSION['user_rol'] ?? '');
-        if ($actorRol !== self::ROLE_ADMINISTRADOR || !self::esCuentaPrincipal($actorId)) throw new RuntimeException('Solo el administrador general puede ver como otro usuario.');
         if ($id === $actorId || self::esProtegido($id)) throw new RuntimeException('Esa cuenta no se puede ver como otro usuario.');
+        if ($actorRol !== self::ROLE_ADMINISTRADOR || !self::esCuentaPrincipal($actorId)) self::verificarVerComoDeLider($actorId, $actorRol, $id);
         $st = Database::getConnection()->prepare("SELECT u.*, p.nombre_partner FROM usuarios u LEFT JOIN partners p ON p.id = u.partner_id
             WHERE u.id = :id AND u.activo = 1 AND COALESCE(u.usuario, '') <> '' LIMIT 1");
         $st->execute([':id' => $id]);
@@ -569,6 +575,20 @@ class Auth {
         self::cargarSesionDe($user);
         $_SESSION['ver_como'] = ['objetivo_id' => (int)$user['id'], 'objetivo' => $_SESSION['user_nombre']] + $actual;
         win_log_error('audit_ver_como', 'Inicio de "Ver como"', ['actor_id' => $actorId, 'target_id' => (int)$user['id']]);
+    }
+
+    /**
+     * 2026-12-28 (pedido del usuario): el líder con «Ver como su equipo» solo mira como los suyos, con la misma regla de «Su equipo»
+     * (perfiles que puede asignar, sus zonas y su área): nunca administradores, gerentes ni otros líderes. Quien administra todos
+     * los usuarios no tiene equipo con límites, así que tampoco entra por aquí (solo la cuenta principal ve como cualquiera).
+     */
+    private static function verificarVerComoDeLider(int $actorId, string $actorRol, int $id): void {
+        $actor = ['id' => $actorId, 'rol' => $actorRol];
+        if (!self::can(self::PERM_USERS_VER_COMO, $actor)) throw new RuntimeException('Solo el administrador general, o un líder con «Ver como su equipo», puede ver como otro usuario.');
+        require_once BACKEND_PATH . '/services/UsuarioService.php';
+        $usuarios = new UsuarioService(Database::getConnection());
+        if (!$usuarios->equipo($actor)) throw new RuntimeException('«Ver como su equipo» es solo para líderes con «Su equipo».');
+        $usuarios->verificarEquipo($id, $actor); // «Este usuario no está a su cargo.»
     }
 
     public static function salirDeVerComo(): void {

@@ -7,6 +7,10 @@
 // Quién ve qué (pedido del usuario, 2026-12-27): cada trabajador ve lo que registró o tiene a su cargo (Back Office,
 // escritorio, campo). Los casos sin supervisor de escritorio forman la bandeja de escritorio. Los líderes («Ver de todos»)
 // ven según su alcance (todo el país o sus zonas).
+// 2026-12-28 (pedido del usuario: «los supervisores de escritorio ven solo sus casos, y el líder técnico pone qué usuario de
+// escritorio ve también los casos de Back Office»): la bandeja (solicitudes de Back Office y casos que quedaron sin escritorio) la
+// ven solo los que el líder elige (tabla casos_vt_receptores, permiso «Elegir quién recibe Back Office»); si no eligió a nadie,
+// todos los de escritorio, como antes. Y en el tablero, escritorio ve qué supervisor de campo ya tiene un caso de otro escritorio.
 require_once __DIR__ . '/territorial.php';
 
 /** Dónde se registran casos: departamento => provincias. Por ahora solo Lima Metropolitana; para sumar Callao: 'CALLAO' => ['CALLAO']. */
@@ -45,6 +49,7 @@ function sgsCasosVtPermisos(array $u): array
         'solicitud' => Auth::puede(Auth::PERM_CASOS_VT_SOLICITUD, $u), 'gestionar' => Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u),
         'atender' => Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u)];
     $p['mapa'] = $p['gestionar'] && Auth::puede(Auth::PERM_CASOS_VT_MAPA, $u); // 2026-12-28: mapa de supervisores
+    $p['bandeja'] = Auth::puede(Auth::PERM_CASOS_VT_BANDEJA, $u); // 2026-12-28: elegir quién recibe Back Office
     $p['solo_bo'] = $p['solicitud'] && !$p['gestionar'] && !$p['todos'] && !$p['atender'];
     return $p;
 }
@@ -74,7 +79,8 @@ function sgsCasosVtAlcanceSql(array $u, array $perm, array &$p): string
     $uid = (int)$u['id'];
     if ($perm['todos']) return sgsCasosVtZonas($uid) !== null ? sgsZoneSql(sgsZonaSql('c'), $uid, $p, ':alcz') : '1=1';
     $p[':alc1'] = $p[':alc2'] = $p[':alc3'] = $uid;
-    return '(c.registrado_por = :alc1 OR c.supervisor_id = :alc2 OR c.escritorio_id = :alc3' . ($perm['gestionar'] ? ' OR ' . sgsCasosVtBandejaSql() : '') . ')';
+    return '(c.registrado_por = :alc1 OR c.supervisor_id = :alc2 OR c.escritorio_id = :alc3'
+        . ($perm['gestionar'] && sgsCasosVtVeBandeja($uid) ? ' OR ' . sgsCasosVtBandejaSql() : '') . ')';
 }
 
 /** Zonas de trabajo (las de sgsZonaDeUbicacion) donde caen los casos: así se eligen los supervisores de campo. */
@@ -115,6 +121,27 @@ function sgsCasosVtEscritorios(PDO $pdo): array
 {
     static $lista = null;
     return $lista ??= sgsCasosVtUsuariosConPermiso($pdo, Auth::PERM_CASOS_VT_GESTIONAR);
+}
+
+/** A quiénes puede elegir el líder para recibir la bandeja: supervisores de escritorio vigentes sin «Ver de todos» (los líderes ya lo ven todo). */
+function sgsCasosVtElegiblesBandeja(PDO $pdo): array
+{
+    return array_diff_key(sgsCasosVtEscritorios($pdo), sgsCasosVtUsuariosConPermiso($pdo, Auth::PERM_CASOS_VT_TODOS));
+}
+
+/** Supervisores de escritorio que el líder eligió para recibir la bandeja (vigentes): [id => nombre]. Vacío = la ven todos los de escritorio. */
+function sgsCasosVtReceptores(PDO $pdo): array
+{
+    static $lista = null;
+    return $lista ??= array_intersect_key(sgsCasosVtElegiblesBandeja($pdo),
+        array_flip(array_map('intval', $pdo->query('SELECT usuario_id FROM casos_vt_receptores')->fetchAll(PDO::FETCH_COLUMN))));
+}
+
+/** ¿Ve la bandeja este supervisor de escritorio? Si el líder eligió quiénes la reciben, solo ellos; si no eligió a nadie, todos. */
+function sgsCasosVtVeBandeja(int $uid): bool
+{
+    $receptores = sgsCasosVtReceptores(Database::getConnection());
+    return !$receptores || isset($receptores[$uid]);
 }
 
 /** Casos de la bandeja de escritorio (alias c): sin supervisor de escritorio o con uno que ya no gestiona casos (cambió de perfil o se dio de baja). */
@@ -210,11 +237,29 @@ function sgsCasosVtSupervisores(PDO $pdo): array
     return $lista;
 }
 
-/** Supervisores de campo para la pantalla: la posición (GPS del celular) solo va a quien tiene «Mapa de supervisores». */
-function sgsCasosVtSupervisoresPara(PDO $pdo, array $perm): array
+/**
+ * Supervisores de campo para la pantalla: la posición (GPS del celular) solo va a quien tiene «Mapa de supervisores».
+ * 2026-12-28 (pedido del usuario: «si un supervisor de escritorio ya le asignó un caso, al otro debe salirle que ese supervisor ya
+ * tiene un caso»): al supervisor de escritorio le llegan, por supervisor de campo, los casos pendientes de atención que no puede
+ * ver (de otro supervisor de escritorio): solo cuál es, quién lo derivó y cuándo, sin dirección ni detalle. 'ajenos' => [...].
+ */
+function sgsCasosVtSupervisoresPara(PDO $pdo, array $perm, array $u): array
 {
-    $lista = array_values(sgsCasosVtSupervisores($pdo));
-    return $perm['mapa'] ? $lista : array_map(static fn(array $s): array => ['posicion' => null] + $s, $lista);
+    $ajenos = [];
+    if ($perm['gestionar'] && !$perm['todos']) {
+        $p = [':dva' => SGS_CASOS_VT_DERIVADO];
+        $st = $pdo->prepare('SELECT c.id, c.tipo, c.orden_id, c.supervisor_id, c.asignado_en, e.nombre_completo AS escritorio
+            FROM casos_vt c LEFT JOIN usuarios e ON e.id = c.escritorio_id
+            WHERE c.estado_escritorio = :dva AND c.estado_campo IS NULL AND c.supervisor_id IS NOT NULL
+              AND NOT COALESCE(' . sgsCasosVtAlcanceSql($u, $perm, $p) . ', FALSE) ORDER BY c.asignado_en, c.id LIMIT 300');
+        $st->execute($p);
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $c) {
+            $ajenos[(int)$c['supervisor_id']][] = ['codigo' => sgsCasoVtTitulo($c), 'tipo' => $c['tipo'], 'escritorio' => (string)$c['escritorio'],
+                'asignado_en' => $c['asignado_en']];
+        }
+    }
+    return array_map(static fn(array $s): array => ($perm['mapa'] ? [] : ['posicion' => null]) + ['ajenos' => $ajenos[$s['id']] ?? []] + $s,
+        array_values(sgsCasosVtSupervisores($pdo)));
 }
 
 /** Título del caso: «Orden 9000104» (Avería y Post venta) o «BO-0005» (Back Office). */

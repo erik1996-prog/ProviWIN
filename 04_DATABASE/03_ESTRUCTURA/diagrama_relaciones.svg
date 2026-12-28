@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2120" height="3504" viewBox="0 0 2120 3504" font-family="Segoe UI, Nunito, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="2120" height="3629" viewBox="0 0 2120 3629" font-family="Segoe UI, Nunito, Arial, sans-serif">
 <rect width="100%" height="100%" fill="#F7F5F3"/>
 <text x="50" y="56" font-size="30" font-weight="800" fill="#1A1614">Base de datos de SGS · relaciones entre tablas</text>
-<text x="50" y="86" font-size="15" fill="#5C5552">40 tablas · 73 relaciones · generado 2026-12-28 16:17</text>
+<text x="50" y="86" font-size="15" fill="#5C5552">41 tablas · 75 relaciones · generado 2026-12-28 18:40</text>
 <g font-size="13" fill="#3A2C27">
   <line x1="1560" y1="52" x2="1600" y2="52" stroke="#FF5A0A" stroke-width="2.2"/><text x="1608" y="56">Relación de negocio (color del módulo de destino)</text>
   <line x1="1560" y1="78" x2="1600" y2="78" stroke="#A8A29E" stroke-width="1.2" stroke-dasharray="5 4"/><text x="1608" y="82">Auditoría: quién creó o cambió el registro</text>
@@ -12,8 +12,10 @@
 <rect x="910" y="114" width="300" height="24" rx="12" fill="#0F9D58" opacity="0.12"/><text x="1060" y="131" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0F9D58" letter-spacing="0.5">PARTNERS, CUADRILLAS Y UBICACIÓN</text>
 <rect x="1340" y="114" width="300" height="24" rx="12" fill="#B45309" opacity="0.12"/><text x="1490" y="131" text-anchor="middle" font-size="12.5" font-weight="800" fill="#B45309" letter-spacing="0.5">OBSERVACIONES Y CHECKLIST</text>
 <rect x="1770" y="114" width="300" height="24" rx="12" fill="#6B7280" opacity="0.12"/><text x="1920" y="131" text-anchor="middle" font-size="12.5" font-weight="800" fill="#6B7280" letter-spacing="0.5">SISTEMA</text>
-<path d="M1770,2730.5 C1131,2730.5 989,193.5 358,193.5" fill="none" stroke="#B9B2AD" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.8"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#B9B2AD" stroke-width="2"/><circle cx="1766" cy="2730.5" r="3.6" fill="#B9B2AD"/>
+<path d="M1770,1141.5 C1131,1141.5 989,193.5 358,193.5" fill="none" stroke="#B9B2AD" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.8"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#B9B2AD" stroke-width="2"/><circle cx="1766" cy="1141.5" r="3.6" fill="#B9B2AD"/>
+<path d="M1770,2855.5 C1131,2855.5 989,193.5 358,193.5" fill="none" stroke="#B9B2AD" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.8"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#B9B2AD" stroke-width="2"/><circle cx="1766" cy="2855.5" r="3.6" fill="#B9B2AD"/>
 <path d="M1340,231.5 C894.5,231.5 795.5,193.5 358,193.5" fill="none" stroke="#B9B2AD" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.8"/>
 <line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#B9B2AD" stroke-width="2"/><circle cx="1336" cy="231.5" r="3.6" fill="#B9B2AD"/>
 <path d="M480,231.5 C420,231.5 410,193.5 358,193.5" fill="none" stroke="#B9B2AD" stroke-width="1.1" stroke-dasharray="5 4" opacity="0.8"/>
@@ -48,48 +50,50 @@
 <line x1="2062" y1="695.5" x2="2062" y2="707.5" stroke="#6B7280" stroke-width="2"/><circle cx="2074" cy="959.5" r="3.6" fill="#6B7280"/>
 <path d="M1770,978.5 C1131,978.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
 <line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="978.5" r="3.6" fill="#2563EB"/>
+<path d="M1770,1122.5 C1131,1122.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="1122.5" r="3.6" fill="#2563EB"/>
 <path d="M1340,940.5 C1088,940.5 1032,193.5 788,193.5" fill="none" stroke="#FF5A0A" stroke-width="2" opacity="0.75"/>
 <line x1="772" y1="187.5" x2="772" y2="199.5" stroke="#FF5A0A" stroke-width="2"/><circle cx="1336" cy="940.5" r="3.6" fill="#FF5A0A"/>
 <path d="M1340,959.5 C894.5,959.5 795.5,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
 <line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1336" cy="959.5" r="3.6" fill="#2563EB"/>
 <path d="M1640,1141.5 C1691.5,1141.5 1691.5,921.5 1648,921.5" fill="none" stroke="#B45309" stroke-width="2" opacity="0.75"/>
 <line x1="1632" y1="915.5" x2="1632" y2="927.5" stroke="#B45309" stroke-width="2"/><circle cx="1644" cy="1141.5" r="3.6" fill="#B45309"/>
-<path d="M1770,1342.5 C1131,1342.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="1342.5" r="3.6" fill="#2563EB"/>
-<path d="M1770,1323.5 C1324.5,1323.5 1225.5,193.5 788,193.5" fill="none" stroke="#FF5A0A" stroke-width="2" opacity="0.75"/>
-<line x1="772" y1="187.5" x2="772" y2="199.5" stroke="#FF5A0A" stroke-width="2"/><circle cx="1766" cy="1323.5" r="3.6" fill="#FF5A0A"/>
-<path d="M1770,1285.5 C1518,1285.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
-<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="1285.5" r="3.6" fill="#0F9D58"/>
-<path d="M1770,1581.5 C1518,1581.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
-<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="1581.5" r="3.6" fill="#0F9D58"/>
-<path d="M1770,1600.5 C1131,1600.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="1600.5" r="3.6" fill="#2563EB"/>
-<path d="M1770,1562.5 C1324.5,1562.5 1225.5,193.5 788,193.5" fill="none" stroke="#FF5A0A" stroke-width="2" opacity="0.75"/>
-<line x1="772" y1="187.5" x2="772" y2="199.5" stroke="#FF5A0A" stroke-width="2"/><circle cx="1766" cy="1562.5" r="3.6" fill="#FF5A0A"/>
-<path d="M1770,1543.5 C1518,1543.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
-<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="1543.5" r="3.6" fill="#0F9D58"/>
-<path d="M1770,1524.5 C1518,1524.5 1462,614.5 1218,614.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
-<line x1="1202" y1="608.5" x2="1202" y2="620.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="1524.5" r="3.6" fill="#0F9D58"/>
-<path d="M1770,1945.5 C1131,1945.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="1945.5" r="3.6" fill="#2563EB"/>
-<path d="M1770,1926.5 C1131,1926.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="1926.5" r="3.6" fill="#2563EB"/>
-<path d="M2070,2127.5 C2121.5,2127.5 2121.5,1907.5 2078,1907.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
-<line x1="2062" y1="1901.5" x2="2062" y2="1913.5" stroke="#6B7280" stroke-width="2"/><circle cx="2074" cy="2127.5" r="3.6" fill="#6B7280"/>
-<path d="M1770,2146.5 C1518,2146.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
-<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="2146.5" r="3.6" fill="#0F9D58"/>
-<path d="M1770,2366.5 C1131,2366.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="2366.5" r="3.6" fill="#2563EB"/>
-<path d="M1770,2347.5 C1131,2347.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="2347.5" r="3.6" fill="#2563EB"/>
-<path d="M1770,2328.5 C1518,2328.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
-<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="2328.5" r="3.6" fill="#0F9D58"/>
-<path d="M2070,2548.5 C2127,2548.5 2127,2108.5 2078,2108.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
-<line x1="2062" y1="2102.5" x2="2062" y2="2114.5" stroke="#6B7280" stroke-width="2"/><circle cx="2074" cy="2548.5" r="3.6" fill="#6B7280"/>
-<path d="M1770,2931.5 C1131,2931.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="2931.5" r="3.6" fill="#2563EB"/>
-<path d="M1770,2912.5 C1131,2912.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="2912.5" r="3.6" fill="#2563EB"/>
+<path d="M1770,1467.5 C1131,1467.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="1467.5" r="3.6" fill="#2563EB"/>
+<path d="M1770,1448.5 C1324.5,1448.5 1225.5,193.5 788,193.5" fill="none" stroke="#FF5A0A" stroke-width="2" opacity="0.75"/>
+<line x1="772" y1="187.5" x2="772" y2="199.5" stroke="#FF5A0A" stroke-width="2"/><circle cx="1766" cy="1448.5" r="3.6" fill="#FF5A0A"/>
+<path d="M1770,1410.5 C1518,1410.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
+<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="1410.5" r="3.6" fill="#0F9D58"/>
+<path d="M1770,1706.5 C1518,1706.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
+<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="1706.5" r="3.6" fill="#0F9D58"/>
+<path d="M1770,1725.5 C1131,1725.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="1725.5" r="3.6" fill="#2563EB"/>
+<path d="M1770,1687.5 C1324.5,1687.5 1225.5,193.5 788,193.5" fill="none" stroke="#FF5A0A" stroke-width="2" opacity="0.75"/>
+<line x1="772" y1="187.5" x2="772" y2="199.5" stroke="#FF5A0A" stroke-width="2"/><circle cx="1766" cy="1687.5" r="3.6" fill="#FF5A0A"/>
+<path d="M1770,1668.5 C1518,1668.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
+<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="1668.5" r="3.6" fill="#0F9D58"/>
+<path d="M1770,1649.5 C1518,1649.5 1462,614.5 1218,614.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
+<line x1="1202" y1="608.5" x2="1202" y2="620.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="1649.5" r="3.6" fill="#0F9D58"/>
+<path d="M1770,2070.5 C1131,2070.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="2070.5" r="3.6" fill="#2563EB"/>
+<path d="M1770,2051.5 C1131,2051.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="2051.5" r="3.6" fill="#2563EB"/>
+<path d="M2070,2252.5 C2121.5,2252.5 2121.5,2032.5 2078,2032.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
+<line x1="2062" y1="2026.5" x2="2062" y2="2038.5" stroke="#6B7280" stroke-width="2"/><circle cx="2074" cy="2252.5" r="3.6" fill="#6B7280"/>
+<path d="M1770,2271.5 C1518,2271.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
+<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="2271.5" r="3.6" fill="#0F9D58"/>
+<path d="M1770,2491.5 C1131,2491.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="2491.5" r="3.6" fill="#2563EB"/>
+<path d="M1770,2472.5 C1131,2472.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="2472.5" r="3.6" fill="#2563EB"/>
+<path d="M1770,2453.5 C1518,2453.5 1462,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
+<line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="2453.5" r="3.6" fill="#0F9D58"/>
+<path d="M2070,2673.5 C2127,2673.5 2127,2233.5 2078,2233.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
+<line x1="2062" y1="2227.5" x2="2062" y2="2239.5" stroke="#6B7280" stroke-width="2"/><circle cx="2074" cy="2673.5" r="3.6" fill="#6B7280"/>
+<path d="M1770,3056.5 C1131,3056.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="3056.5" r="3.6" fill="#2563EB"/>
+<path d="M1770,3037.5 C1131,3037.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="3037.5" r="3.6" fill="#2563EB"/>
 <path d="M1640,758.5 C1700.125,758.5 1700.125,193.5 1648,193.5" fill="none" stroke="#B45309" stroke-width="2" opacity="0.75"/>
 <line x1="1632" y1="187.5" x2="1632" y2="199.5" stroke="#B45309" stroke-width="2"/><circle cx="1644" cy="758.5" r="3.6" fill="#B45309"/>
 <path d="M1340,739.5 C894.5,739.5 795.5,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
@@ -100,24 +104,24 @@
 <line x1="1632" y1="532.5" x2="1632" y2="544.5" stroke="#B45309" stroke-width="2"/><circle cx="1644" cy="269.5" r="3.6" fill="#B45309"/>
 <path d="M1340,212.5 C1088,212.5 1032,193.5 788,193.5" fill="none" stroke="#FF5A0A" stroke-width="2" opacity="0.75"/>
 <line x1="772" y1="187.5" x2="772" y2="199.5" stroke="#FF5A0A" stroke-width="2"/><circle cx="1336" cy="212.5" r="3.6" fill="#FF5A0A"/>
-<path d="M2070,3113.5 C2149.75,3113.5 2149.75,1763.5 2078,1763.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
-<line x1="2062" y1="1757.5" x2="2062" y2="1769.5" stroke="#6B7280" stroke-width="2"/><circle cx="2074" cy="3113.5" r="3.6" fill="#6B7280"/>
-<path d="M1770,3094.5 C1518,3094.5 1462,193.5 1218,193.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
-<line x1="1202" y1="187.5" x2="1202" y2="199.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="3094.5" r="3.6" fill="#0F9D58"/>
+<path d="M2070,3238.5 C2149.75,3238.5 2149.75,1888.5 2078,1888.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
+<line x1="2062" y1="1882.5" x2="2062" y2="1894.5" stroke="#6B7280" stroke-width="2"/><circle cx="2074" cy="3238.5" r="3.6" fill="#6B7280"/>
+<path d="M1770,3219.5 C1518,3219.5 1462,193.5 1218,193.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
+<line x1="1202" y1="187.5" x2="1202" y2="199.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1766" cy="3219.5" r="3.6" fill="#0F9D58"/>
 <path d="M350,682.5 C403.2,682.5 403.2,394.5 358,394.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
 <line x1="342" y1="388.5" x2="342" y2="400.5" stroke="#2563EB" stroke-width="2"/><circle cx="354" cy="682.5" r="3.6" fill="#2563EB"/>
 <path d="M350,663.5 C402.725,663.5 402.725,394.5 358,394.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
 <line x1="342" y1="388.5" x2="342" y2="400.5" stroke="#2563EB" stroke-width="2"/><circle cx="354" cy="663.5" r="3.6" fill="#2563EB"/>
 <path d="M350,557.5 C400.075,557.5 400.075,394.5 358,394.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
 <line x1="342" y1="388.5" x2="342" y2="400.5" stroke="#2563EB" stroke-width="2"/><circle cx="354" cy="557.5" r="3.6" fill="#2563EB"/>
-<path d="M1770,3219.5 C1324.5,3219.5 1225.5,193.5 788,193.5" fill="none" stroke="#FF5A0A" stroke-width="2" opacity="0.75"/>
-<line x1="772" y1="187.5" x2="772" y2="199.5" stroke="#FF5A0A" stroke-width="2"/><circle cx="1766" cy="3219.5" r="3.6" fill="#FF5A0A"/>
-<path d="M1770,3238.5 C1131,3238.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="3238.5" r="3.6" fill="#2563EB"/>
+<path d="M1770,3344.5 C1324.5,3344.5 1225.5,193.5 788,193.5" fill="none" stroke="#FF5A0A" stroke-width="2" opacity="0.75"/>
+<line x1="772" y1="187.5" x2="772" y2="199.5" stroke="#FF5A0A" stroke-width="2"/><circle cx="1766" cy="3344.5" r="3.6" fill="#FF5A0A"/>
+<path d="M1770,3363.5 C1131,3363.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="3363.5" r="3.6" fill="#2563EB"/>
 <path d="M1640,557.5 C1689.125,557.5 1689.125,432.5 1648,432.5" fill="none" stroke="#B45309" stroke-width="2" opacity="0.75"/>
 <line x1="1632" y1="426.5" x2="1632" y2="438.5" stroke="#B45309" stroke-width="2"/><circle cx="1644" cy="557.5" r="3.6" fill="#B45309"/>
-<path d="M780,269.5 C1225.5,269.5 1324.5,1763.5 1762,1763.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
-<line x1="1778" y1="1757.5" x2="1778" y2="1769.5" stroke="#6B7280" stroke-width="2"/><circle cx="784" cy="269.5" r="3.6" fill="#6B7280"/>
+<path d="M780,269.5 C1225.5,269.5 1324.5,1888.5 1762,1888.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
+<line x1="1778" y1="1882.5" x2="1778" y2="1894.5" stroke="#6B7280" stroke-width="2"/><circle cx="784" cy="269.5" r="3.6" fill="#6B7280"/>
 <path d="M780,250.5 C840,250.5 850,193.5 902,193.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
 <line x1="918" y1="187.5" x2="918" y2="199.5" stroke="#0F9D58" stroke-width="2"/><circle cx="784" cy="250.5" r="3.6" fill="#0F9D58"/>
 <path d="M480,288.5 C420,288.5 410,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
@@ -140,8 +144,8 @@
 <line x1="772" y1="187.5" x2="772" y2="199.5" stroke="#FF5A0A" stroke-width="2"/><circle cx="784" cy="565.5" r="3.6" fill="#FF5A0A"/>
 <path d="M1210,451.5 C1258.375,451.5 1258.375,356.5 1218,356.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
 <line x1="1202" y1="350.5" x2="1202" y2="362.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1214" cy="451.5" r="3.6" fill="#0F9D58"/>
-<path d="M1210,394.5 C1462,394.5 1518,1763.5 1762,1763.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
-<line x1="1778" y1="1757.5" x2="1778" y2="1769.5" stroke="#6B7280" stroke-width="2"/><circle cx="1214" cy="394.5" r="3.6" fill="#6B7280"/>
+<path d="M1210,394.5 C1462,394.5 1518,1888.5 1762,1888.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
+<line x1="1778" y1="1882.5" x2="1778" y2="1894.5" stroke="#6B7280" stroke-width="2"/><circle cx="1214" cy="394.5" r="3.6" fill="#6B7280"/>
 <path d="M1210,375.5 C1260.55,375.5 1260.55,193.5 1218,193.5" fill="none" stroke="#0F9D58" stroke-width="2" opacity="0.75"/>
 <line x1="1202" y1="187.5" x2="1202" y2="199.5" stroke="#0F9D58" stroke-width="2"/><circle cx="1214" cy="375.5" r="3.6" fill="#0F9D58"/>
 <path d="M910,413.5 C658,413.5 602,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
@@ -154,10 +158,10 @@
 <line x1="342" y1="388.5" x2="342" y2="400.5" stroke="#2563EB" stroke-width="2"/><circle cx="354" cy="212.5" r="3.6" fill="#2563EB"/>
 <path d="M350,788.5 C410.875,788.5 410.875,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
 <line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="354" cy="788.5" r="3.6" fill="#2563EB"/>
-<path d="M2070,3420.5 C2157.425,3420.5 2157.425,1763.5 2078,1763.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
-<line x1="2062" y1="1757.5" x2="2062" y2="1769.5" stroke="#6B7280" stroke-width="2"/><circle cx="2074" cy="3420.5" r="3.6" fill="#6B7280"/>
-<path d="M1770,3401.5 C1131,3401.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
-<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="3401.5" r="3.6" fill="#2563EB"/>
+<path d="M2070,3545.5 C2157.425,3545.5 2157.425,1888.5 2078,1888.5" fill="none" stroke="#6B7280" stroke-width="2" opacity="0.75"/>
+<line x1="2062" y1="1882.5" x2="2062" y2="1894.5" stroke="#6B7280" stroke-width="2"/><circle cx="2074" cy="3545.5" r="3.6" fill="#6B7280"/>
+<path d="M1770,3526.5 C1131,3526.5 989,193.5 358,193.5" fill="none" stroke="#2563EB" stroke-width="2" opacity="0.75"/>
+<line x1="342" y1="187.5" x2="342" y2="199.5" stroke="#2563EB" stroke-width="2"/><circle cx="1766" cy="3526.5" r="3.6" fill="#2563EB"/>
 <g>
   <rect x="50" y="150" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M50,160 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#2563EB"/>
@@ -186,7 +190,7 @@
   <rect x="50" y="514" width="300" height="80" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M50,524 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#2563EB"/>
   <text x="62" y="536" font-size="14" font-weight="800" fill="#FFFFFF">perfil_permisos</text>
-  <text x="340" y="536" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">313 reg.</text>
+  <text x="340" y="536" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">317 reg.</text>
 <text x="62" y="562" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="88" y="562" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">perfil_id</text><text x="340" y="562" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <rect x="51" y="568" width="298" height="19" fill="#FAF8F6"/><text x="62" y="581" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="88" y="581" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">permiso</text><text x="340" y="581" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
 </g>
@@ -227,7 +231,7 @@
   <rect x="50" y="1109" width="300" height="156" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M50,1119 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#2563EB"/>
   <text x="62" y="1131" font-size="14" font-weight="800" fill="#FFFFFF">asistencia_eventos</text>
-  <text x="340" y="1131" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">783 reg.</text>
+  <text x="340" y="1131" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">788 reg.</text>
 <text x="62" y="1157" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="88" y="1157" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="340" y="1157" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <rect x="51" y="1163" width="298" height="19" fill="#FAF8F6"/><text x="62" y="1176" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="88" y="1176" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">asistencia_id</text><text x="340" y="1176" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <text x="62" y="1195" font-size="11" font-weight="800" fill="#2563EB"></text><text x="88" y="1195" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">tipo_evento</text><text x="340" y="1195" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">enum</text>
@@ -239,7 +243,7 @@
   <rect x="50" y="1291" width="300" height="137" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M50,1301 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#2563EB"/>
   <text x="62" y="1313" font-size="14" font-weight="800" fill="#FFFFFF">login_attempts</text>
-  <text x="340" y="1313" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">13 reg.</text>
+  <text x="340" y="1313" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">14 reg.</text>
 <text x="62" y="1339" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="88" y="1339" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">fingerprint</text><text x="340" y="1339" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">char</text>
 <rect x="51" y="1345" width="298" height="19" fill="#FAF8F6"/><text x="62" y="1358" font-size="11" font-weight="800" fill="#2563EB"></text><text x="88" y="1358" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">attempts</text><text x="340" y="1358" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">smallint</text>
 <text x="62" y="1377" font-size="11" font-weight="800" fill="#2563EB"></text><text x="88" y="1377" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">first_attempt_at</text><text x="340" y="1377" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
@@ -250,7 +254,7 @@
   <rect x="480" y="150" width="300" height="327" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M480,160 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#FF5A0A"/>
   <text x="492" y="172" font-size="14" font-weight="800" fill="#FFFFFF">supervisiones</text>
-  <text x="770" y="172" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">3,113 reg.</text>
+  <text x="770" y="172" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">3,124 reg.</text>
 <text x="492" y="198" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="518" y="198" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="770" y="198" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <rect x="481" y="204" width="298" height="19" fill="#FAF8F6"/><text x="492" y="217" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="518" y="217" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">supervisor_id</text><text x="770" y="217" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <text x="492" y="236" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="518" y="236" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">asignado_por</text><text x="770" y="236" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
@@ -271,7 +275,7 @@
   <rect x="480" y="503" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M480,513 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#FF5A0A"/>
   <text x="492" y="525" font-size="12.5" font-weight="800" fill="#FFFFFF">supervision_estado_historial</text>
-  <text x="770" y="525" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">6,636 reg.</text>
+  <text x="770" y="525" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">6,665 reg.</text>
 <text x="492" y="551" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="518" y="551" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="770" y="551" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">bigint</text>
 <rect x="481" y="557" width="298" height="19" fill="#FAF8F6"/><text x="492" y="570" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="518" y="570" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">supervision_id</text><text x="770" y="570" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <text x="492" y="589" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="518" y="589" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">cambiado_por</text><text x="770" y="589" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
@@ -284,7 +288,7 @@
   <rect x="480" y="704" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M480,714 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#FF5A0A"/>
   <text x="492" y="726" font-size="12.5" font-weight="800" fill="#FFFFFF">supervision_coordenadas_historial</text>
-  <text x="770" y="726" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">6,730 reg.</text>
+  <text x="770" y="726" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">6,750 reg.</text>
 <text x="492" y="752" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="518" y="752" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="770" y="752" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">bigint</text>
 <rect x="481" y="758" width="298" height="19" fill="#FAF8F6"/><text x="492" y="771" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="518" y="771" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">supervision_id</text><text x="770" y="771" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <text x="492" y="790" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="518" y="790" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">cambiado_por</text><text x="770" y="790" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
@@ -391,7 +395,7 @@
   <rect x="1340" y="677" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M1340,687 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#B45309"/>
   <text x="1352" y="699" font-size="14" font-weight="800" fill="#FFFFFF">notificaciones</text>
-  <text x="1630" y="699" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">13 reg.</text>
+  <text x="1630" y="699" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">20 reg.</text>
 <text x="1352" y="725" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1378" y="725" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="1630" y="725" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <rect x="1341" y="731" width="298" height="19" fill="#FAF8F6"/><text x="1352" y="744" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1378" y="744" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">usuario_id</text><text x="1630" y="744" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <text x="1352" y="763" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1378" y="763" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">observacion_id</text><text x="1630" y="763" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
@@ -429,7 +433,7 @@
   <rect x="1770" y="150" width="300" height="80" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M1770,160 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
   <text x="1782" y="172" font-size="14" font-weight="800" fill="#FFFFFF">sgs_migracion</text>
-  <text x="2060" y="172" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">63 reg.</text>
+  <text x="2060" y="172" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">65 reg.</text>
 <text x="1782" y="198" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="198" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">archivo</text><text x="2060" y="198" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
 <rect x="1771" y="204" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="217" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="217" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">fecha_aplicacion</text><text x="2060" y="217" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
 </g>
@@ -463,7 +467,7 @@
   <rect x="1770" y="658" width="300" height="213" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M1770,668 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
   <text x="1782" y="680" font-size="14" font-weight="800" fill="#FFFFFF">casos_vt</text>
-  <text x="2060" y="680" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">0 reg.</text>
+  <text x="2060" y="680" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">16 reg.</text>
 <text x="1782" y="706" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="706" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="706" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <rect x="1771" y="712" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="725" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="725" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">registrado_por</text><text x="2060" y="725" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <text x="1782" y="744" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="744" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">escritorio_id</text><text x="2060" y="744" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
@@ -478,7 +482,7 @@
   <rect x="1770" y="897" width="300" height="156" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M1770,907 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
   <text x="1782" y="919" font-size="14" font-weight="800" fill="#FFFFFF">casos_vt_historial</text>
-  <text x="2060" y="919" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">0 reg.</text>
+  <text x="2060" y="919" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">31 reg.</text>
 <text x="1782" y="945" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="945" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="945" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <rect x="1771" y="951" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="964" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="964" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">caso_id</text><text x="2060" y="964" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 <text x="1782" y="983" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="983" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">usuario_id</text><text x="2060" y="983" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
@@ -487,160 +491,169 @@
 <rect x="1771" y="1027" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1040" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1040" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">fecha_registro</text><text x="2060" y="1040" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
 </g>
 <g>
-  <rect x="1770" y="1079" width="300" height="137" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <rect x="1770" y="1079" width="300" height="99" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
   <path d="M1770,1089 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="1101" font-size="14" font-weight="800" fill="#FFFFFF">catalogo_trabajos</text>
-  <text x="2060" y="1101" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">119 reg.</text>
-<text x="1782" y="1127" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1127" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="1127" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="1133" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1146" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1146" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">lista</text><text x="2060" y="1146" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1782" y="1165" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1165" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">nombre</text><text x="2060" y="1165" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<rect x="1771" y="1171" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1184" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1184" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">activo</text><text x="2060" y="1184" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
-<text x="1808" y="1203" font-size="11.5" fill="#8A817C" font-style="italic">+ 2 columnas más</text>
+  <text x="1782" y="1101" font-size="14" font-weight="800" fill="#FFFFFF">casos_vt_receptores</text>
+  <text x="2060" y="1101" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">0 reg.</text>
+<text x="1782" y="1127" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1127" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">usuario_id</text><text x="2060" y="1127" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="1133" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1146" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1146" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">asignado_por</text><text x="2060" y="1146" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="1165" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1165" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">fecha_registro</text><text x="2060" y="1165" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
 </g>
 <g>
-  <rect x="1770" y="1242" width="300" height="194" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,1252 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="1264" font-size="14" font-weight="800" fill="#FFFFFF">checklist_vigente</text>
-  <text x="2060" y="1264" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">0 reg.</text>
-<text x="1782" y="1290" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1290" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">tecnico_id</text><text x="2060" y="1290" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="1296" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1309" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1309" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">criterio</text><text x="2060" y="1309" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1782" y="1328" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1328" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">supervision_id</text><text x="2060" y="1328" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="1334" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1347" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1347" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">actualizado_por</text><text x="2060" y="1347" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="1366" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1366" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">estado</text><text x="2060" y="1366" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">enum</text>
-<rect x="1771" y="1372" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1385" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1385" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">observacion</text><text x="2060" y="1385" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1782" y="1404" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1404" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">foto_evidencia</text><text x="2060" y="1404" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1808" y="1423" font-size="11.5" fill="#8A817C" font-style="italic">+ 2 columnas más</text>
+  <rect x="1770" y="1204" width="300" height="137" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,1214 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="1226" font-size="14" font-weight="800" fill="#FFFFFF">catalogo_trabajos</text>
+  <text x="2060" y="1226" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">119 reg.</text>
+<text x="1782" y="1252" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1252" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="1252" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="1258" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1271" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1271" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">lista</text><text x="2060" y="1271" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1782" y="1290" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1290" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">nombre</text><text x="2060" y="1290" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<rect x="1771" y="1296" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1309" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1309" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">activo</text><text x="2060" y="1309" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
+<text x="1808" y="1328" font-size="11.5" fill="#8A817C" font-style="italic">+ 2 columnas más</text>
 </g>
 <g>
-  <rect x="1770" y="1462" width="300" height="232" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,1472 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="1484" font-size="14" font-weight="800" fill="#FFFFFF">documentos_vencimiento</text>
-  <text x="2060" y="1484" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">215 reg.</text>
-<text x="1782" y="1510" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1510" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="1510" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="1516" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1529" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1529" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">vehiculo_id</text><text x="2060" y="1529" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="1548" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1548" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">tecnico_id</text><text x="2060" y="1548" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="1554" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1567" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1567" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">supervision_id</text><text x="2060" y="1567" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="1586" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1586" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">lider_id</text><text x="2060" y="1586" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="1592" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1605" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1605" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">registrado_por</text><text x="2060" y="1605" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="1624" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1624" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">tipo</text><text x="2060" y="1624" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">enum</text>
-<rect x="1771" y="1630" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1643" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1643" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">fecha_inicio</text><text x="2060" y="1643" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">date</text>
-<text x="1782" y="1662" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1662" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">fecha_vencimiento</text><text x="2060" y="1662" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">date</text>
-<text x="1808" y="1681" font-size="11.5" fill="#8A817C" font-style="italic">+ 5 columnas más</text>
+  <rect x="1770" y="1367" width="300" height="194" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,1377 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="1389" font-size="14" font-weight="800" fill="#FFFFFF">checklist_vigente</text>
+  <text x="2060" y="1389" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">0 reg.</text>
+<text x="1782" y="1415" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1415" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">tecnico_id</text><text x="2060" y="1415" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="1421" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1434" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1434" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">criterio</text><text x="2060" y="1434" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1782" y="1453" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1453" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">supervision_id</text><text x="2060" y="1453" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="1459" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1472" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1472" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">actualizado_por</text><text x="2060" y="1472" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="1491" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1491" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">estado</text><text x="2060" y="1491" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">enum</text>
+<rect x="1771" y="1497" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1510" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1510" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">observacion</text><text x="2060" y="1510" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1782" y="1529" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1529" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">foto_evidencia</text><text x="2060" y="1529" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1808" y="1548" font-size="11.5" fill="#8A817C" font-style="italic">+ 2 columnas más</text>
 </g>
 <g>
-  <rect x="1770" y="1720" width="300" height="118" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,1730 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="1742" font-size="14" font-weight="800" fill="#FFFFFF">empresas</text>
-  <text x="2060" y="1742" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">3 reg.</text>
-<text x="1782" y="1768" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1768" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="1768" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="1774" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1787" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1787" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">nombre</text><text x="2060" y="1787" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1782" y="1806" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1806" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">estado</text><text x="2060" y="1806" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
-<rect x="1771" y="1812" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1825" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1825" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">orden</text><text x="2060" y="1825" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
+  <rect x="1770" y="1587" width="300" height="232" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,1597 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="1609" font-size="14" font-weight="800" fill="#FFFFFF">documentos_vencimiento</text>
+  <text x="2060" y="1609" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">215 reg.</text>
+<text x="1782" y="1635" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1635" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="1635" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="1641" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1654" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1654" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">vehiculo_id</text><text x="2060" y="1654" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="1673" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1673" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">tecnico_id</text><text x="2060" y="1673" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="1679" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1692" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1692" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">supervision_id</text><text x="2060" y="1692" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="1711" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1711" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">lider_id</text><text x="2060" y="1711" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="1717" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1730" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1730" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">registrado_por</text><text x="2060" y="1730" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="1749" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1749" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">tipo</text><text x="2060" y="1749" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">enum</text>
+<rect x="1771" y="1755" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1768" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1768" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">fecha_inicio</text><text x="2060" y="1768" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">date</text>
+<text x="1782" y="1787" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1787" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">fecha_vencimiento</text><text x="2060" y="1787" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">date</text>
+<text x="1808" y="1806" font-size="11.5" fill="#8A817C" font-style="italic">+ 5 columnas más</text>
 </g>
 <g>
-  <rect x="1770" y="1864" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,1874 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="1886" font-size="14" font-weight="800" fill="#FFFFFF">examen_convocatorias</text>
-  <text x="2060" y="1886" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">1 reg.</text>
-<text x="1782" y="1912" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1912" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="1912" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="1918" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1931" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1931" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">generado_por</text><text x="2060" y="1931" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="1950" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="1950" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">anulado_por</text><text x="2060" y="1950" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="1956" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1969" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1969" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">token_hash</text><text x="2060" y="1969" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">char</text>
-<text x="1782" y="1988" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1988" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">titulo</text><text x="2060" y="1988" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<rect x="1771" y="1994" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2007" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2007" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">examen</text><text x="2060" y="2007" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1808" y="2026" font-size="11.5" fill="#8A817C" font-style="italic">+ 4 columnas más</text>
+  <rect x="1770" y="1845" width="300" height="118" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,1855 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="1867" font-size="14" font-weight="800" fill="#FFFFFF">empresas</text>
+  <text x="2060" y="1867" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">3 reg.</text>
+<text x="1782" y="1893" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="1893" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="1893" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="1899" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1912" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1912" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">nombre</text><text x="2060" y="1912" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1782" y="1931" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1931" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">estado</text><text x="2060" y="1931" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
+<rect x="1771" y="1937" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="1950" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="1950" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">orden</text><text x="2060" y="1950" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
 </g>
 <g>
-  <rect x="1770" y="2065" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,2075 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="2087" font-size="12.5" font-weight="800" fill="#FFFFFF">examen_convocatoria_tecnicos</text>
-  <text x="2060" y="2087" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">2 reg.</text>
-<text x="1782" y="2113" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2113" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2113" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="2119" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2132" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2132" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">convocatoria_id</text><text x="2060" y="2132" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="2151" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2151" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">tecnico_id</text><text x="2060" y="2151" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="2157" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2170" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2170" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">tipo</text><text x="2060" y="2170" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
-<text x="1782" y="2189" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2189" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">ingreso_en</text><text x="2060" y="2189" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
-<rect x="1771" y="2195" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2208" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2208" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">sesion_hash</text><text x="2060" y="2208" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">char</text>
-<text x="1808" y="2227" font-size="11.5" fill="#8A817C" font-style="italic">+ 9 columnas más</text>
+  <rect x="1770" y="1989" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,1999 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="2011" font-size="14" font-weight="800" fill="#FFFFFF">examen_convocatorias</text>
+  <text x="2060" y="2011" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">1 reg.</text>
+<text x="1782" y="2037" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2037" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2037" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="2043" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2056" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2056" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">generado_por</text><text x="2060" y="2056" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="2075" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2075" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">anulado_por</text><text x="2060" y="2075" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="2081" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2094" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2094" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">token_hash</text><text x="2060" y="2094" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">char</text>
+<text x="1782" y="2113" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2113" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">titulo</text><text x="2060" y="2113" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<rect x="1771" y="2119" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2132" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2132" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">examen</text><text x="2060" y="2132" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1808" y="2151" font-size="11.5" fill="#8A817C" font-style="italic">+ 4 columnas más</text>
 </g>
 <g>
-  <rect x="1770" y="2266" width="300" height="194" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,2276 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="2288" font-size="14" font-weight="800" fill="#FFFFFF">examen_enlaces</text>
-  <text x="2060" y="2288" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">2 reg.</text>
-<text x="1782" y="2314" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2314" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2314" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="2320" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2333" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2333" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">tecnico_id</text><text x="2060" y="2333" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="2352" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2352" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">generado_por</text><text x="2060" y="2352" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="2358" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2371" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2371" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">anulado_por</text><text x="2060" y="2371" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="2390" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2390" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">token_hash</text><text x="2060" y="2390" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">char</text>
-<rect x="1771" y="2396" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2409" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2409" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">titulo</text><text x="2060" y="2409" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1782" y="2428" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2428" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">creado_en</text><text x="2060" y="2428" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
-<text x="1808" y="2447" font-size="11.5" fill="#8A817C" font-style="italic">+ 4 columnas más</text>
+  <rect x="1770" y="2190" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,2200 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="2212" font-size="12.5" font-weight="800" fill="#FFFFFF">examen_convocatoria_tecnicos</text>
+  <text x="2060" y="2212" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">2 reg.</text>
+<text x="1782" y="2238" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2238" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2238" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="2244" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2257" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2257" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">convocatoria_id</text><text x="2060" y="2257" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="2276" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2276" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">tecnico_id</text><text x="2060" y="2276" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="2282" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2295" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2295" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">tipo</text><text x="2060" y="2295" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
+<text x="1782" y="2314" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2314" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">ingreso_en</text><text x="2060" y="2314" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
+<rect x="1771" y="2320" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2333" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2333" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">sesion_hash</text><text x="2060" y="2333" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">char</text>
+<text x="1808" y="2352" font-size="11.5" fill="#8A817C" font-style="italic">+ 9 columnas más</text>
 </g>
 <g>
-  <rect x="1770" y="2486" width="300" height="156" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,2496 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="2508" font-size="14" font-weight="800" fill="#FFFFFF">examen_respuestas</text>
-  <text x="2060" y="2508" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">10 reg.</text>
-<text x="1782" y="2534" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2534" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2534" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="2540" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2553" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2553" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">participacion_id</text><text x="2060" y="2553" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="2572" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2572" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">pregunta</text><text x="2060" y="2572" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<rect x="1771" y="2578" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2591" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2591" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">tema</text><text x="2060" y="2591" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1782" y="2610" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2610" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">correcta</text><text x="2060" y="2610" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
-<text x="1808" y="2629" font-size="11.5" fill="#8A817C" font-style="italic">+ 1 columnas más</text>
+  <rect x="1770" y="2391" width="300" height="194" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,2401 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="2413" font-size="14" font-weight="800" fill="#FFFFFF">examen_enlaces</text>
+  <text x="2060" y="2413" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">2 reg.</text>
+<text x="1782" y="2439" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2439" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2439" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="2445" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2458" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2458" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">tecnico_id</text><text x="2060" y="2458" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="2477" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2477" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">generado_por</text><text x="2060" y="2477" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="2483" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2496" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2496" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">anulado_por</text><text x="2060" y="2496" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="2515" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2515" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">token_hash</text><text x="2060" y="2515" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">char</text>
+<rect x="1771" y="2521" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2534" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2534" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">titulo</text><text x="2060" y="2534" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1782" y="2553" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2553" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">creado_en</text><text x="2060" y="2553" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
+<text x="1808" y="2572" font-size="11.5" fill="#8A817C" font-style="italic">+ 4 columnas más</text>
 </g>
 <g>
-  <rect x="1770" y="2668" width="300" height="156" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,2678 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="2690" font-size="14" font-weight="800" fill="#FFFFFF">lluvias_cortes_programados</text>
-  <text x="2060" y="2690" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">2 reg.</text>
-<text x="1782" y="2716" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2716" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2716" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="2722" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2735" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2735" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">creado_por</text><text x="2060" y="2735" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="2754" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2754" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">hora</text><text x="2060" y="2754" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">time</text>
-<rect x="1771" y="2760" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2773" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2773" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">activo</text><text x="2060" y="2773" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
-<text x="1782" y="2792" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2792" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">ultimo_envio</text><text x="2060" y="2792" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
-<text x="1808" y="2811" font-size="11.5" fill="#8A817C" font-style="italic">+ 1 columnas más</text>
+  <rect x="1770" y="2611" width="300" height="156" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,2621 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="2633" font-size="14" font-weight="800" fill="#FFFFFF">examen_respuestas</text>
+  <text x="2060" y="2633" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">10 reg.</text>
+<text x="1782" y="2659" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2659" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2659" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="2665" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2678" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2678" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">participacion_id</text><text x="2060" y="2678" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="2697" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2697" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">pregunta</text><text x="2060" y="2697" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<rect x="1771" y="2703" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2716" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2716" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">tema</text><text x="2060" y="2716" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1782" y="2735" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2735" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">correcta</text><text x="2060" y="2735" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
+<text x="1808" y="2754" font-size="11.5" fill="#8A817C" font-style="italic">+ 1 columnas más</text>
 </g>
 <g>
-  <rect x="1770" y="2850" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,2860 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="2872" font-size="14" font-weight="800" fill="#FFFFFF">lluvias_zona</text>
-  <text x="2060" y="2872" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">53 reg.</text>
-<text x="1782" y="2898" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2898" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2898" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="2904" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2917" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2917" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">reportado_por</text><text x="2060" y="2917" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="2936" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2936" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">cerrado_por</text><text x="2060" y="2936" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="2942" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2955" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2955" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">departamento</text><text x="2060" y="2955" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1782" y="2974" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2974" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">inicio</text><text x="2060" y="2974" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
-<rect x="1771" y="2980" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2993" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2993" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">fin</text><text x="2060" y="2993" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
-<text x="1808" y="3012" font-size="11.5" fill="#8A817C" font-style="italic">+ 3 columnas más</text>
+  <rect x="1770" y="2793" width="300" height="156" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,2803 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="2815" font-size="14" font-weight="800" fill="#FFFFFF">lluvias_cortes_programados</text>
+  <text x="2060" y="2815" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">2 reg.</text>
+<text x="1782" y="2841" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="2841" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="2841" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="2847" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2860" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="2860" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">creado_por</text><text x="2060" y="2860" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="2879" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2879" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">hora</text><text x="2060" y="2879" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">time</text>
+<rect x="1771" y="2885" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="2898" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2898" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">activo</text><text x="2060" y="2898" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">tinyint</text>
+<text x="1782" y="2917" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="2917" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">ultimo_envio</text><text x="2060" y="2917" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
+<text x="1808" y="2936" font-size="11.5" fill="#8A817C" font-style="italic">+ 1 columnas más</text>
 </g>
 <g>
-  <rect x="1770" y="3051" width="300" height="80" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,3061 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="3073" font-size="14" font-weight="800" fill="#FFFFFF">partner_empresas</text>
-  <text x="2060" y="3073" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">24 reg.</text>
-<text x="1782" y="3099" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3099" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">partner_id</text><text x="2060" y="3099" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="3105" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3118" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3118" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">empresa_id</text><text x="2060" y="3118" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+  <rect x="1770" y="2975" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,2985 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="2997" font-size="14" font-weight="800" fill="#FFFFFF">lluvias_zona</text>
+  <text x="2060" y="2997" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">54 reg.</text>
+<text x="1782" y="3023" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3023" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="3023" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="3029" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3042" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="3042" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">reportado_por</text><text x="2060" y="3042" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="3061" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="3061" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">cerrado_por</text><text x="2060" y="3061" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="3067" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3080" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="3080" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">departamento</text><text x="2060" y="3080" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1782" y="3099" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="3099" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">inicio</text><text x="2060" y="3099" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
+<rect x="1771" y="3105" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3118" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="3118" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">fin</text><text x="2060" y="3118" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">datetime</text>
+<text x="1808" y="3137" font-size="11.5" fill="#8A817C" font-style="italic">+ 3 columnas más</text>
 </g>
 <g>
-  <rect x="1770" y="3157" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,3167 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="3179" font-size="14" font-weight="800" fill="#FFFFFF">rescate_seguimientos</text>
-  <text x="2060" y="3179" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">111 reg.</text>
-<text x="1782" y="3205" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3205" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="3205" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="3211" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3224" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="3224" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">supervision_id</text><text x="2060" y="3224" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<text x="1782" y="3243" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="3243" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">usuario_id</text><text x="2060" y="3243" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="3249" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3262" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="3262" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">tipo</text><text x="2060" y="3262" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">enum</text>
-<text x="1782" y="3281" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="3281" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">comentario</text><text x="2060" y="3281" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">text</text>
-<rect x="1771" y="3287" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3300" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="3300" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">foto</text><text x="2060" y="3300" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
-<text x="1808" y="3319" font-size="11.5" fill="#8A817C" font-style="italic">+ 1 columnas más</text>
+  <rect x="1770" y="3176" width="300" height="80" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,3186 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="3198" font-size="14" font-weight="800" fill="#FFFFFF">partner_empresas</text>
+  <text x="2060" y="3198" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">24 reg.</text>
+<text x="1782" y="3224" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3224" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">partner_id</text><text x="2060" y="3224" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="3230" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3243" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3243" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">empresa_id</text><text x="2060" y="3243" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 </g>
 <g>
-  <rect x="1770" y="3358" width="300" height="80" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
-  <path d="M1770,3368 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
-  <text x="1782" y="3380" font-size="14" font-weight="800" fill="#FFFFFF">usuario_empresas</text>
-  <text x="2060" y="3380" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">32 reg.</text>
-<text x="1782" y="3406" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3406" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">usuario_id</text><text x="2060" y="3406" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
-<rect x="1771" y="3412" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3425" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3425" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">empresa_id</text><text x="2060" y="3425" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+  <rect x="1770" y="3282" width="300" height="175" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,3292 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="3304" font-size="14" font-weight="800" fill="#FFFFFF">rescate_seguimientos</text>
+  <text x="2060" y="3304" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">113 reg.</text>
+<text x="1782" y="3330" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3330" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">id</text><text x="2060" y="3330" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="3336" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3349" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="3349" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">supervision_id</text><text x="2060" y="3349" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<text x="1782" y="3368" font-size="11" font-weight="800" fill="#2563EB">FK</text><text x="1808" y="3368" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">usuario_id</text><text x="2060" y="3368" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="3374" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3387" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="3387" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">tipo</text><text x="2060" y="3387" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">enum</text>
+<text x="1782" y="3406" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="3406" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">comentario</text><text x="2060" y="3406" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">text</text>
+<rect x="1771" y="3412" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3425" font-size="11" font-weight="800" fill="#2563EB"></text><text x="1808" y="3425" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="400">foto</text><text x="2060" y="3425" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">varchar</text>
+<text x="1808" y="3444" font-size="11.5" fill="#8A817C" font-style="italic">+ 1 columnas más</text>
+</g>
+<g>
+  <rect x="1770" y="3483" width="300" height="80" rx="10" fill="#FFFFFF" stroke="#E2D9D3"/>
+  <path d="M1770,3493 a10,10 0 0 1 10,-10 h280 a10,10 0 0 1 10,10 v24 h-300 z" fill="#6B7280"/>
+  <text x="1782" y="3505" font-size="14" font-weight="800" fill="#FFFFFF">usuario_empresas</text>
+  <text x="2060" y="3505" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="end" opacity="0.92">32 reg.</text>
+<text x="1782" y="3531" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3531" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">usuario_id</text><text x="2060" y="3531" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
+<rect x="1771" y="3537" width="298" height="19" fill="#FAF8F6"/><text x="1782" y="3550" font-size="11" font-weight="800" fill="#C2410C">PK</text><text x="1808" y="3550" font-size="12" font-family="Consolas, monospace" fill="#1A1614" font-weight="700">empresa_id</text><text x="2060" y="3550" font-size="10.5" font-family="Consolas, monospace" fill="#8A817C" text-anchor="end">int</text>
 </g>
 </svg>

@@ -4,6 +4,25 @@ Formato: [versión] — fecha. Tipos: Añadido, Cambiado, Seguridad, Eliminado.
 
 ## [0.10.1] — 2026-10-08 — Preparación para hosting (Linux)
 
+### Casos de otro escritorio en el tablero y quién recibe Back Office (2026-12-28, pedidos del usuario: «si hay dos supervisores de escritorio y uno ya asignó a un supervisor un caso, al otro debe salirle que ese supervisor ya tiene un caso» y «los supervisores de escritorio ven solo sus casos, y el líder técnico pone qué usuario de escritorio va a ver también los casos de Back Office»)
+- **Corregido — El supervisor de campo ya ocupado se ve**: antes, si otro supervisor de escritorio le había derivado un caso, su tarjeta decía «Sin casos pendientes» con una nota chica abajo. Ahora:
+  - En el Tablero de supervisores sale en su tarjeta, en amarillo con candado: cuál es el caso, quién se lo derivó y cuándo. No se puede abrir ni mover, y no trae dirección ni detalle.
+  - «Mover a…» dice cuántos casos tiene cada supervisor de campo.
+  - Si le derivas un caso a quien ya tiene casos de otro escritorio, el sistema te avisa antes y tú decides. Al elegir el supervisor en la ventana del caso también sale la nota.
+- **Añadido — «Quién recibe Back Office»** (permiso nuevo «Elegir quién recibe Back Office», `casos_vt.bandeja`, pide «Ver de todos»; lo tiene el Líder técnico, y el administrador sin marcarlo): el líder marca qué supervisores de escritorio reciben la bandeja (las solicitudes de Back Office y los casos que quedan sin supervisor de escritorio). Los demás de escritorio ven solo sus casos (los que registraron, tomaron o les derivaron): ni la lista, ni el detalle, ni moverlos.
+  - Si no marca a nadie (o los marcados dejan de ser de escritorio o se dan de baja), la bandeja les llega a todos los de escritorio, como antes; así nunca queda sin nadie que la vea.
+  - En la lista no salen los líderes, porque ya lo ven todo.
+- **Base — Cambio `2026-12-28_05`**: tabla `casos_vt_receptores` (quién recibe la bandeja y quién lo eligió) y el permiso nuevo para los perfiles que tienen «Ver de todos» (en el hosting, solo el Líder técnico). Reversión probada; aplicarlo dos veces no cambia nada.
+- **Novedades** 43 (escritorio: ve si el supervisor de campo ya está ocupado) y 44 (líder: elige quién recibe Back Office). Prueba nueva `05_TEST/integration/casos_vt_bandeja_test.php` (15 comprobaciones).
+- En el hosting (2026-12-28, junto con «Ver como su equipo»): aplicados solo `2026-12-28_05` y `_06` (respaldo previo `hosting_antes_de_2026-12-28_05_y_2026-12-28_06_20261228_183540.json`), anotados en `sgs_migracion`, sin migrar.php; después se subieron los 11 archivos de código y las 2 carpetas de cambios (los del hosting eran iguales a la versión anterior). Instalación, diccionario, esquema y diagrama regenerados desde la base del hosting (41 tablas).
+
+### Ver como su equipo (2026-12-28, pedido del usuario: «el líder técnico quiere también ver, así como yo veo… modo vista de algunos usuarios… en los permisos yo no puedo hacer eso»)
+- **Añadido — Permiso «Ver como su equipo»** (`users.ver_como`, pide «Su equipo»): el líder ve el sistema como uno de su equipo, con la misma regla de «Su equipo» (perfiles que puede asignar, sus zonas y su área). Nunca como administradores, gerentes ni otros líderes. Igual que el de la cuenta principal: solo mirar (no se guarda nada), franja arriba con «Volver a mi cuenta» y queda en la auditoría (`audit_ver_como`); a la persona no le llega aviso.
+  - La cuenta principal sigue viendo como cualquiera sin marcarlo. Los demás administradores no lo tienen (`Auth::PERMISOS_EXPLICITOS`) y, aunque se les marque, no tienen un equipo con límites: no pueden.
+  - En Usuarios y perfiles el ojo sale junto a cada persona de su equipo (su lista ya trae solo a los suyos), y `Auth::verComo` lo vuelve a revisar.
+- **Base — Cambio `2026-12-28_06`**: el permiso para el perfil Líder técnico (solo si tiene «Su equipo»). Reversión probada.
+- **Novedad** 45 (líder). Prueba `05_TEST/api/ver_como_test.php`: 16 comprobaciones (6 nuevas del líder).
+
 ### Mapa de supervisores más claro (2026-12-28, el usuario: «no se ve claro»)
 - **Corregido**: con el mapa de calles a todo color y las ubicaciones de más de 15 minutos al 55 % de opacidad, las fotos salían lavadas (a media tarde casi todas las ubicaciones eran del inicio de turno). Ahora:
   - El fondo de este mapa va en gris claro (los otros mapas del sistema no cambian), así resaltan las fotos y los colores de estado.

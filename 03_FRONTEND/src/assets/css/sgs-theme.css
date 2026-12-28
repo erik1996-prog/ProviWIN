@@ -4607,3 +4607,12 @@ body.sgs-nov-abierto { overflow: hidden; }
 @media (max-width: 575.98px) {
     .cvt-filtro-distrito { width: 100%; }
 }
+
+/* 85. Casos de otro supervisor de escritorio en el tablero de Casos VT (2026-12-28, pedido del usuario: «si un supervisor de
+   escritorio ya le asignó un caso, al otro debe salirle que ese supervisor ya tiene un caso»). Amarillo = atención: el supervisor de
+   campo ya está ocupado con un caso que no se puede abrir; solo dice cuál es, quién se lo derivó y cuándo. */
+.cvt-ajeno { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--sgs-warning); border-radius: var(--sgs-radius-sm);
+    background: var(--sgs-warning-soft); color: var(--sgs-ink-2); font-size: 12.5px; line-height: 1.35; }
+.cvt-ajeno > i { margin-top: 1px; color: var(--sgs-warning-dark); }
+.cvt-ajeno b { font-weight: 700; }
+.cvt-ajeno small { display: block; color: var(--sgs-warning-dark); font-size: 12px; font-weight: 600; }

@@ -210,18 +210,35 @@ if ($action === 'orden') {
     }
 }
 
-if ($action === 'supervisores') $salir(200, ['status' => 'success', 'data' => sgsCasosVtSupervisoresPara($pdo, $perm)]);
+if ($action === 'supervisores') $salir(200, ['status' => 'success', 'data' => sgsCasosVtSupervisoresPara($pdo, $perm, $usuario)]);
 
 if ($action === 'tablero') {
     $p = [];
     $st = $pdo->prepare("SELECT $columnasLista, $nombres $desde WHERE " . sgsCasosVtAlcanceSql($usuario, $perm, $p) . " AND $abiertoSql ORDER BY c.id DESC LIMIT 301");
     $st->execute($p);
     $filas = $st->fetchAll(PDO::FETCH_ASSOC);
-    $salir(200, ['status' => 'success', 'supervisores' => sgsCasosVtSupervisoresPara($pdo, $perm),
+    $salir(200, ['status' => 'success', 'supervisores' => sgsCasosVtSupervisoresPara($pdo, $perm, $usuario),
         'casos' => array_map($publico, array_slice($filas, 0, 300)), 'hay_mas' => count($filas) > 300, 'hoy' => date('d/m/Y')]);
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['guardar', 'mover'], true)) $error(400, 'Acción no válida.');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['guardar', 'mover', 'receptores'], true)) $error(400, 'Acción no válida.');
+
+// ---------- Quién recibe la bandeja (2026-12-28, pedido del usuario: «el líder técnico puede poner qué usuario de escritorio va a ver
+// también los casos de Back Office»). Sin nadie elegido, la bandeja la ven todos los de escritorio. ----------
+if ($action === 'receptores') {
+    if (!$perm['bandeja']) $error(403, 'Solo el líder técnico o el administrador eligen quién recibe Back Office.');
+    $escritorios = sgsCasosVtElegiblesBandeja($pdo);
+    $ids = array_values(array_unique(array_map('intval', (array)($_POST['ids'] ?? []))));
+    foreach ($ids as $id) if (!isset($escritorios[$id])) $error(400, 'Elige solo supervisores de escritorio vigentes (sin «Ver de todos»).');
+    $pdo->beginTransaction();
+    $pdo->exec('DELETE FROM casos_vt_receptores');
+    $st = $pdo->prepare('INSERT INTO casos_vt_receptores (usuario_id, asignado_por) VALUES (:u, :p)');
+    foreach ($ids as $id) $st->execute([':u' => $id, ':p' => $uid]);
+    $pdo->commit();
+    $salir(200, ['status' => 'success', 'message' => $ids
+        ? 'Listo: Back Office le llega a ' . implode(', ', array_map(static fn($id) => $escritorios[$id], $ids)) . '. Los demás de escritorio ven solo sus casos.'
+        : 'Listo: no elegiste a nadie, así que Back Office lo ven todos los de escritorio.']);
+}
 
 // ---------- Guardar ----------
 $texto = static function (string $campo, int $max, bool $obligatorio, string $nombre) use ($error): ?string {

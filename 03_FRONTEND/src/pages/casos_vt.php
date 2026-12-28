@@ -13,7 +13,7 @@ $cvt = sgsCasosVtPermisos($user);
 $cvtListas = sgsCasosVtListas($pdo);
 $cvtRegistra = $cvt['gestionar'] || $cvt['solicitud'];
 $cvtVeEquipo = $cvt['gestionar'] || $cvt['todos'];
-$cvtSupervisores = $cvtVeEquipo ? sgsCasosVtSupervisoresPara($pdo, $cvt) : [];
+$cvtSupervisores = $cvtVeEquipo ? sgsCasosVtSupervisoresPara($pdo, $cvt, $user) : [];
 $cvtEscritorios = [];
 if ($cvt['gestionar'] && $cvt['todos']) {
     foreach (sgsCasosVtEscritorios($pdo) as $id => $nombre) $cvtEscritorios[] = ['id' => (int)$id, 'nombre' => $nombre];
@@ -43,6 +43,9 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
             </div>
             <div class="sgs-toolbar-actions">
                 <span class="sgs-counter" id="cvtContador">0 casos</span>
+                <?php if ($cvt['bandeja']): ?>
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#cvtReceptoresModal"><i class="bi bi-inbox me-1"></i>Quién recibe Back Office</button>
+                <?php endif; ?>
                 <?php if ($cvtRegistra): ?>
                 <button type="button" class="btn btn-win" id="cvtNuevo"><i class="bi bi-plus-lg me-1"></i><?= $cvt['gestionar'] ? 'Registrar caso' : 'Registrar solicitud' ?></button>
                 <?php endif; ?>
@@ -261,6 +264,32 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
         </form>
     </div>
 </div>
+<?php if ($cvt['bandeja']): $cvtReceptores = sgsCasosVtReceptores($pdo); $cvtElegibles = sgsCasosVtElegiblesBandeja($pdo); // 2026-12-28: el líder elige quién recibe la bandeja ?>
+<div class="modal fade" id="cvtReceptoresModal" tabindex="-1" aria-labelledby="cvtReceptoresTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="cvtReceptoresForm">
+            <div class="modal-header">
+                <h5 class="modal-title" id="cvtReceptoresTitulo"><i class="bi bi-inbox me-2 text-primary"></i>Quién recibe Back Office</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small">Las solicitudes de Back Office (y los casos que quedan sin supervisor de escritorio) les llegan solo a los que marques. Los demás de escritorio ven solo sus casos. Si no marcas a nadie, les llegan a todos.</p>
+                <?php foreach ($cvtElegibles as $id => $nombre): ?>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="ids[]" value="<?= (int)$id ?>" id="cvtRec<?= (int)$id ?>"<?= isset($cvtReceptores[$id]) ? ' checked' : '' ?>>
+                    <label class="form-check-label" for="cvtRec<?= (int)$id ?>"><?= $h($nombre) ?></label>
+                </div>
+                <?php endforeach; ?>
+                <?php if (!$cvtElegibles): ?><p class="text-muted small mb-0">Todavía no hay supervisores de escritorio.</p><?php endif; ?>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-win">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
 <script>
 // Datos del servidor para casos_vt.js (2026-12-28)
 window.SGS_CASOS_VT = <?= json_encode([

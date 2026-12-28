@@ -17,34 +17,35 @@ Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 | 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 425 registros |
 | 11 | [`partner_empresas`](#partner_empresas) | Empresas para las que trabaja cada contrata (muchos a muchos) | 24 registros |
 | 12 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 46 registros |
-| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 313 registros |
+| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 317 registros |
 | 14 | [`subopciones_observacion`](#subopciones_observacion) | Tipificaciones de observación con gravedad y penalidad | 84 registros |
 | 15 | [`usuarios`](#usuarios) | Usuarios del sistema (personal WIN y de partners) | 31 registros |
 | 16 | [`asistencia_ajustes`](#asistencia_ajustes) | Correcciones del administrador en la matriz de asistencia | vacía |
 | 17 | [`asistencia_supervisores`](#asistencia_supervisores) | Turnos de los supervisores: inicio, fin y horas | vacía |
 | 18 | [`ausencias_supervisores`](#ausencias_supervisores) | Vacaciones, descansos médicos y licencias de los supervisores (Mi turno) | vacía |
 | 19 | [`casos_vt`](#casos_vt) | Casos de visita técnica: Avería, Post venta y Back Office (2026-12-24, por ahora solo Lima) | vacía |
-| 20 | [`examen_convocatorias`](#examen_convocatorias) | Links generales de examen (un link para un grupo de técnicos) | vacía |
-| 21 | [`lluvias_cortes_programados`](#lluvias_cortes_programados) | Horarios del corte de lluvias en Teams (Clima) | 2 registros |
-| 22 | [`lluvias_zona`](#lluvias_zona) | Lluvia avisada por los supervisores en su zona (línea de tiempo) | vacía |
-| 23 | [`tecnicos`](#tecnicos) | Técnicos por partner: líderes (T1) y de apoyo (T2) | 888 registros |
-| 24 | [`usuario_departamentos_acceso`](#usuario_departamentos_acceso) | Zonas adicionales que puede ver cada usuario | 17 registros |
-| 25 | [`usuario_empresas`](#usuario_empresas) | Empresas que puede supervisar cada usuario (por defecto WIN) | 31 registros |
-| 26 | [`asistencia_eventos`](#asistencia_eventos) | Pausas dentro del turno (almuerzo, reunión, capacitación) | vacía |
-| 27 | [`casos_vt_historial`](#casos_vt_historial) | Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) | vacía |
-| 28 | [`examen_convocatoria_tecnicos`](#examen_convocatoria_tecnicos) | Técnicos de cada link general de examen | vacía |
-| 29 | [`examen_enlaces`](#examen_enlaces) | Links de examen enviados a los técnicos | vacía |
-| 30 | [`supervisiones`](#supervisiones) | Supervisiones de campo y órdenes pendientes asignadas | vacía |
-| 31 | [`checklist_vigente`](#checklist_vigente) | Último estado de cada ítem del checklist técnico por cuadrilla (técnico líder) | vacía |
-| 32 | [`checklists_tecnicos`](#checklists_tecnicos) | Checklist de cuadrilla por supervisión | vacía |
-| 33 | [`documentos_vencimiento`](#documentos_vencimiento) | Vencimientos de la cuadrilla: SOAT, revisión técnica, extintor (vehículo) y brevete (técnico líder), con historial | vacía |
-| 34 | [`examen_respuestas`](#examen_respuestas) | Resultado de cada pregunta de los exámenes rendidos | vacía |
-| 35 | [`observaciones_supervision`](#observaciones_supervision) | Observaciones en campo, descargos del partner y plazos | vacía |
-| 36 | [`rescate_seguimientos`](#rescate_seguimientos) | Historial del rescate de cada pendiente (inicio, avances, reasignación y cierre) | vacía |
-| 37 | [`supervision_coordenadas_historial`](#supervision_coordenadas_historial) | Cambios de ubicación GPS de cada supervisión | vacía |
-| 38 | [`supervision_estado_historial`](#supervision_estado_historial) | Cambios de estado de cada supervisión (horas reales de inicio y fin) | vacía |
-| 39 | [`checklist_respuestas`](#checklist_respuestas) | Criterios evaluados en cada checklist | vacía |
-| 40 | [`notificaciones`](#notificaciones) | Avisos a los usuarios | vacía |
+| 20 | [`casos_vt_receptores`](#casos_vt_receptores) | Casos VT: supervisores de escritorio que reciben la bandeja; vacía = la ven todos (2026-12-28) | vacía |
+| 21 | [`examen_convocatorias`](#examen_convocatorias) | Links generales de examen (un link para un grupo de técnicos) | vacía |
+| 22 | [`lluvias_cortes_programados`](#lluvias_cortes_programados) | Horarios del corte de lluvias en Teams (Clima) | 2 registros |
+| 23 | [`lluvias_zona`](#lluvias_zona) | Lluvia avisada por los supervisores en su zona (línea de tiempo) | vacía |
+| 24 | [`tecnicos`](#tecnicos) | Técnicos por partner: líderes (T1) y de apoyo (T2) | 888 registros |
+| 25 | [`usuario_departamentos_acceso`](#usuario_departamentos_acceso) | Zonas adicionales que puede ver cada usuario | 17 registros |
+| 26 | [`usuario_empresas`](#usuario_empresas) | Empresas que puede supervisar cada usuario (por defecto WIN) | 31 registros |
+| 27 | [`asistencia_eventos`](#asistencia_eventos) | Pausas dentro del turno (almuerzo, reunión, capacitación) | vacía |
+| 28 | [`casos_vt_historial`](#casos_vt_historial) | Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) | vacía |
+| 29 | [`examen_convocatoria_tecnicos`](#examen_convocatoria_tecnicos) | Técnicos de cada link general de examen | vacía |
+| 30 | [`examen_enlaces`](#examen_enlaces) | Links de examen enviados a los técnicos | vacía |
+| 31 | [`supervisiones`](#supervisiones) | Supervisiones de campo y órdenes pendientes asignadas | vacía |
+| 32 | [`checklist_vigente`](#checklist_vigente) | Último estado de cada ítem del checklist técnico por cuadrilla (técnico líder) | vacía |
+| 33 | [`checklists_tecnicos`](#checklists_tecnicos) | Checklist de cuadrilla por supervisión | vacía |
+| 34 | [`documentos_vencimiento`](#documentos_vencimiento) | Vencimientos de la cuadrilla: SOAT, revisión técnica, extintor (vehículo) y brevete (técnico líder), con historial | vacía |
+| 35 | [`examen_respuestas`](#examen_respuestas) | Resultado de cada pregunta de los exámenes rendidos | vacía |
+| 36 | [`observaciones_supervision`](#observaciones_supervision) | Observaciones en campo, descargos del partner y plazos | vacía |
+| 37 | [`rescate_seguimientos`](#rescate_seguimientos) | Historial del rescate de cada pendiente (inicio, avances, reasignación y cierre) | vacía |
+| 38 | [`supervision_coordenadas_historial`](#supervision_coordenadas_historial) | Cambios de ubicación GPS de cada supervisión | vacía |
+| 39 | [`supervision_estado_historial`](#supervision_estado_historial) | Cambios de estado de cada supervisión (horas reales de inicio y fin) | vacía |
+| 40 | [`checklist_respuestas`](#checklist_respuestas) | Criterios evaluados en cada checklist | vacía |
+| 41 | [`notificaciones`](#notificaciones) | Avisos a los usuarios | vacía |
 
 ### `catalogo_trabajos`
 Listas que se eligen en las pantallas: trabajos de Postventa, solución aplicada / cierre técnico y listas de Casos de visita técnica
@@ -334,6 +335,15 @@ Casos de visita técnica: Avería, Post venta y Back Office (2026-12-24, por aho
 | `version` | int(11) | no |  | Sube con cada cambio: así no se pisa el cambio de otra persona |
 | `fecha_registro` | datetime | no |  | Fecha de asignación: cuando se registró |
 | `fecha_actualizacion` | datetime | no |  |  |
+
+### `casos_vt_receptores`
+Casos VT: supervisores de escritorio que reciben la bandeja; vacía = la ven todos (2026-12-28) · Depende de: `usuarios`
+
+| Columna | Tipo | Nulo | Clave | Descripción |
+|---|---|---|---|---|
+| `usuario_id` | int(11) | no | PK | Supervisor de escritorio que recibe la bandeja (Back Office y casos sin escritorio) |
+| `asignado_por` | int(11) | sí | FK → `usuarios` | Quién lo eligió (líder técnico) |
+| `fecha_registro` | datetime | no |  |  |
 
 ### `examen_convocatorias`
 Links generales de examen (un link para un grupo de técnicos) · Depende de: `usuarios`

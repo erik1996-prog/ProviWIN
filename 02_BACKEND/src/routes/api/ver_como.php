@@ -1,5 +1,6 @@
 <?php
-// 02_BACKEND/src/routes/api/ver_como.php - "Ver como" (2026-10-28): la cuenta principal ve el sistema como otro usuario,
+// 02_BACKEND/src/routes/api/ver_como.php - "Ver como" (2026-10-28): la cuenta principal (y desde 2026-12-28 el líder con «Ver como
+// su equipo», solo como los suyos) ve el sistema como otro usuario,
 // solo para mirar. Reglas en Auth::verComo (config/auth.php).
 //   POST ?action=iniciar  id   → entra como ese usuario
 //   POST ?action=salir         → vuelve a su cuenta

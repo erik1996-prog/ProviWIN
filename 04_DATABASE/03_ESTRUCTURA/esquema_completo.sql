@@ -1,5 +1,5 @@
 -- 04_DATABASE/03_ESTRUCTURA/esquema_completo.sql
--- Estructura de SGS: 40 tablas en orden de dependencias, sin datos ni DROP.
+-- Estructura de SGS: 41 tablas en orden de dependencias, sin datos ni DROP.
 -- Generado por 07_SCRIPTS/generar_instalacion.php el 2026-12-28. No editar a mano: los cambios van como migración en 02_CAMBIOS.
 
 SET NAMES utf8mb4;
@@ -322,6 +322,17 @@ CREATE TABLE IF NOT EXISTS `casos_vt` (
   CONSTRAINT `fk_casos_vt_supervisor_id` FOREIGN KEY (`supervisor_id`) REFERENCES `usuarios` (`id`),
   CONSTRAINT `fk_casos_vt_validado_por` FOREIGN KEY (`validado_por`) REFERENCES `usuarios` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Casos de visita técnica: Avería, Post venta y Back Office (2026-12-24, por ahora solo Lima)';
+
+-- Tabla `casos_vt_receptores`: Casos VT: supervisores de escritorio que reciben la bandeja; vacía = la ven todos (2026-12-28) (depende de: usuarios)
+CREATE TABLE IF NOT EXISTS `casos_vt_receptores` (
+  `usuario_id` int(11) NOT NULL COMMENT 'Supervisor de escritorio que recibe la bandeja (Back Office y casos sin escritorio)',
+  `asignado_por` int(11) DEFAULT NULL COMMENT 'Quién lo eligió (líder técnico)',
+  `fecha_registro` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`usuario_id`),
+  KEY `idx_casos_vt_receptores_asignado_por` (`asignado_por`),
+  CONSTRAINT `fk_casos_vt_receptores_asignado_por` FOREIGN KEY (`asignado_por`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_casos_vt_receptores_usuario_id` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Casos VT: supervisores de escritorio que reciben la bandeja; vacía = la ven todos (2026-12-28)';
 
 -- Tabla `examen_convocatorias`: Links generales de examen (un link para un grupo de técnicos) (depende de: usuarios)
 CREATE TABLE IF NOT EXISTS `examen_convocatorias` (

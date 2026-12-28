@@ -128,6 +128,17 @@ function sgsNovedades(): array {
         ['id' => 42, 'fecha' => '2026-12-28', 'icono' => 'bi-geo-alt', 'titulo' => 'Tu ubicación durante el turno',
          'texto' => 'Mientras estás en turno y tienes el SGS abierto, escritorio ve en su mapa dónde estás para derivarte los casos más cercanos. Se actualiza cada 3 minutos y solo se guarda la última ubicación del día, no tu recorrido. Al terminar tu turno deja de enviarse.',
          'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::registraTurno($u) && Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u)],
+        // 2026-12-28: escritorio ve los casos de otro escritorio en el tablero; el líder elige quién recibe Back Office
+        ['id' => 43, 'fecha' => '2026-12-28', 'icono' => 'bi-lock', 'titulo' => 'Ves si el supervisor de campo ya está ocupado',
+         'texto' => 'En el Tablero de supervisores, si otro supervisor de escritorio ya le derivó un caso a un supervisor de campo, lo ves en su tarjeta en amarillo: cuál es, quién se lo derivó y cuándo (no lo puedes abrir). Si le derivas otro, el sistema te avisa antes. Las solicitudes de Back Office te llegan si el líder técnico te eligió para recibirlas.',
+         'url' => 'index.php?page=casos_vt#tablero', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u) && !Auth::puede(Auth::PERM_CASOS_VT_TODOS, $u)],
+        ['id' => 44, 'fecha' => '2026-12-28', 'icono' => 'bi-inbox', 'titulo' => 'Elige quién recibe Back Office',
+         'texto' => 'En Casos VT, con «Quién recibe Back Office» marcas qué supervisores de escritorio reciben las solicitudes de Back Office (y los casos que quedan sin supervisor de escritorio). Los demás de escritorio ven solo sus casos. Mientras no marques a nadie, les llegan a todos.',
+         'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_BANDEJA, $u)],
+        // 2026-12-28: el líder ve el sistema como uno de su equipo (solo mirar)
+        ['id' => 45, 'fecha' => '2026-12-28', 'icono' => 'bi-eye', 'titulo' => 'Ver como su equipo',
+         'texto' => 'En Usuarios y perfiles, el ojo junto a cada persona de tu equipo te muestra el sistema como lo ve ella, solo para mirar: no se guarda nada y queda registrado. Para volver, toca «Volver a mi cuenta» en la franja de arriba.',
+         'url' => 'index.php?page=usuarios', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_USERS_VER_COMO, $u)],
     ];
 }
 

@@ -247,7 +247,8 @@ $accesoEquipo = !$esAdminTotal && Auth::can(Auth::PERM_USERS_TEAM) && Auth::can(
     'miId' => $miId, 'esAdmin' => $esAdminUsuarios, 'gestiona' => $gestionaPersonal, 'esTotal' => $esAdminTotal,
     'etiquetasRol' => Auth::ETIQUETAS_ROL, 'puedeActivar' => $editaPerfiles, 'editaPerfiles' => $editaPerfiles,
     'accesoEquipo' => $accesoEquipo, // 2026-12-28: el líder reactiva y restablece contraseñas de los suyos
-    // "Ver como" (2026-10-28): solo el administrador general (cuenta principal), y no mientras ya ve como otro.
-    'verComo' => Auth::hasRole([Auth::ROLE_ADMINISTRADOR]) && Auth::esCuentaPrincipal($miId) && !Auth::verComoActivo(),
+    // "Ver como" (2026-10-28): el administrador general (cuenta principal) y, desde 2026-12-28, el líder con «Ver como su equipo»
+    // (su lista ya trae solo a los suyos; Auth::verComo lo vuelve a revisar). No mientras ya ve como otro.
+    'verComo' => !Auth::verComoActivo() && ((Auth::hasRole([Auth::ROLE_ADMINISTRADOR]) && Auth::esCuentaPrincipal($miId)) || (!$esAdminTotal && Auth::can(Auth::PERM_USERS_VER_COMO))),
 ], JSON_UNESCAPED_UNICODE) ?>;</script>
 <script src="03_FRONTEND/src/assets/js/usuarios.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>

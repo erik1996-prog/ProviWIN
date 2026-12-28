@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const ES_TOTAL = D.esTotal; // false = líder con su equipo: sin contraseñas ni desbloqueos
   const ETQ = D.etiquetasRol, etqRol = (r) => ETQ[r] || r; // nombre que se muestra
   const PUEDE_ACTIVAR = D.puedeActivar; // solo la cuenta principal activa (2026-10-26)
-  const VER_COMO = D.verComo; // "Ver como" (2026-10-28): solo el administrador general
+  const VER_COMO = D.verComo; // "Ver como" (2026-10-28): el administrador general y, desde 2026-12-28, el líder con «Ver como su equipo»
   const EDITA_PERFILES = D.editaPerfiles; // perfiles y sus permisos (2026-10-31): solo el administrador general
   const ACCESO_EQUIPO = D.accesoEquipo; // 2026-12-28: el líder vuelve a activar y restablece la contraseña de los suyos
   const $ = (s, el = document) => el.querySelector(s);
