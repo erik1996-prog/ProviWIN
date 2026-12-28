@@ -4565,12 +4565,18 @@ body.sgs-nov-abierto { overflow: hidden; }
     border-radius: 50%; background: var(--cvt-color, var(--sgs-muted)); color: var(--sgs-surface); font-size: 9px; box-shadow: 0 0 0 2px var(--sgs-surface); }
 .cvt-sup-ahora { font-size: 12.5px; font-weight: 600; color: var(--sgs-orange-dark); margin: -2px 0 6px; }
 .cvt-filtro-distrito { width: auto; min-width: 170px; }
-/* Marcas del mapa: Leaflet pone un recuadro blanco a sus íconos; aquí solo va la foto */
+/* Marcas del mapa: Leaflet pone un recuadro blanco a sus íconos; aquí va la foto con un borde blanco que la separa del mapa y, debajo,
+   el nombre corto. Corregido el mismo día (el usuario: «no se ve claro»): la ubicación de más de 15 minutos ya no se aclara (con el
+   fondo de colores quedaba lavada), lleva el aro punteado; y el fondo del mapa va en gris claro para que resalten fotos y estados. */
 .cvt-marca { background: none; border: 0; }
-.cvt-foto--mapa { width: 42px; height: 42px; }
-.cvt-foto--mapa .cvt-foto-img { border-width: 3px; box-shadow: var(--sgs-shadow); }
-.cvt-foto--mapa .cvt-foto-icono { width: 18px; height: 18px; font-size: 10px; }
-.cvt-foto.is-vieja { opacity: .55; }
+.cvt-foto--mapa { width: 44px; height: 44px; }
+.cvt-foto--mapa .cvt-foto-img { border-width: 3px; box-shadow: 0 0 0 2px var(--sgs-surface), var(--sgs-shadow-sm); }
+.cvt-foto--mapa .cvt-foto-icono { width: 20px; height: 20px; font-size: 11px; }
+.cvt-foto--mapa.is-vieja .cvt-foto-img { border-style: dashed; }
+.cvt-marca-nombre { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); max-width: 140px; overflow: hidden;
+    padding: 1px 7px; border: 1px solid var(--sgs-border); border-radius: 999px; background: var(--sgs-surface); box-shadow: var(--sgs-shadow-sm);
+    color: var(--sgs-ink); font-size: 11.5px; font-weight: 700; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.cvt-mapa-lienzo .leaflet-tile-pane { filter: grayscale(1) brightness(1.1) contrast(.8); }
 .cvt-pin-caso { display: block; font-size: 24px; line-height: 1; color: var(--sgs-danger); }
 .cvt-mapa-estado .cvt-pin-caso { font-size: 14px; }
 /* Ventana: el mapa a la izquierda y, al costado, los estados (leyenda que filtra) y la lista de supervisores */

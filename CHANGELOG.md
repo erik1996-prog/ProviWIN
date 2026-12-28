@@ -4,6 +4,12 @@ Formato: [versión] — fecha. Tipos: Añadido, Cambiado, Seguridad, Eliminado.
 
 ## [0.10.1] — 2026-10-08 — Preparación para hosting (Linux)
 
+### Mapa de supervisores más claro (2026-12-28, el usuario: «no se ve claro»)
+- **Corregido**: con el mapa de calles a todo color y las ubicaciones de más de 15 minutos al 55 % de opacidad, las fotos salían lavadas (a media tarde casi todas las ubicaciones eran del inicio de turno). Ahora:
+  - El fondo de este mapa va en gris claro (los otros mapas del sistema no cambian), así resaltan las fotos y los colores de estado.
+  - Las fotos salen siempre nítidas, un poco más grandes y con borde blanco. La ubicación de más de 15 minutos lleva el aro punteado (antes se aclaraba) y queda debajo de las recientes.
+  - Debajo de cada foto va su nombre corto («Nombre Apellido1», la regla del mapa del Dashboard), solo si no tapa otra foto u otro nombre; al acercar el mapa aparecen los demás.
+
 ### Mapa de supervisores para escritorio (2026-12-28, pedido del usuario: «el supervisor que hace el tema de escritorio tiene que ver una pantalla para ver qué supervisores están en una supervisión y en qué zona están… un mapa… en qué estado está… y que salga su foto»)
 - **Añadido — Estado de cada supervisor en el tablero** (Casos VT → Tablero de supervisores): en supervisión (desde qué hora y en qué distrito), disponible, en almuerzo, en break, en reunión, en capacitación o en remoto, con su foto (o sus iniciales) y un anillo del color de su estado.
   - Resumen arriba («N en turno hoy: X en supervisión, Y disponibles, Z en pausa…») y filtros Todos / Disponibles / En supervisión / En pausa y por distrito.

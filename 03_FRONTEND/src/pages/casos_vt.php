@@ -104,7 +104,7 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <small class="text-muted me-auto"><i class="bi bi-info-circle me-1"></i>La ubicación llega del celular de cada supervisor cada 3 minutos mientras tiene el SGS abierto en su turno. Si lo cerró, se ve la última, más clara.</small>
+                    <small class="text-muted me-auto"><i class="bi bi-info-circle me-1"></i>La ubicación llega del celular de cada supervisor cada 3 minutos mientras tiene el SGS abierto en su turno. Si lo cerró, se ve la última que llegó, con el aro punteado.</small>
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>

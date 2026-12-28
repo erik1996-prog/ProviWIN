@@ -127,6 +127,10 @@
     // ---------- Tablero de supervisores (escritorio) ----------
     let vista = 'lista', tablero = null, carga = 'todos';
     const iniciales = (n) => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+    const nombreCorto = (n) => { // «NOMBRES APELLIDO1 APELLIDO2» → «Nombre Apellido1» (la misma regla del mapa del Dashboard)
+        const w = String(n || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+        return (w.length >= 3 ? [w[0], w[w.length - 2]] : w).map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join(' ');
+    };
     // Estado de cada supervisor de campo (2026-12-28). Orden: terminó su turno, en pausa (almuerzo, break, reunión, capacitación),
     // en supervisión, en remoto o disponible. El color sale de la clase cvt-estado--clave (sgs-theme.css, sección 84) y cada estado
     // lleva además su ícono, para no depender solo del color.
@@ -272,6 +276,19 @@
         <div class="sgs-mapa-pop-titulo"><i class="bi bi-geo-alt"></i>${esc(c.codigo)}</div>
         <div class="sgs-mapa-pop-lugar">Por asignar · ${esc(c.distrito)}</div>${filaPop('Causa', causa(c))}${filaPop('Dirección', c.direccion)}
         <button type="button" class="btn btn-win btn-sm w-100 mt-2" data-cvt-mapa-caso="${c.id}"><i class="bi bi-box-arrow-up-right me-1"></i>Ver caso</button></div>`;
+    // Nombre bajo cada foto solo si no tapa otra foto ni otro nombre (primero los de ubicación reciente); al acercar el mapa salen más.
+    const acomodarNombres = () => {
+        const marcas = Object.values(M.marcas).map((m) => ({ m, p: M.mapa.latLngToContainerPoint(m.getLatLng()), el: m.getElement()?.querySelector('.cvt-marca-nombre') }));
+        const cajas = marcas.map(({ p }) => [p.x - 22, p.y - 22, p.x + 22, p.y + 22]);
+        const choca = (a) => cajas.some((b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]);
+        marcas.sort((a, b) => b.m.options.zIndexOffset - a.m.options.zIndexOffset).forEach(({ p, el }) => {
+            if (!el) return;
+            el.hidden = false; // visible para medirlo
+            const caja = [p.x - el.offsetWidth / 2, p.y + 27, p.x + el.offsetWidth / 2, p.y + 27 + el.offsetHeight];
+            el.hidden = choca(caja);
+            if (!el.hidden) cajas.push(caja);
+        });
+    };
     const pintarMapa = () => {
         if (!M.mapa || !tablero) return;
         const enTurno = supervisores.filter((s) => s.turno && !s.fin), cuenta = contarEstados(enTurno);
@@ -295,9 +312,10 @@
         visibles.forEach((s) => {
             const p = punto(s.posicion?.coordenada);
             if (!p) return;
-            const icon = L.divIcon({ className: 'cvt-marca', html: foto(s, 'cvt-foto--mapa' + (s.posicion.minutos > 15 ? ' is-vieja' : '')),
-                iconSize: [42, 42], iconAnchor: [21, 21], popupAnchor: [0, -22] });
-            const m = L.marker(p, { icon, title: s.nombre, riseOnHover: true }).bindPopup(popSup(s), { minWidth: 220, maxWidth: 280 }).addTo(M.capa);
+            const vieja = s.posicion.minutos > 15; // ubicación de hace más de 15 minutos: borde punteado y queda debajo de las recientes
+            const icon = L.divIcon({ className: 'cvt-marca', html: foto(s, 'cvt-foto--mapa' + (vieja ? ' is-vieja' : ''))
+                + `<span class="cvt-marca-nombre">${esc(nombreCorto(s.nombre))}</span>`, iconSize: [44, 44], iconAnchor: [22, 22], popupAnchor: [0, -24] });
+            const m = L.marker(p, { icon, title: s.nombre, riseOnHover: true, zIndexOffset: vieja ? 0 : 300 }).bindPopup(popSup(s), { minWidth: 220, maxWidth: 280 }).addTo(M.capa);
             m.on('popupopen', () => { M.abierto = s.id; }).on('popupclose', () => { if (M.abierto === s.id) M.abierto = null; });
             M.marcas[s.id] = m;
             puntos.push(p);
@@ -308,6 +326,7 @@
                 title: c.codigo, zIndexOffset: -100 }).bindPopup(popCaso(c), { minWidth: 220, maxWidth: 280 }).addTo(M.capa);
             puntos.push(p);
         });
+        acomodarNombres();
         if (abierto && M.marcas[abierto]) M.marcas[abierto].openPopup();
         if (!M.encuadrado) {
             M.encuadrado = true;
@@ -323,6 +342,7 @@
             M.mapa = L.map('cvtMapa');
             L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri | WIN' }).addTo(M.mapa);
             M.capa = L.layerGroup().addTo(M.mapa);
+            M.mapa.on('zoomend', acomodarNombres);
             M.mapa.setView(LIMA, 11);
         }
         M.mapa.invalidateSize();
