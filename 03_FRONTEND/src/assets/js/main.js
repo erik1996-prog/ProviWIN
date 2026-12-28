@@ -801,3 +801,28 @@ window.winFetchJson = async (resource, options = {}) => {
         document.addEventListener('visibilitychange', () => (document.hidden ? parar() : segun()));
     }).catch(() => {});
 })();
+
+// Ubicación en turno (2026-12-28, pedido del usuario: «que ellos tengan siempre el GPS activo»): el supervisor de campo de Casos VT
+// (meta sgs-ubicacion-turno), mientras tiene el SGS abierto y a la vista, manda la lectura del control de GPS (gps_gate.php, evento
+// sgs:gps, cada 3 minutos) para el mapa de escritorio. No lee el GPS por su cuenta ni pide permisos. El servidor la guarda solo con
+// el turno abierto (la última del día, no el recorrido) y responde en cuántos segundos mandar la siguiente (sin turno, 10 minutos).
+(() => {
+    if (!document.querySelector('meta[name="sgs-ubicacion-turno"]')) return;
+    const CLAVE = 'sgs-ubicacion-turno';
+    const proxima = () => { try { return Number(localStorage.getItem(CLAVE)) || 0; } catch (_) { return 0; } };
+    const esperar = (seg) => { try { localStorage.setItem(CLAVE, String(Date.now() + Math.max(30, seg - 20) * 1000)); } catch (_) { /* navegación privada */ } };
+    let enviando = false;
+    window.addEventListener('sgs:gps', async (e) => {
+        const p = e.detail;
+        if (enviando || document.hidden || !p || Date.now() < proxima()) return;
+        enviando = true;
+        try {
+            const datos = new FormData();
+            datos.append('lat', p.lat);
+            datos.append('lng', p.lng);
+            datos.append('precision', p.precision ?? '');
+            const r = await fetch('api/asistencia.php?action=ubicacion', { method: 'POST', body: datos }).then((x) => x.json());
+            esperar(Number(r?.siguiente) || 300);
+        } catch (_) { esperar(300); } finally { enviando = false; }
+    });
+})();

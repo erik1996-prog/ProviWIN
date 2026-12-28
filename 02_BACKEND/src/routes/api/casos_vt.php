@@ -210,14 +210,14 @@ if ($action === 'orden') {
     }
 }
 
-if ($action === 'supervisores') $salir(200, ['status' => 'success', 'data' => array_values(sgsCasosVtSupervisores($pdo))]);
+if ($action === 'supervisores') $salir(200, ['status' => 'success', 'data' => sgsCasosVtSupervisoresPara($pdo, $perm)]);
 
 if ($action === 'tablero') {
     $p = [];
     $st = $pdo->prepare("SELECT $columnasLista, $nombres $desde WHERE " . sgsCasosVtAlcanceSql($usuario, $perm, $p) . " AND $abiertoSql ORDER BY c.id DESC LIMIT 301");
     $st->execute($p);
     $filas = $st->fetchAll(PDO::FETCH_ASSOC);
-    $salir(200, ['status' => 'success', 'supervisores' => array_values(sgsCasosVtSupervisores($pdo)),
+    $salir(200, ['status' => 'success', 'supervisores' => sgsCasosVtSupervisoresPara($pdo, $perm),
         'casos' => array_map($publico, array_slice($filas, 0, 300)), 'hay_mas' => count($filas) > 300, 'hoy' => date('d/m/Y')]);
 }
 

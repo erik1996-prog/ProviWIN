@@ -98,6 +98,7 @@ class Auth {
     public const PERM_CASOS_VT_SOLICITUD = 'casos_vt.solicitud';   // Back Office
     public const PERM_CASOS_VT_GESTIONAR = 'casos_vt.gestionar';   // supervisor de escritorio y líder técnico
     public const PERM_CASOS_VT_ATENDER = 'casos_vt.atender';       // supervisor de campo
+    public const PERM_CASOS_VT_MAPA = 'casos_vt.mapa';             // 2026-12-28: mapa de supervisores (escritorio)
 
     /** Orden de los roles (2026-10-27): un líder solo asigna roles por debajo del suyo. */
     public const NIVEL_ROL = ['Administrador' => 5, 'Gerente' => 4, 'Coordinador' => 3, 'Jefe de operaciones' => 2, 'Supervisor' => 1];
@@ -308,6 +309,7 @@ class Auth {
             self::PERM_CASOS_VT_SOLICITUD => ['boton'=>'Registrar solicitudes','group'=>'Casos de visita técnica','label'=>'Back Office: registrar solicitudes y corregir las suyas mientras sigan «Por revisar»','action'=>'editar'],
             self::PERM_CASOS_VT_GESTIONAR => ['boton'=>'Gestionar casos','group'=>'Casos de visita técnica','label'=>'Escritorio: registrar casos de Avería, Post venta y Back Office, darles el estado de escritorio, derivarlos a campo (también en el tablero) y validar el estado de campo','action'=>'editar'],
             self::PERM_CASOS_VT_ATENDER => ['boton'=>'Atender casos','group'=>'Casos de visita técnica','label'=>'Campo: atender los casos que le derivan y dar su estado y detalle (aparece en el tablero de escritorio)','action'=>'editar'],
+            self::PERM_CASOS_VT_MAPA => ['boton'=>'Mapa de supervisores','group'=>'Casos de visita técnica','label'=>'Escritorio: ver en un mapa dónde está cada supervisor de campo en turno, con su foto y su estado (en supervisión, disponible, en almuerzo…). Su ubicación llega cada 3 minutos mientras tiene el SGS abierto','requiere'=>self::PERM_CASOS_VT_GESTIONAR], // sin 'action' => 'ver': el «Ver» de la pantalla es casos_vt.view
             // 2026-11-01: antes "reservados" (fijos del tipo Administrador); ahora se dan por perfil como los demás
             self::PERM_SUPERVISION_IMPORT => ['boton'=>'Subir pendientes','group'=>'Supervisiones','label'=>'Subir pendientes (Excel de cancelaciones), corregirlas y marcarlas con prioridad alta (con "Sus zonas y su área", solo las suyas)','action'=>'editar'],
             self::PERM_SUPERVISION_DELETE => ['group'=>'Supervisiones','label'=>'Eliminar supervisiones','action'=>'eliminar'],

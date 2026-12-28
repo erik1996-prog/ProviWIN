@@ -4546,3 +4546,58 @@ body.sgs-nov-abierto { overflow: hidden; }
     .cvt-tablero { grid-template-columns:1fr }
     .cvt-bandeja { position:static; max-height:none }
 }
+
+/* 84. Mapa de supervisores en Casos VT (2026-12-28, pedido del usuario: «un mapa… en qué estado está… como una leyenda… y que salga
+   su foto»; pantalla casos_vt.php, programa casos_vt.js). Cada estado tiene su color (los del Monitor de turnos: verde disponible,
+   amarillo almuerzo y break, gris reunión y capacitación; naranja = en supervisión, lo activo) y su ícono, para no depender solo del color. */
+.cvt-estado--supervision { --cvt-color: var(--sgs-orange); --cvt-suave: var(--sgs-orange-soft); --cvt-texto: var(--sgs-orange-dark); }
+.cvt-estado--disponible { --cvt-color: var(--sgs-success); --cvt-suave: var(--sgs-success-soft); --cvt-texto: var(--sgs-success-dark); }
+.cvt-estado--almuerzo, .cvt-estado--break { --cvt-color: var(--sgs-warning); --cvt-suave: var(--sgs-warning-soft); --cvt-texto: var(--sgs-warning-dark); }
+.cvt-estado--reunion, .cvt-estado--capacitacion { --cvt-color: var(--sgs-info); --cvt-suave: var(--sgs-info-soft); --cvt-texto: var(--sgs-ink-2); }
+.cvt-estado--remoto { --cvt-color: var(--sgs-brown); --cvt-suave: var(--sgs-surface-alt); --cvt-texto: var(--sgs-brown); }
+.cvt-estado--fin { --cvt-color: var(--sgs-muted); --cvt-suave: var(--sgs-surface-alt); --cvt-texto: var(--sgs-muted); }
+.badge.cvt-estado { background: var(--cvt-suave); color: var(--cvt-texto); border: 1px solid var(--cvt-color); white-space: nowrap; }
+.cvt-foto { position: relative; flex: 0 0 auto; display: inline-block; width: 36px; height: 36px; }
+.cvt-foto-img { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; overflow: hidden; border-radius: 50%;
+    border: 2px solid var(--cvt-color, var(--sgs-border)); background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-size: 12px; font-weight: 700; }
+.cvt-foto-img img { width: 100%; height: 100%; object-fit: cover; }
+.cvt-foto-icono { position: absolute; right: -3px; bottom: -3px; display: flex; align-items: center; justify-content: center; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--cvt-color, var(--sgs-muted)); color: var(--sgs-surface); font-size: 9px; box-shadow: 0 0 0 2px var(--sgs-surface); }
+.cvt-sup-ahora { font-size: 12.5px; font-weight: 600; color: var(--sgs-orange-dark); margin: -2px 0 6px; }
+.cvt-filtro-distrito { width: auto; min-width: 170px; }
+/* Marcas del mapa: Leaflet pone un recuadro blanco a sus íconos; aquí solo va la foto */
+.cvt-marca { background: none; border: 0; }
+.cvt-foto--mapa { width: 42px; height: 42px; }
+.cvt-foto--mapa .cvt-foto-img { border-width: 3px; box-shadow: var(--sgs-shadow); }
+.cvt-foto--mapa .cvt-foto-icono { width: 18px; height: 18px; font-size: 10px; }
+.cvt-foto.is-vieja { opacity: .55; }
+.cvt-pin-caso { display: block; font-size: 24px; line-height: 1; color: var(--sgs-danger); }
+.cvt-mapa-estado .cvt-pin-caso { font-size: 14px; }
+/* Ventana: el mapa a la izquierda y, al costado, los estados (leyenda que filtra) y la lista de supervisores */
+.cvt-mapa-vista { display: grid; grid-template-columns: minmax(0, 1fr) 300px; height: min(74vh, 760px); } /* no .cvt-mapa: es el enlace a Google Maps */
+.cvt-mapa-lienzo { min-height: 320px; }
+.cvt-mapa-lado { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--sgs-border); }
+.cvt-mapa-estados { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px; border-bottom: 1px solid var(--sgs-border); }
+.cvt-mapa-estado { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--sgs-border); border-radius: 999px;
+    background: var(--sgs-surface); color: var(--sgs-ink-2); font-size: 12.5px; font-weight: 600; }
+.cvt-mapa-estado small { color: var(--sgs-muted); font-size: 12px; font-weight: 700; }
+.cvt-mapa-estado:hover:not(.is-fijo) { background: var(--sgs-surface-alt); }
+.cvt-mapa-estado.active { border-color: var(--sgs-orange); background: var(--sgs-orange-soft); color: var(--sgs-ink); }
+.cvt-mapa-estado.is-fijo { cursor: default; }
+.cvt-leyenda { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--cvt-color); color: var(--sgs-surface); font-size: 9px; }
+.cvt-mapa-lista { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; }
+.cvt-mapa-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: var(--sgs-radius-sm);
+    background: none; text-align: left; }
+.cvt-mapa-item:hover:not(:disabled) { background: var(--sgs-surface-alt); }
+.cvt-mapa-item:disabled { opacity: .6; cursor: default; }
+.cvt-mapa-item-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.cvt-mapa-item-texto b { overflow: hidden; color: var(--sgs-ink); font-size: 13.5px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.cvt-mapa-item-texto small { color: var(--sgs-ink-2); font-size: 12px; }
+@media (max-width: 991.98px) {
+    .cvt-mapa-vista { grid-template-columns: 1fr; grid-template-rows: 58vh auto; height: auto; }
+    .cvt-mapa-lado { border-left: 0; border-top: 1px solid var(--sgs-border); }
+}
+@media (max-width: 575.98px) {
+    .cvt-filtro-distrito { width: 100%; }
+}

@@ -13,7 +13,7 @@ $cvt = sgsCasosVtPermisos($user);
 $cvtListas = sgsCasosVtListas($pdo);
 $cvtRegistra = $cvt['gestionar'] || $cvt['solicitud'];
 $cvtVeEquipo = $cvt['gestionar'] || $cvt['todos'];
-$cvtSupervisores = $cvtVeEquipo ? array_values(sgsCasosVtSupervisores($pdo)) : [];
+$cvtSupervisores = $cvtVeEquipo ? sgsCasosVtSupervisoresPara($pdo, $cvt) : [];
 $cvtEscritorios = [];
 if ($cvt['gestionar'] && $cvt['todos']) {
     foreach (sgsCasosVtEscritorios($pdo) as $id => $nombre) $cvtEscritorios[] = ['id' => (int)$id, 'nombre' => $nombre];
@@ -85,16 +85,46 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
         </div>
     </div>
 
+    <?php if ($cvt['mapa']): // 2026-12-28: mapa de supervisores (programa en casos_vt.js; estilos: sección 84 de sgs-theme.css) ?>
+    <div class="modal fade" id="cvtMapaModal" tabindex="-1" aria-labelledby="cvtMapaTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-lg-down">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div><h5 class="modal-title" id="cvtMapaTitulo"><i class="bi bi-map me-2 text-primary"></i>Mapa de supervisores</h5>
+                        <small class="text-muted" id="cvtMapaHora"></small></div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body p-0">
+                    <div class="cvt-mapa-vista">
+                        <div class="cvt-mapa-lienzo" id="cvtMapa" role="region" aria-label="Mapa con la ubicación de los supervisores"></div>
+                        <aside class="cvt-mapa-lado" aria-label="Estados y supervisores">
+                            <div class="cvt-mapa-estados" id="cvtMapaEstados"></div>
+                            <div class="cvt-mapa-lista" id="cvtMapaLista"></div>
+                        </aside>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <small class="text-muted me-auto"><i class="bi bi-info-circle me-1"></i>La ubicación llega del celular de cada supervisor cada 3 minutos mientras tiene el SGS abierto en su turno. Si lo cerró, se ve la última, más clara.</small>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <?php if ($cvt['gestionar']): ?>
     <div id="cvtVistaTablero" hidden>
         <div class="card p-3 mb-3 cvt-resumen">
             <div class="cvt-resumen-texto" id="cvtResumen">Cargando…</div>
             <div class="sgs-toolbar-actions">
-                <div class="sgs-segmented" role="group" aria-label="Supervisores" id="cvtCarga">
+                <div class="sgs-segmented" role="group" aria-label="Estado de los supervisores" id="cvtCarga">
                     <button type="button" class="filter-tab-btn active" data-cvt-carga="todos">Todos</button>
-                    <button type="button" class="filter-tab-btn" data-cvt-carga="libre">Libres</button>
-                    <button type="button" class="filter-tab-btn" data-cvt-carga="ocupado">Ocupados</button>
+                    <button type="button" class="filter-tab-btn" data-cvt-carga="disponible">Disponibles</button>
+                    <button type="button" class="filter-tab-btn" data-cvt-carga="supervision">En supervisión</button>
+                    <button type="button" class="filter-tab-btn" data-cvt-carga="pausa">En pausa</button>
                 </div>
+                <select class="form-select cvt-filtro-distrito" id="cvtFiltroDistrito" aria-label="Distrito"><option value="">Todos los distritos</option></select>
+                <?php if ($cvt['mapa']): ?><button type="button" class="btn btn-outline-secondary" id="cvtVerMapa"><i class="bi bi-map me-1"></i>Ver mapa</button><?php endif; ?>
                 <button type="button" class="btn btn-outline-secondary sgs-btn-icono" id="cvtActualizar" title="Actualizar el tablero" aria-label="Actualizar el tablero"><i class="bi bi-arrow-clockwise"></i></button>
             </div>
         </div>

@@ -3,6 +3,8 @@
 // - Lista de 50 en 50 con filtros y pestañas por tipo de VT.
 // - Tablero (escritorio): supervisores de campo en turno hoy con sus casos pendientes; se arrastra una tarjeta a un supervisor
 //   (derivar) o a «Por asignar». Se actualiza cada 60 s solo si está a la vista (nunca con la pestaña oculta).
+// - 2026-12-28: estado de cada supervisor (en supervisión, disponible, en pausa…), filtros por estado y distrito y «Ver mapa»
+//   (permiso «Mapa de supervisores»): su foto en el mapa con el color de su estado y, al costado, la leyenda y la lista.
 // - Ventana del caso: muestra cada bloque según lo elegido (como el prototipo del equipo VT) y deja editar solo lo que a cada
 //   quien le toca: escritorio todo, campo su parte, Back Office su solicitud mientras siga «Por revisar».
 (() => {
@@ -125,6 +127,34 @@
     // ---------- Tablero de supervisores (escritorio) ----------
     let vista = 'lista', tablero = null, carga = 'todos';
     const iniciales = (n) => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+    // Estado de cada supervisor de campo (2026-12-28). Orden: terminó su turno, en pausa (almuerzo, break, reunión, capacitación),
+    // en supervisión, en remoto o disponible. El color sale de la clase cvt-estado--clave (sgs-theme.css, sección 84) y cada estado
+    // lleva además su ícono, para no depender solo del color.
+    const ESTADOS = [['supervision', 'En supervisión'], ['disponible', 'Disponible'], ['almuerzo', 'En almuerzo'], ['break', 'En break'],
+        ['reunion', 'En reunión'], ['capacitacion', 'En capacitación'], ['remoto', 'En remoto'], ['fin', 'Terminó su turno']];
+    const TEXTO_ESTADO = Object.fromEntries(ESTADOS);
+    const ICONO = { supervision: 'bi-clipboard-check', disponible: 'bi-check-lg', almuerzo: 'bi-cup-hot', break: 'bi-pause-fill',
+        reunion: 'bi-people-fill', capacitacion: 'bi-mortarboard-fill', remoto: 'bi-house-fill', fin: 'bi-moon-fill' };
+    const PAUSAS = { 'En almuerzo': 'almuerzo', 'En break': 'break', 'En reunión': 'reunion', 'En capacitación': 'capacitacion' };
+    const enPausa = (k) => Object.values(PAUSAS).includes(k);
+    const estadoDe = (s) => (s.fin ? 'fin' : PAUSAS[s.estado] || (s.supervision ? 'supervision' : s.estado === 'En remoto' ? 'remoto' : 'disponible'));
+    const contarEstados = (lista) => lista.reduce((c, s) => { const k = estadoDe(s); c[k] = (c[k] || 0) + 1; return c; }, {});
+    const distritoSup = (s) => s.supervision?.lugar || (s.ultimo && s.ultimo.lugar !== 'Inicio de turno' ? s.ultimo.lugar : '');
+    const insigniaEstado = (s) => `<span class="badge cvt-estado cvt-estado--${estadoDe(s)}">${esc(TEXTO_ESTADO[estadoDe(s)])}</span>`;
+    const foto = (s, extra = '') => {
+        const k = estadoDe(s);
+        return `<span class="cvt-foto cvt-estado--${k}${extra ? ' ' + extra : ''}" aria-hidden="true"><span class="cvt-foto-img">`
+            + `${s.foto ? `<img src="${esc(s.foto)}" alt="" loading="lazy">` : esc(iniciales(s.nombre))}</span><i class="bi ${ICONO[k]} cvt-foto-icono"></i></span>`;
+    };
+    let distrito = '';
+    const pintarDistritos = (enTurno) => { // el distrito de su supervisión de ahora o el de su último registro
+        const sel = $('cvtFiltroDistrito');
+        if (!sel) return;
+        const lugares = [...new Set(enTurno.map(distritoSup).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+        if (distrito && !lugares.includes(distrito)) lugares.unshift(distrito);
+        sel.innerHTML = '<option value="">Todos los distritos</option>'
+            + lugares.map((l) => `<option value="${esc(l)}"${l === distrito ? ' selected' : ''}>${esc(l)}</option>`).join('');
+    };
     const tarjeta = (c, enTurno) => `<div class="cvt-caso" data-cvt-caso="${c.id}">
         <div class="cvt-caso-cab"><button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver="${c.id}">${esc(c.codigo)}</button>
             ${insignia(c.tipo, c.tipo === 'Back Office' ? 'secondary' : 'primary')}
@@ -139,9 +169,11 @@
     const pintarTablero = () => {
         if (!tablero) return;
         const { casos, hoy } = tablero;
-        const enTurno = supervisores.filter((s) => s.turno), ocupados = enTurno.filter((s) => s.activos > 0);
-        // Pendientes de quien no está en el tablero: sin turno hoy, o ya no atiende casos (cambió de perfil o se dio de baja)
-        const fuera = supervisores.filter((s) => !s.turno && s.activos > 0).map((s) => ({ ...s, motivo: 'sin turno' }));
+        // 2026-12-28: quien ya terminó su turno deja de salir en el tablero (antes seguía como «en turno» y se le podía derivar)
+        const enTurno = supervisores.filter((s) => s.turno && !s.fin), ocupados = enTurno.filter((s) => s.activos > 0);
+        const terminaron = supervisores.filter((s) => s.fin);
+        // Pendientes de quien no está en el tablero: sin turno hoy, ya terminó su turno o ya no atiende casos (cambió de perfil o se dio de baja)
+        const fuera = supervisores.filter((s) => (!s.turno || s.fin) && s.activos > 0).map((s) => ({ ...s, motivo: s.fin ? 'terminó su turno' : 'sin turno' }));
         const deCampo = new Set(supervisores.map((s) => s.id)), sinCampo = {};
         casos.forEach((c) => {
             if (c.supervisor_id && !deCampo.has(c.supervisor_id) && c.estado_escritorio === D.derivado && !c.estado_campo) {
@@ -149,7 +181,12 @@
             }
         });
         fuera.push(...Object.values(sinCampo));
-        $('cvtResumen').innerHTML = `<b>${enTurno.length} en turno hoy, ${esc(hoy)}:</b> ${enTurno.length - ocupados.length} libres y ${ocupados.length} ocupados.`
+        const cuenta = contarEstados(enTurno), pausa = Object.values(PAUSAS).reduce((n, k) => n + (cuenta[k] || 0), 0);
+        const partes = [[cuenta.supervision, 'en supervisión'], [cuenta.disponible, cuenta.disponible === 1 ? 'disponible' : 'disponibles'],
+            [pausa, 'en pausa'], [cuenta.remoto, 'en remoto']].filter(([n]) => n).map(([n, t]) => `${n} ${t}`);
+        $('cvtResumen').innerHTML = `<b>${enTurno.length} en turno hoy, ${esc(hoy)}${partes.length ? ':' : '.'}</b> ${partes.join(', ')}${partes.length ? '.' : ''}`
+            + (ocupados.length ? ` ${ocupados.length} con casos pendientes.` : '')
+            + (terminaron.length ? ` ${terminaron.length} ya ${terminaron.length === 1 ? 'terminó su turno' : 'terminaron su turno'}.` : '')
             + (fuera.length ? `<div class="text-danger small mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Casos pendientes que nadie atiende hoy: ${fuera.map((s) => `${esc(s.nombre)} (${s.activos}, ${s.motivo})`).join(', ')}.
                 <button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver-sup="${fuera[0].id}" data-cvt-nombre="${esc(fuera[0].nombre)}">Ver casos</button></div>` : '')
             + (tablero.hay_mas ? '<div class="small text-muted mt-1">Se muestran los 300 casos abiertos más recientes.</div>' : '');
@@ -157,13 +194,17 @@
         $('cvtBandejaTotal').textContent = bandeja.length;
         $('cvtBandeja').innerHTML = bandeja.map((c) => tarjeta(c, enTurno)).join('')
             || '<p class="text-muted small mb-0">No hay casos por asignar. Suelta aquí una tarjeta para quitarle el supervisor.</p>';
-        const lista = enTurno.filter((s) => carga === 'todos' || (carga === 'ocupado') === (s.activos > 0));
+        pintarDistritos(enTurno);
+        const lista = enTurno.filter((s) => (carga === 'todos' || carga === estadoDe(s) || (carga === 'pausa' && enPausa(estadoDe(s))))
+            && (!distrito || distritoSup(s) === distrito));
         $('cvtBoard').innerHTML = lista.map((s) => {
             const suyos = casos.filter((c) => c.supervisor_id === s.id && c.estado_escritorio === D.derivado && !c.estado_campo);
             return `<article class="card p-3 cvt-sup" data-cvt-drop="${s.id}">
-                <header class="cvt-sup-cab"><span class="sgs-mini-avatar" aria-hidden="true">${esc(iniciales(s.nombre))}</span>
-                    <div class="cvt-sup-nombre"><div class="fw-bold">${esc(s.nombre)}</div><small class="text-muted">Turno desde ${esc(s.turno)}</small></div>
-                    ${s.activos ? insignia(`${s.activos} ${s.activos === 1 ? 'caso' : 'casos'}`, 'warning') : insignia('Libre', 'success')}</header>
+                <header class="cvt-sup-cab">${foto(s)}
+                    <div class="cvt-sup-nombre"><div class="fw-bold">${esc(s.nombre)}</div>
+                        <small class="text-muted">Turno desde ${esc(s.turno)} · ${s.activos ? `${s.activos} ${s.activos === 1 ? 'caso' : 'casos'}` : 'sin casos'}</small></div>
+                    ${insigniaEstado(s)}</header>
+                ${s.supervision ? `<div class="cvt-sup-ahora"><i class="bi bi-clipboard-check me-1"></i>En supervisión desde las ${esc(s.supervision.desde)}${s.supervision.lugar ? ' · ' + esc(s.supervision.lugar) : ''}</div>` : ''}
                 <div class="cvt-sup-ubi"><small class="text-muted d-block">Último registro${s.ultimo ? ' ' + hace(s.ultimo.minutos) : ''}</small>
                     ${s.ultimo ? `<b>${esc(s.ultimo.lugar)}</b> ${esc(s.ultimo.direccion)} ${mapa(s.ultimo.coordenada)}` : '<b>Sin registros hoy</b>'}</div>
                 <div class="cvt-casos">${suyos.map((c) => tarjeta(c, enTurno)).join('') || '<div class="cvt-libre">Sin casos pendientes. Suelta aquí una tarjeta.</div>'}</div>
@@ -177,6 +218,7 @@
             supervisores = tablero.supervisores;
             supervisoresEn = Date.now();
             pintarTablero();
+            if (mapaAbierto()) pintarMapa();
         } catch (e) { avisar(e); }
     };
     const ponerVista = (v) => {
@@ -196,6 +238,114 @@
         pintarTablero();
     }));
     $('cvtActualizar')?.addEventListener('click', cargarTablero);
+    $('cvtFiltroDistrito')?.addEventListener('change', (e) => { distrito = e.target.value; pintarTablero(); });
+
+    // ---------- Mapa de supervisores (2026-12-28, pedido del usuario) ----------
+    // Cada supervisor en turno es su foto con un aro del color de su estado y su ícono. Al costado, la leyenda de estados (pulsar =
+    // ver solo ese estado) y la lista de supervisores (pulsar = ubicarlo). Los casos por asignar con coordenada son alfileres rojos.
+    // Leaflet se descarga solo al abrir el mapa; se actualiza con el tablero (cada 60 s, solo a la vista).
+    const mapaEl = $('cvtMapaModal');
+    const M = { mapa: null, capa: null, marcas: {}, solo: '', encuadrado: false, abierto: null };
+    const LIMA = [-12.06, -77.03];
+    const mapaAbierto = () => Boolean(mapaEl?.classList.contains('show'));
+    const cargarLeaflet = () => (window.L ? Promise.resolve() : new Promise((ok, falla) => {
+        const base = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet';
+        const css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = base + '.css';
+        document.head.append(css);
+        const js = document.createElement('script');
+        js.src = base + '.js';
+        js.onload = ok;
+        js.onerror = falla;
+        document.head.append(js);
+    }));
+    const punto = (txt) => { const [a, b] = String(txt || '').split(',').map(Number); return Number.isFinite(a) && Number.isFinite(b) && (a || b) ? [a, b] : null; };
+    const cuando = (p) => `${p.fuente === 'GPS del celular' ? 'GPS' : p.fuente} ${hace(p.minutos)}${p.precision ? ` (±${p.precision} m)` : ''}`;
+    const filaPop = (etq, val) => (val ? `<div class="sgs-mapa-pop-filaPop"><span>${etq}</span><strong>${esc(val)}</strong></div>` : '');
+    const popSup = (s) => `<div class="sgs-mapa-pop">
+        <div class="sgs-mapa-pop-titulo"><i class="bi bi-person"></i>${esc(s.nombre)}</div>
+        <div class="sgs-mapa-pop-lugar">${esc(TEXTO_ESTADO[estadoDe(s)])}${estadoDe(s) === 'supervision' ? ' desde las ' + esc(s.supervision.desde) : ''}</div>
+        ${filaPop('Supervisión', s.supervision ? [s.supervision.codigo, s.supervision.lugar].filter(Boolean).join(' · ') : '')}${filaPop('Dirección', s.supervision?.direccion)}
+        ${filaPop('Turno', `desde las ${s.turno}`)}${filaPop('Casos pendientes', String(s.activos))}${filaPop('Ubicación', cuando(s.posicion))}</div>`;
+    const popCaso = (c) => `<div class="sgs-mapa-pop">
+        <div class="sgs-mapa-pop-titulo"><i class="bi bi-geo-alt"></i>${esc(c.codigo)}</div>
+        <div class="sgs-mapa-pop-lugar">Por asignar · ${esc(c.distrito)}</div>${filaPop('Causa', causa(c))}${filaPop('Dirección', c.direccion)}
+        <button type="button" class="btn btn-win btn-sm w-100 mt-2" data-cvt-mapa-caso="${c.id}"><i class="bi bi-box-arrow-up-right me-1"></i>Ver caso</button></div>`;
+    const pintarMapa = () => {
+        if (!M.mapa || !tablero) return;
+        const enTurno = supervisores.filter((s) => s.turno && !s.fin), cuenta = contarEstados(enTurno);
+        if (M.solo && !cuenta[M.solo]) M.solo = '';
+        const casos = tablero.casos.filter((c) => !c.estado_escritorio && punto(c.coordenada));
+        $('cvtMapaEstados').innerHTML = `<button type="button" class="cvt-mapa-estado${M.solo ? '' : ' active'}" data-cvt-mapa-estado="">Todos<small>${enTurno.length}</small></button>`
+            + ESTADOS.filter(([k]) => cuenta[k]).map(([k, t]) => `<button type="button" class="cvt-mapa-estado${M.solo === k ? ' active' : ''}" data-cvt-mapa-estado="${k}"`
+                + ` title="${M.solo === k ? 'Ver todos' : 'Ver solo: ' + t}"><span class="cvt-leyenda cvt-estado--${k}"><i class="bi ${ICONO[k]}"></i></span>${t}<small>${cuenta[k]}</small></button>`).join('')
+            + (casos.length ? `<span class="cvt-mapa-estado is-fijo"><i class="bi bi-geo-alt-fill cvt-pin-caso"></i>Casos por asignar<small>${casos.length}</small></span>` : '');
+        const visibles = enTurno.filter((s) => !M.solo || estadoDe(s) === M.solo);
+        $('cvtMapaLista').innerHTML = visibles.map((s) => {
+            const p = punto(s.posicion?.coordenada), lugar = distritoSup(s);
+            return `<button type="button" class="cvt-mapa-item" data-cvt-mapa-sup="${s.id}"${p ? '' : ' disabled'}>${foto(s)}<span class="cvt-mapa-item-texto">`
+                + `<b>${esc(s.nombre)}</b><small>${esc(TEXTO_ESTADO[estadoDe(s)])}${lugar ? ' · ' + esc(lugar) : ''}</small>`
+                + `<small class="text-muted">${p ? esc(cuando(s.posicion)) : 'Sin ubicación hoy'}</small></span></button>`;
+        }).join('') || `<p class="text-muted small p-2 mb-0">${enTurno.length ? 'Ningún supervisor con este estado.' : 'Ningún supervisor de campo inició turno hoy.'}</p>`;
+        const abierto = M.abierto; // al volver a dibujar, la ventana que estaba abierta se vuelve a abrir
+        M.capa.clearLayers();
+        M.marcas = {};
+        const puntos = [];
+        visibles.forEach((s) => {
+            const p = punto(s.posicion?.coordenada);
+            if (!p) return;
+            const icon = L.divIcon({ className: 'cvt-marca', html: foto(s, 'cvt-foto--mapa' + (s.posicion.minutos > 15 ? ' is-vieja' : '')),
+                iconSize: [42, 42], iconAnchor: [21, 21], popupAnchor: [0, -22] });
+            const m = L.marker(p, { icon, title: s.nombre, riseOnHover: true }).bindPopup(popSup(s), { minWidth: 220, maxWidth: 280 }).addTo(M.capa);
+            m.on('popupopen', () => { M.abierto = s.id; }).on('popupclose', () => { if (M.abierto === s.id) M.abierto = null; });
+            M.marcas[s.id] = m;
+            puntos.push(p);
+        });
+        casos.forEach((c) => {
+            const p = punto(c.coordenada);
+            L.marker(p, { icon: L.divIcon({ className: 'cvt-marca', html: '<i class="bi bi-geo-alt-fill cvt-pin-caso"></i>', iconSize: [26, 26], iconAnchor: [13, 25], popupAnchor: [0, -24] }),
+                title: c.codigo, zIndexOffset: -100 }).bindPopup(popCaso(c), { minWidth: 220, maxWidth: 280 }).addTo(M.capa);
+            puntos.push(p);
+        });
+        if (abierto && M.marcas[abierto]) M.marcas[abierto].openPopup();
+        if (!M.encuadrado) {
+            M.encuadrado = true;
+            if (puntos.length) M.mapa.fitBounds(puntos, { padding: [40, 40], maxZoom: 15 });
+            else M.mapa.setView(LIMA, 11);
+        }
+        $('cvtMapaHora').textContent = `Actualizado a las ${new Date().toTimeString().slice(0, 5)}`;
+    };
+    $('cvtVerMapa')?.addEventListener('click', () => bootstrap.Modal.getOrCreateInstance(mapaEl).show());
+    mapaEl?.addEventListener('shown.bs.modal', async () => {
+        try { await cargarLeaflet(); } catch (_) { avisar(new Error('No se pudo cargar el mapa. Revisa tu conexión e inténtalo otra vez.')); return; }
+        if (!M.mapa) {
+            M.mapa = L.map('cvtMapa');
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri | WIN' }).addTo(M.mapa);
+            M.capa = L.layerGroup().addTo(M.mapa);
+            M.mapa.setView(LIMA, 11);
+        }
+        M.mapa.invalidateSize();
+        M.encuadrado = false;
+        pintarMapa(); // al instante con lo que ya hay y luego con datos frescos
+        cargarTablero();
+    });
+    mapaEl?.addEventListener('click', (e) => {
+        const est = e.target.closest('[data-cvt-mapa-estado]');
+        if (est) { M.solo = est.dataset.cvtMapaEstado; M.encuadrado = false; pintarMapa(); return; }
+        const sup = e.target.closest('[data-cvt-mapa-sup]'), m = sup && M.marcas[sup.dataset.cvtMapaSup];
+        if (m) {
+            M.mapa.setView(m.getLatLng(), Math.max(M.mapa.getZoom(), 15));
+            m.openPopup();
+            $('cvtMapa').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // en celular la lista va debajo del mapa
+            return;
+        }
+        const caso = e.target.closest('[data-cvt-mapa-caso]');
+        if (caso) {
+            mapaEl.addEventListener('hidden.bs.modal', () => abrir(+caso.dataset.cvtMapaCaso), { once: true });
+            bootstrap.Modal.getInstance(mapaEl)?.hide();
+        }
+    });
     const mover = async (id, destino) => {
         const c = tablero?.casos.find((x) => x.id === id);
         if (!c || !c.puede.mover || (c.supervisor_id || 0) === destino) return;

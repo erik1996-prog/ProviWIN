@@ -44,6 +44,7 @@ function sgsCasosVtPermisos(array $u): array
     $p = ['ver' => Auth::puede(Auth::PERM_CASOS_VT_VIEW, $u), 'todos' => Auth::puede(Auth::PERM_CASOS_VT_TODOS, $u),
         'solicitud' => Auth::puede(Auth::PERM_CASOS_VT_SOLICITUD, $u), 'gestionar' => Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u),
         'atender' => Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u)];
+    $p['mapa'] = $p['gestionar'] && Auth::puede(Auth::PERM_CASOS_VT_MAPA, $u); // 2026-12-28: mapa de supervisores
     $p['solo_bo'] = $p['solicitud'] && !$p['gestionar'] && !$p['todos'] && !$p['atender'];
     return $p;
 }
@@ -126,7 +127,12 @@ function sgsCasosVtBandejaSql(): string
 /**
  * Supervisores de campo a quienes se puede derivar: «Atender casos» en su perfil y la zona de los casos (o todas). Con su
  * turno de hoy, su último registro de hoy (la supervisión más reciente con coordenadas; si no tiene, el inicio de turno) y
- * cuántos casos pendientes de atención tiene, de todos los de escritorio. [id => ['id', 'nombre', 'turno', 'ultimo', 'activos']]
+ * cuántos casos pendientes de atención tiene, de todos los de escritorio.
+ * 2026-12-28 (mapa de supervisores, pedido del usuario): también su estado de turno (En turno, En almuerzo, En reunión…), la
+ * hora en que terminó su turno, la supervisión que tiene abierta ahora, su foto y su posición más reciente: la que manda su
+ * celular en turno (cada 3 minutos), la de su última supervisión o la del inicio de turno. La posición solo la recibe quien
+ * tiene «Mapa de supervisores» (sgsCasosVtSupervisoresPara).
+ * [id => ['id', 'nombre', 'foto', 'turno', 'fin', 'estado', 'supervision', 'ultimo', 'posicion', 'activos']]
  */
 function sgsCasosVtSupervisores(PDO $pdo): array
 {
@@ -138,20 +144,34 @@ function sgsCasosVtSupervisores(PDO $pdo): array
     foreach ($candidatos as $id => $nombre) {
         $zonas = $datos[$id]['zonas'] ?? null; // null o [] = sin límite de zona
         if (!$zonas || array_intersect($zonas, sgsCasosVtZonasCubiertas())) {
-            $lista[(int)$id] = ['id' => (int)$id, 'nombre' => (string)$nombre, 'turno' => null, 'ultimo' => null, 'activos' => 0];
+            $lista[(int)$id] = ['id' => (int)$id, 'nombre' => (string)$nombre, 'foto' => '', 'turno' => null, 'fin' => null, 'estado' => null,
+                'supervision' => null, 'ultimo' => null, 'posicion' => null, 'activos' => 0];
         }
     }
     if (!$lista) return $lista;
     $in = implode(',', array_keys($lista)); // ids enteros
     $minutos = static fn(string $hora): int => max(0, intdiv(time() - (int)strtotime($hora), 60));
-    $turnos = $pdo->query("SELECT supervisor_id, inicio_turno, latitud_inicio, longitud_inicio FROM asistencia_supervisores
+    $hora = static fn(?string $fecha): ?string => $fecha ? substr($fecha, 11, 5) : null;
+    $punto = static fn($lat, $lng): ?string => is_numeric($lat) && is_numeric($lng) ? (float)$lat . ',' . (float)$lng : null;
+    $lugares = []; // [id => [[cuándo, posición, orden], …]]: gana la más reciente; si empatan, el GPS, luego la supervisión
+    $turnos = $pdo->query("SELECT supervisor_id, inicio_turno, fin_turno, estado_turno, latitud_inicio, longitud_inicio,
+            latitud_actual, longitud_actual, precision_actual, ubicacion_actualizada FROM asistencia_supervisores
         WHERE fecha = CURDATE() AND supervisor_id IN ($in)
           AND (estado_turno IS NULL OR estado_turno NOT IN ('Vacaciones', 'Descanso Médico', 'Licencia Paternidad', 'Permiso Fallecimiento'))");
     foreach ($turnos as $t) {
-        $s = &$lista[(int)$t['supervisor_id']];
-        $s['turno'] = substr((string)$t['inicio_turno'], 11, 5);
+        $id = (int)$t['supervisor_id'];
+        $s = &$lista[$id];
+        $s['turno'] = $hora($t['inicio_turno']);
+        $s['fin'] = $hora($t['fin_turno']);
+        $s['estado'] = $t['estado_turno'] ?: 'En turno';
         if (is_numeric($t['latitud_inicio']) && is_numeric($t['longitud_inicio'])) {
             $s['ultimo'] = ['lugar' => 'Inicio de turno', 'direccion' => '', 'coordenada' => "{$t['latitud_inicio']},{$t['longitud_inicio']}", 'minutos' => $minutos($t['inicio_turno'])];
+            $lugares[$id][] = [$t['inicio_turno'], ['coordenada' => $punto($t['latitud_inicio'], $t['longitud_inicio']), 'minutos' => $minutos($t['inicio_turno']),
+                'fuente' => 'Inicio de turno', 'precision' => null], 1];
+        }
+        if ($t['ubicacion_actualizada'] && ($co = $punto($t['latitud_actual'], $t['longitud_actual']))) {
+            $lugares[$id][] = [$t['ubicacion_actualizada'], ['coordenada' => $co, 'minutos' => $minutos($t['ubicacion_actualizada']), 'fuente' => 'GPS del celular',
+                'precision' => $t['precision_actual'] === null ? null : (int)$t['precision_actual']], 3];
         }
         unset($s);
     }
@@ -159,13 +179,42 @@ function sgsCasosVtSupervisores(PDO $pdo): array
         JOIN (SELECT supervisor_id, MAX(id) AS mid FROM supervisiones WHERE supervisor_id IN ($in) AND fecha_registro >= CURDATE() AND latitud <> ''
               GROUP BY supervisor_id) t ON t.mid = s.id");
     foreach ($ultimos as $u) {
-        $lista[(int)$u['supervisor_id']]['ultimo'] = ['lugar' => (string)$u['distrito'], 'direccion' => (string)$u['direccion'],
+        $id = (int)$u['supervisor_id'];
+        $lista[$id]['ultimo'] = ['lugar' => (string)$u['distrito'], 'direccion' => (string)$u['direccion'],
             'coordenada' => "{$u['latitud']},{$u['longitud']}", 'minutos' => $minutos($u['fecha_registro'])];
+        if ($co = $punto($u['latitud'], $u['longitud'])) {
+            $lugares[$id][] = [$u['fecha_registro'], ['coordenada' => $co, 'minutos' => $minutos($u['fecha_registro']), 'fuente' => 'Supervisión', 'precision' => null], 2];
+        }
+    }
+    foreach ($lugares as $id => $l) {
+        usort($l, static fn($a, $b) => strcmp((string)$b[0], (string)$a[0]) ?: $b[2] <=> $a[2]); // la más reciente primero
+        $lista[$id]['posicion'] = $l[0][1];
+    }
+    // Supervisión que tiene abierta ahora (empezó hoy y no la finalizó)
+    $abiertas = $pdo->query("SELECT s.supervisor_id, s.codigo_supervision, s.ticket_codigo, s.distrito, s.direccion, s.fecha_registro FROM supervisiones s
+        JOIN (SELECT supervisor_id, MAX(id) AS mid FROM supervisiones WHERE supervisor_id IN ($in) AND fecha_registro >= CURDATE()
+              AND estado_supervision IN ('Iniciada', 'En proceso') GROUP BY supervisor_id) t ON t.mid = s.id");
+    foreach ($abiertas as $a) {
+        $lista[(int)$a['supervisor_id']]['supervision'] = ['desde' => $hora($a['fecha_registro']), 'minutos' => $minutos($a['fecha_registro']),
+            'lugar' => (string)$a['distrito'], 'direccion' => (string)$a['direccion'], 'codigo' => (string)($a['ticket_codigo'] ?: $a['codigo_supervision'])];
+    }
+    // Foto de perfil, si el archivo existe (como en el menú)
+    foreach ($pdo->query("SELECT id, avatar FROM usuarios WHERE id IN ($in) AND avatar LIKE 'uploads/avatars/%'") as $u) {
+        if (preg_match('#^uploads/avatars/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', (string)$u['avatar']) && is_file(SHARED_FILES_PATH . '/' . $u['avatar'])) {
+            $lista[(int)$u['id']]['foto'] = (string)$u['avatar'];
+        }
     }
     $st = $pdo->prepare("SELECT supervisor_id, COUNT(*) FROM casos_vt WHERE supervisor_id IN ($in) AND estado_escritorio = :d AND estado_campo IS NULL GROUP BY supervisor_id");
     $st->execute([':d' => SGS_CASOS_VT_DERIVADO]);
     foreach ($st->fetchAll(PDO::FETCH_KEY_PAIR) as $id => $n) $lista[(int)$id]['activos'] = (int)$n;
     return $lista;
+}
+
+/** Supervisores de campo para la pantalla: la posición (GPS del celular) solo va a quien tiene «Mapa de supervisores». */
+function sgsCasosVtSupervisoresPara(PDO $pdo, array $perm): array
+{
+    $lista = array_values(sgsCasosVtSupervisores($pdo));
+    return $perm['mapa'] ? $lista : array_map(static fn(array $s): array => ['posicion' => null] + $s, $lista);
 }
 
 /** Título del caso: «Orden 9000104» (Avería y Post venta) o «BO-0005» (Back Office). */

@@ -121,6 +121,13 @@ function sgsNovedades(): array {
          'texto' => 'En Usuarios y perfiles ya puedes volver a activar a alguien de tu equipo que diste de baja y restablecerle la contraseña con el botón de la llave: el sistema te muestra una contraseña temporal una sola vez y le pide crear la suya al ingresar. A los usuarios nuevos «Por activar» los sigue activando el administrador general.',
          'url' => 'index.php?page=usuarios', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_USERS_TEAM, $u) && !Auth::puede(Auth::PERM_USERS_MANAGE, $u)
              && Auth::puede(Auth::PERM_USERS_TEAM_ACCESS, $u)],
+        // 2026-12-28: mapa de supervisores (escritorio) y aviso al supervisor de campo de que su ubicación en turno se comparte
+        ['id' => 41, 'fecha' => '2026-12-28', 'icono' => 'bi-map', 'titulo' => 'Mapa de supervisores',
+         'texto' => 'En Casos VT → Tablero de supervisores ahora ves el estado de cada supervisor de campo (en supervisión, disponible, en almuerzo, en reunión…) y puedes filtrar por estado y distrito. Con «Ver mapa» ves dónde está cada uno, con su foto y el color de su estado; al costado tienes la leyenda y la lista: pulsa un nombre para ubicarlo. La ubicación llega cada 3 minutos mientras el supervisor tiene el SGS abierto.',
+         'url' => 'index.php?page=casos_vt#tablero', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u) && Auth::puede(Auth::PERM_CASOS_VT_MAPA, $u)],
+        ['id' => 42, 'fecha' => '2026-12-28', 'icono' => 'bi-geo-alt', 'titulo' => 'Tu ubicación durante el turno',
+         'texto' => 'Mientras estás en turno y tienes el SGS abierto, escritorio ve en su mapa dónde estás para derivarte los casos más cercanos. Se actualiza cada 3 minutos y solo se guarda la última ubicación del día, no tu recorrido. Al terminar tu turno deja de enviarse.',
+         'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::registraTurno($u) && Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u)],
     ];
 }
 

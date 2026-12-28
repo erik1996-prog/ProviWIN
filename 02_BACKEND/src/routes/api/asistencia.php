@@ -18,7 +18,7 @@ win_run_periodic_task('cierre-turnos', 300, static fn() => sgsCerrarTurnosVencid
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 Auth::requireCsrf();
 
-if (!in_array($action, ['status', 'start', 'end', 'reabrir', 'start_event', 'end_event', 'my_history', 'admin_summary', 'timeline_diaria', 'list_filters'], true)) {
+if (!in_array($action, ['status', 'start', 'end', 'reabrir', 'start_event', 'end_event', 'my_history', 'admin_summary', 'timeline_diaria', 'list_filters', 'ubicacion'], true)) {
     ob_clean();
     http_response_code(404);
     echo json_encode(['status' => 'error', 'message' => 'Acción no disponible en ' . SYSTEM_CODE . '.']);
@@ -446,6 +446,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'end_event') {
     sgsTerminarActividad($pdo, (int)$asistencia['id']);
 
     echo json_encode(['status' => 'success', 'message' => 'Pausa finalizada. Has reanudado tu turno activo.']);
+    exit;
+}
+
+// -------------------------------------------------------------
+// 5b. UBICACIÓN EN TURNO (2026-12-28, mapa de supervisores de Casos VT)
+// El celular del supervisor de campo («Atender casos»), mientras está en turno y tiene el SGS abierto, manda aquí la lectura del
+// control de GPS cada 3 minutos (main.js). Solo se guarda la última del día, nunca el recorrido; con el turno cerrado no se guarda.
+// 'siguiente' = segundos hasta el próximo envío. Como mucho una vez por minuto, aunque llamen más seguido.
+// -------------------------------------------------------------
+if ($action === 'ubicacion') {
+    ob_clean();
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || Auth::verComoActivo() || !Auth::registraTurno($user) || !Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $user)) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Acceso no autorizado.', 'siguiente' => 3600]);
+        exit;
+    }
+    $lat = filter_var($_POST['lat'] ?? null, FILTER_VALIDATE_FLOAT);
+    $lng = filter_var($_POST['lng'] ?? null, FILTER_VALIDATE_FLOAT);
+    $precision = filter_var($_POST['precision'] ?? null, FILTER_VALIDATE_INT);
+    if ($lat === false || $lng === false || $lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 || ($lat == 0 && $lng == 0)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Ubicación no válida.', 'siguiente' => 180]);
+        exit;
+    }
+    $st = $pdo->prepare("UPDATE asistencia_supervisores SET latitud_actual = :la, longitud_actual = :lo, precision_actual = :pr, ubicacion_actualizada = NOW()
+        WHERE supervisor_id = :u AND fecha = CURDATE() AND fin_turno IS NULL
+          AND (ubicacion_actualizada IS NULL OR ubicacion_actualizada <= NOW() - INTERVAL 60 SECOND)");
+    $st->execute([':la' => number_format($lat, 7, '.', ''), ':lo' => number_format($lng, 7, '.', ''),
+        ':pr' => $precision === false ? null : max(0, min(65535, $precision)), ':u' => (int)$user['id']]);
+    $guardado = $st->rowCount() > 0;
+    $enTurno = $guardado || (bool)sgsTurnoAbiertoHoy($pdo, (int)$user['id']);
+    echo json_encode(['status' => 'success', 'guardado' => $guardado, 'siguiente' => $enTurno ? 180 : 600]);
     exit;
 }
 

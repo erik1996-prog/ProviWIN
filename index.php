@@ -147,6 +147,7 @@ $needsLeaflet = $page === 'admin_dashboard'
     <meta name="csrf-token" content="<?= htmlspecialchars(Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
     <meta name="sgs-cierre" content="<?= strtotime('tomorrow') ?>">
     <?php if (!Auth::verComoActivo() && Auth::puedeOrdenesCercanas($user)): // ubicación al día para Órdenes cercanas (main.js) ?><meta name="sgs-ubicacion" content="<?= (int)$user['id'] ?>"><?php endif; ?>
+    <?php if (!Auth::verComoActivo() && Auth::registraTurno($user) && Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $user)): // 2026-12-28: ubicación en turno para el mapa de escritorio (main.js) ?><meta name="sgs-ubicacion-turno" content="1"><?php endif; ?>
     <title><?= htmlspecialchars($pageTitle . ' · ' . SYSTEM_CODE) ?></title>
     <link rel="icon" type="image/svg+xml" href="03_FRONTEND/src/assets/img/favicon.svg?v=<?= rawurlencode(ASSET_VERSION) ?>">
     <!-- App instalable (PWA, 2026-10-26): manifest.webmanifest + sw.js -->

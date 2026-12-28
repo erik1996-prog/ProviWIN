@@ -4,6 +4,17 @@ Formato: [versión] — fecha. Tipos: Añadido, Cambiado, Seguridad, Eliminado.
 
 ## [0.10.1] — 2026-10-08 — Preparación para hosting (Linux)
 
+### Mapa de supervisores para escritorio (2026-12-28, pedido del usuario: «el supervisor que hace el tema de escritorio tiene que ver una pantalla para ver qué supervisores están en una supervisión y en qué zona están… un mapa… en qué estado está… y que salga su foto»)
+- **Añadido — Estado de cada supervisor en el tablero** (Casos VT → Tablero de supervisores): en supervisión (desde qué hora y en qué distrito), disponible, en almuerzo, en break, en reunión, en capacitación o en remoto, con su foto (o sus iniciales) y un anillo del color de su estado.
+  - Resumen arriba («N en turno hoy: X en supervisión, Y disponibles, Z en pausa…») y filtros Todos / Disponibles / En supervisión / En pausa y por distrito.
+  - **Corregido**: quien terminó su turno ya no sale «en turno»; pasa a «ya terminaron su turno» (y sus casos pendientes salen en el aviso de casos que nadie atiende hoy).
+- **Añadido — «Ver mapa»** (permiso nuevo «Mapa de supervisores», `casos_vt.mapa`, pide «Gestionar casos»): mapa de Lima con la foto de cada supervisor de campo en turno en su última ubicación y sus casos pendientes (con «Ver caso»). Al costado, la leyenda de estados (con conteo; un clic filtra) y la lista de nombres (un clic centra el mapa en él). Se actualiza con el tablero (cada 60 s, solo con la pantalla a la vista). Funciona también en celular (mapa arriba y lista debajo).
+  - La ubicación es la más reciente de: el GPS del celular, su última supervisión con ubicación o su inicio de turno. Si tiene más de 15 minutos, la foto sale más clara.
+- **Añadido — Ubicación durante el turno**: el celular del supervisor de campo («Atender casos» y registra turno) manda su ubicación cada 3 minutos mientras tiene el SGS abierto y su turno sigue abierto (`api/asistencia.php?action=ubicacion`, como mucho una vez por minuto; usa la misma lectura del aviso de GPS, sin pedir permisos nuevos). Solo se guarda la última del día; al terminar el turno deja de guardarse.
+  - Límite: si cierra el SGS o apaga la pantalla, el mapa muestra la última que llegó. Para ubicación con la app cerrada haría falta ubicación en segundo plano en la app de Android (proyecto aparte).
+- **Base — Cambio `2026-12-28_04`**: columnas `latitud_actual`, `longitud_actual`, `precision_actual` y `ubicacion_actualizada` en `asistencia_supervisores`, y «Mapa de supervisores» para los perfiles que ya gestionan casos (Líder técnico y Supervisor de escritorio). Reversión probada.
+- **Novedades** 41 (escritorio y líder: el mapa) y 42 (supervisores de campo: su ubicación en el turno). Prueba nueva `05_TEST/integration/casos_vt_mapa_test.php` (12 comprobaciones).
+
 ### Revisión de permisos y jerarquía de perfiles (2026-12-28, pedido del usuario: «los permisos tienen que estar ligados a todo tipo de ventana y opciones… el líder técnico va a poder crear usuarios en base a los que están abajo… pero no puede crear un usuario para gerente, subgerente»)
 - **Cambiado — Perfiles que puede asignar, por rango** (cambio de base `2026-12-28_01`; solo se agregan filas). El de más rango asigna también lo que asignan los de abajo, y nadie asigna perfiles de más rango que el suyo (ya era así):
   - Líder técnico: también Back Office y Supervisor de escritorio (ya tenía Supervisor UM - LIMA, de SGI, de SGA y de partner). Nunca Gerente, Subgerente, Coordinador ni Administrador.
