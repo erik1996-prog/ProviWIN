@@ -14,12 +14,12 @@ Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 | 7 | [`sgs_migracion`](#sgs_migracion) | Cambios de base de datos ya aplicados (los registra 07_SCRIPTS/migrar.php) | vacía |
 | 8 | [`tipificaciones_cancelacion`](#tipificaciones_cancelacion) | Motivos de cancelación (los del Excel de pendientes se agregan solos) | 35 registros |
 | 9 | [`ubigeo`](#ubigeo) | Departamentos, provincias y distritos de operación | 120 registros |
-| 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 421 registros |
+| 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 425 registros |
 | 11 | [`partner_empresas`](#partner_empresas) | Empresas para las que trabaja cada contrata (muchos a muchos) | 24 registros |
 | 12 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 46 registros |
-| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 311 registros |
+| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 313 registros |
 | 14 | [`subopciones_observacion`](#subopciones_observacion) | Tipificaciones de observación con gravedad y penalidad | 84 registros |
-| 15 | [`usuarios`](#usuarios) | Usuarios del sistema (personal WIN y de partners) | 30 registros |
+| 15 | [`usuarios`](#usuarios) | Usuarios del sistema (personal WIN y de partners) | 31 registros |
 | 16 | [`asistencia_ajustes`](#asistencia_ajustes) | Correcciones del administrador en la matriz de asistencia | vacía |
 | 17 | [`asistencia_supervisores`](#asistencia_supervisores) | Turnos de los supervisores: inicio, fin y horas | vacía |
 | 18 | [`ausencias_supervisores`](#ausencias_supervisores) | Vacaciones, descansos médicos y licencias de los supervisores (Mi turno) | vacía |
@@ -27,9 +27,9 @@ Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 | 20 | [`examen_convocatorias`](#examen_convocatorias) | Links generales de examen (un link para un grupo de técnicos) | vacía |
 | 21 | [`lluvias_cortes_programados`](#lluvias_cortes_programados) | Horarios del corte de lluvias en Teams (Clima) | 2 registros |
 | 22 | [`lluvias_zona`](#lluvias_zona) | Lluvia avisada por los supervisores en su zona (línea de tiempo) | vacía |
-| 23 | [`tecnicos`](#tecnicos) | Técnicos por partner: líderes (T1) y de apoyo (T2) | 887 registros |
-| 24 | [`usuario_departamentos_acceso`](#usuario_departamentos_acceso) | Zonas adicionales que puede ver cada usuario | 15 registros |
-| 25 | [`usuario_empresas`](#usuario_empresas) | Empresas que puede supervisar cada usuario (por defecto WIN) | 30 registros |
+| 23 | [`tecnicos`](#tecnicos) | Técnicos por partner: líderes (T1) y de apoyo (T2) | 888 registros |
+| 24 | [`usuario_departamentos_acceso`](#usuario_departamentos_acceso) | Zonas adicionales que puede ver cada usuario | 17 registros |
+| 25 | [`usuario_empresas`](#usuario_empresas) | Empresas que puede supervisar cada usuario (por defecto WIN) | 31 registros |
 | 26 | [`asistencia_eventos`](#asistencia_eventos) | Pausas dentro del turno (almuerzo, reunión, capacitación) | vacía |
 | 27 | [`casos_vt_historial`](#casos_vt_historial) | Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) | vacía |
 | 28 | [`examen_convocatoria_tecnicos`](#examen_convocatoria_tecnicos) | Técnicos de cada link general de examen | vacía |
@@ -265,6 +265,10 @@ Turnos de los supervisores: inicio, fin y horas · Depende de: `usuarios`
 | `longitud_inicio` | varchar(50) | sí |  |  |
 | `latitud_fin` | varchar(50) | sí |  |  |
 | `longitud_fin` | varchar(50) | sí |  |  |
+| `latitud_actual` | varchar(50) | sí |  | Última ubicación del día enviada por el celular en turno (mapa de escritorio) |
+| `longitud_actual` | varchar(50) | sí |  | Última ubicación del día enviada por el celular en turno (mapa de escritorio) |
+| `precision_actual` | smallint(5) unsigned | sí |  | Precisión en metros de esa ubicación |
+| `ubicacion_actualizada` | datetime | sí |  | Cuándo llegó esa ubicación |
 | `observaciones` | text | sí |  |  |
 
 ### `ausencias_supervisores`
