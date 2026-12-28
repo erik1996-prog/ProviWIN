@@ -12,6 +12,8 @@ final class UsuarioController
     private const PERFILES = ['perfil_guardar', 'perfil_permisos', 'perfil_eliminar'];
     /** De esas, las que también hace un líder con su equipo (PERM_USERS_TEAM, 2026-10-27; el servicio pone los límites). */
     private const EQUIPO = ['catalogos', 'detalle', 'guardar', 'estado', 'desbloquear']; // 2026-11-26: el líder desbloquea a su equipo
+    // 2026-12-28: con «Activar y contraseñas» (PERM_USERS_TEAM_ACCESS) el líder también restablece la contraseña de los suyos y
+    // los vuelve a activar ('estado'). Los perfiles los crea solo la cuenta principal (decisión del usuario).
     /** Ver la lista de personal: PERM_USERS_VIEW, PERM_STAFF_MANAGE o PERM_USERS_MANAGE (cada uno con su alcance). */
     private const CONSULTA = ['listar', 'ficha', 'zonas_propias'];
     /** Agregar y editar solo datos personales: PERM_STAFF_MANAGE (o PERM_USERS_MANAGE). */
@@ -30,7 +32,8 @@ final class UsuarioController
         if (in_array($action, self::CONSULTA, true) && !$gestionaPersonal && !Auth::can(Auth::PERM_USERS_VIEW, $this->user)) return $this->error(403, 'No tiene permiso para ver usuarios.');
         if (in_array($action, self::PERSONAL, true) && !$gestionaPersonal) return $this->error(403, 'No tiene permiso para agregar o editar personal.');
         if (in_array($action, self::ESCRITURA, true) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') return $this->error(405, 'Use POST para esta acción.');
-        $lider = !$admin && Auth::can(Auth::PERM_USERS_TEAM, $this->user) && in_array($action, self::EQUIPO, true);
+        $lider = !$admin && Auth::can(Auth::PERM_USERS_TEAM, $this->user)
+            && (in_array($action, self::EQUIPO, true) || ($action === 'restablecer_password' && Auth::can(Auth::PERM_USERS_TEAM_ACCESS, $this->user)));
         if (in_array($action, self::ADMIN, true) && !$admin && !$lider) return $this->error(403, 'Solo el administrador puede gestionar usuarios y roles.');
         if (in_array($action, self::PERFILES, true) && !Auth::esCuentaPrincipal((int)$this->user['id'])) return $this->error(403, 'Solo el administrador general crea y edita perfiles.');
 
@@ -97,14 +100,18 @@ final class UsuarioController
                     return ['status' => 'success', 'message' => "Perfil {$nombre} eliminado."];
                 case 'estado':
                     $activo = !empty($in['activo']);
-                    if ($activo && !Auth::esCuentaPrincipal($actor)) return $this->error(403, 'Solo la cuenta principal activa usuarios. Usted sí puede desactivarlos.');
+                    // 2026-12-28: el líder con «Activar y contraseñas» vuelve a activar a los suyos; a los nuevos «Por activar» los activa la cuenta principal
+                    $reactiva = $lider && Auth::can(Auth::PERM_USERS_TEAM_ACCESS, $this->user);
+                    if ($activo && !Auth::esCuentaPrincipal($actor) && !$reactiva) return $this->error(403, 'Solo la cuenta principal activa usuarios. Usted sí puede desactivarlos.');
                     $this->service->verificarEquipo((int)($in['id'] ?? 0), $this->user); // el líder da de baja solo a su equipo
+                    if ($activo && $reactiva && $this->service->esPorActivar((int)($in['id'] ?? 0))) return $this->error(403, 'Es un usuario nuevo: lo activa la cuenta principal.');
                     $this->service->cambiarEstado((int)($in['id'] ?? 0), $activo, $actor);
                     win_log_error('audit_user_status', $activo ? 'Usuario activado' : 'Usuario desactivado', ['target_id' => (int)($in['id'] ?? 0), 'actor_id' => $actor]);
                     return ['status' => 'success', 'message' => $activo ? 'Usuario activado.' : 'Usuario desactivado.'];
                 case 'restablecer_password':
+                    $this->service->verificarEquipo((int)($in['id'] ?? 0), $this->user); // 2026-12-28: el líder, solo a su equipo
                     $temporal = $this->service->restablecerPassword((int)($in['id'] ?? 0), (string)($in['password'] ?? ''), !array_key_exists('pedir_cambio', $in) || !empty($in['pedir_cambio']));
-                    win_log_error('audit_password_reset', 'Contraseña restablecida por el administrador', ['target_id' => (int)($in['id'] ?? 0), 'actor_id' => $actor]);
+                    win_log_error('audit_password_reset', $lider ? 'Contraseña restablecida por su líder' : 'Contraseña restablecida por el administrador', ['target_id' => (int)($in['id'] ?? 0), 'actor_id' => $actor]);
                     return ['status' => 'success', 'message' => 'Contraseña restablecida.', 'password' => empty($in['password']) ? $temporal : null];
                 case 'desbloquear':
                     $this->service->verificarEquipo((int)($in['id'] ?? 0), $this->user); // el líder, solo a su equipo

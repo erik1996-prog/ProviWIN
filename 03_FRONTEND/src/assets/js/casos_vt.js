@@ -140,10 +140,18 @@
         if (!tablero) return;
         const { casos, hoy } = tablero;
         const enTurno = supervisores.filter((s) => s.turno), ocupados = enTurno.filter((s) => s.activos > 0);
-        const fuera = supervisores.filter((s) => !s.turno && s.activos > 0);
+        // Pendientes de quien no está en el tablero: sin turno hoy, o ya no atiende casos (cambió de perfil o se dio de baja)
+        const fuera = supervisores.filter((s) => !s.turno && s.activos > 0).map((s) => ({ ...s, motivo: 'sin turno' }));
+        const deCampo = new Set(supervisores.map((s) => s.id)), sinCampo = {};
+        casos.forEach((c) => {
+            if (c.supervisor_id && !deCampo.has(c.supervisor_id) && c.estado_escritorio === D.derivado && !c.estado_campo) {
+                (sinCampo[c.supervisor_id] ??= { id: c.supervisor_id, nombre: c.supervisor, activos: 0, motivo: 'ya no atiende casos' }).activos++;
+            }
+        });
+        fuera.push(...Object.values(sinCampo));
         $('cvtResumen').innerHTML = `<b>${enTurno.length} en turno hoy, ${esc(hoy)}:</b> ${enTurno.length - ocupados.length} libres y ${ocupados.length} ocupados.`
-            + (fuera.length ? `<div class="text-danger small mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Casos pendientes con supervisor sin turno: ${fuera.map((s) => `${esc(s.nombre)} (${s.activos})`).join(', ')}.
-                <button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver-sup="${fuera[0].id}">Ver casos</button></div>` : '')
+            + (fuera.length ? `<div class="text-danger small mt-1"><i class="bi bi-exclamation-triangle me-1"></i>Casos pendientes que nadie atiende hoy: ${fuera.map((s) => `${esc(s.nombre)} (${s.activos}, ${s.motivo})`).join(', ')}.
+                <button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver-sup="${fuera[0].id}" data-cvt-nombre="${esc(fuera[0].nombre)}">Ver casos</button></div>` : '')
             + (tablero.hay_mas ? '<div class="small text-muted mt-1">Se muestran los 300 casos abiertos más recientes.</div>' : '');
         const bandeja = casos.filter((c) => !c.estado_escritorio);
         $('cvtBandejaTotal').textContent = bandeja.length;
@@ -207,7 +215,7 @@
     $('cvtVistaTablero')?.addEventListener('click', (e) => {
         const b = e.target.closest('[data-cvt-ver-sup]');
         if (!b) return;
-        $('cvtFiltroSup').value = b.dataset.cvtVerSup;
+        elegir($('cvtFiltroSup'), b.dataset.cvtVerSup, b.dataset.cvtNombre); // quien ya no atiende casos no está en la lista: se agrega
         $('cvtFiltroEstado').value = 'Pendiente en campo';
         listaVieja = true;
         ponerVista('lista');

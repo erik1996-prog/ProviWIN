@@ -16,7 +16,7 @@ $cvtVeEquipo = $cvt['gestionar'] || $cvt['todos'];
 $cvtSupervisores = $cvtVeEquipo ? array_values(sgsCasosVtSupervisores($pdo)) : [];
 $cvtEscritorios = [];
 if ($cvt['gestionar'] && $cvt['todos']) {
-    foreach (sgsCasosVtUsuariosConPermiso($pdo, Auth::PERM_CASOS_VT_GESTIONAR) as $id => $nombre) $cvtEscritorios[] = ['id' => (int)$id, 'nombre' => $nombre];
+    foreach (sgsCasosVtEscritorios($pdo) as $id => $nombre) $cvtEscritorios[] = ['id' => (int)$id, 'nombre' => $nombre];
 }
 $cvtEstadosFiltro = array_unique(array_merge(array_keys(sgsCasosVtEstados('Avería')), array_keys(sgsCasosVtEstados('Back Office'))));
 $h = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');

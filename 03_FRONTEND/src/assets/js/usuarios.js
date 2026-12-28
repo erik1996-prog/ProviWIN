@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const PUEDE_ACTIVAR = D.puedeActivar; // solo la cuenta principal activa (2026-10-26)
   const VER_COMO = D.verComo; // "Ver como" (2026-10-28): solo el administrador general
   const EDITA_PERFILES = D.editaPerfiles; // perfiles y sus permisos (2026-10-31): solo el administrador general
+  const ACCESO_EQUIPO = D.accesoEquipo; // 2026-12-28: el líder vuelve a activar y restablece la contraseña de los suyos
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const toast = (m, t = 'success') => (window.showToast ? window.showToast(m, t) : alert(m));
@@ -116,8 +117,8 @@ document.addEventListener('DOMContentLoaded', () => {
             ${VER_COMO && activo && !u.sin_acceso && !yo ? `<button class="sgs-icon-action" title="Ver como este usuario (solo mirar)" aria-label="Ver el sistema como este usuario" data-ver-como="${u.id}" data-name="${esc(u.nombre_completo)}"><i class="bi bi-eye"></i></button>` : ''}
             <button class="sgs-icon-action" title="${u.sin_acceso ? 'Completar acceso' : 'Editar'}" aria-label="${u.sin_acceso ? 'Completar acceso' : 'Editar'}" data-edit="${u.id}"><i class="bi ${u.sin_acceso ? 'bi-person-gear' : 'bi-pencil'}"></i></button>
             ${u.bloqueado ? `<button class="sgs-icon-action" title="Desbloquear" aria-label="Desbloquear usuario" data-unlock="${u.id}" data-name="${esc(u.nombre_completo)}"><i class="bi bi-unlock"></i></button>` : ''}
-            ${ES_TOTAL ? `<button class="sgs-icon-action" title="Restablecer contraseña" aria-label="Restablecer contraseña" data-pw="${u.id}" data-name="${esc(u.nombre_completo)}"><i class="bi bi-key"></i></button>` : ''}
-            ${yo || u.sin_acceso || (!activo && !PUEDE_ACTIVAR) ? '' : `<button class="sgs-icon-action ${activo ? 'sgs-icon-action--danger' : ''}" title="${activo ? 'Desactivar' : 'Activar'}" aria-label="${activo ? 'Desactivar' : 'Activar'}" data-state="${u.id}" data-to="${activo ? 0 : 1}" data-name="${esc(u.nombre_completo)}"><i class="bi ${activo ? 'bi-person-dash' : 'bi-person-check'}"></i></button>`}
+            ${ES_TOTAL || ACCESO_EQUIPO ? `<button class="sgs-icon-action" title="Restablecer contraseña" aria-label="Restablecer contraseña" data-pw="${u.id}" data-name="${esc(u.nombre_completo)}"><i class="bi bi-key"></i></button>` : ''}
+            ${yo || u.sin_acceso || (!activo && !PUEDE_ACTIVAR && !(ACCESO_EQUIPO && +u.por_activar !== 1)) ? '' : `<button class="sgs-icon-action ${activo ? 'sgs-icon-action--danger' : ''}" title="${activo ? 'Desactivar' : 'Activar'}" aria-label="${activo ? 'Desactivar' : 'Activar'}" data-state="${u.id}" data-to="${activo ? 0 : 1}" data-name="${esc(u.nombre_completo)}"><i class="bi ${activo ? 'bi-person-dash' : 'bi-person-check'}"></i></button>`}
           </div></td></tr>`}`;
       }).join('') : `<tr><td colspan="${ES_ADMIN ? 5 : 4}" class="text-center text-muted py-4"><i class="bi bi-inbox d-block fs-3 mb-1"></i>No hay personas con esos filtros.</td></tr>`;
     } catch (e) { body.innerHTML = `<tr><td colspan="${ES_ADMIN ? 5 : 4}" class="text-center text-danger py-4">${esc(e.message)}</td></tr>`; }
@@ -353,9 +354,20 @@ document.addEventListener('DOMContentLoaded', () => {
     $('.perm-guardar')?.classList.toggle('d-none', esAdminPerfil(p));
     pintarGrupos();
   }
+  // «Registrar turno» (2026-12-28) solo sirve en perfiles «Solo lo suyo» (Auth::registraTurno: el turno lo registra el
+  // supervisor, no el líder): en los demás ya no se marca; si estaba marcado, se puede quitar.
+  const AYUDA_TURNO = 'Solo en perfiles «Solo lo suyo»: el turno lo registra el supervisor, no el líder.';
+  const sinTurno = (p, clave) => clave === 'attendance.self' && datosDe(p) !== 'propio';
+  function puedeMarcar(clave) {
+    const p = perfilDe(perfilPermisos);
+    if (!EDITA_PERFILES || !p || esAdminPerfil(p)) return false;
+    return marcados.has(clave) || !sinTurno(p, clave);
+  }
+  // Quitar un permiso quita en cadena lo que depende de él (p. ej. Ver usuarios → Su equipo → Activar y contraseñas)
+  const quitarPermiso = (clave) => { marcados.delete(clave); CAT.permisos.filter((x) => x.requiere === clave && marcados.has(x.clave)).forEach((x) => quitarPermiso(x.clave)); };
   function pintarGrupos() {
     // Perfil administrador: tiene todo menos lo de campo, aunque no esté marcado; no se edita aquí
-    const admin = esAdminPerfil(perfilDe(perfilPermisos)), editable = EDITA_PERFILES && !admin;
+    const perfil = perfilDe(perfilPermisos), admin = esAdminPerfil(perfil), editable = EDITA_PERFILES && !admin;
     const tiene = (clave) => (admin ? !CAT.de_campo.includes(clave) : marcados.has(clave));
     const porPantalla = {};
     CAT.permisos.forEach((x) => (porPantalla[x.grupo] = porPantalla[x.grupo] || { seccion: x.seccion, tipo: x.tipo, items: [] }).items.push(x));
@@ -366,7 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const cabecera = `<div class="perm-grupo-cab"><i class="bi ${icono}" aria-hidden="true"></i><h6>${esc(sec)}</h6><span class="perm-grupo-cuenta">${n} de ${todos.length}</span>`
         + (editable ? `<input class="form-check-input ms-1 mt-0" type="checkbox" data-seccion="${esc(sec)}"${n === todos.length ? ' checked' : ''} title="Marcar o quitar todo" aria-label="Marcar o quitar todo en ${esc(sec)}">` : '') + '</div>';
       return `<div class="card p-0 perm-grupo">${cabecera}` + pantallas.map(([pantalla, v]) => {
-        const botones = [...v.items].sort((a, b) => (ORDEN_ACCION[a.accion] ?? 2) - (ORDEN_ACCION[b.accion] ?? 2)).map((x) => `<button type="button" class="perm-pill" aria-pressed="${tiene(x.clave)}" data-permiso="${esc(x.clave)}" title="${esc(x.etiqueta)}"${!editable || (x.requiere && !tiene(x.requiere)) ? ' disabled' : ''}><i class="bi bi-check2" aria-hidden="true"></i>${esc(x.boton)}</button>`).join('');
+        const botones = [...v.items].sort((a, b) => (ORDEN_ACCION[a.accion] ?? 2) - (ORDEN_ACCION[b.accion] ?? 2)).map((x) => `<button type="button" class="perm-pill" aria-pressed="${tiene(x.clave)}" data-permiso="${esc(x.clave)}" title="${esc(sinTurno(perfil, x.clave) ? AYUDA_TURNO : x.etiqueta)}"${!puedeMarcar(x.clave) || (x.requiere && !tiene(x.requiere)) ? ' disabled' : ''}><i class="bi bi-check2" aria-hidden="true"></i>${esc(x.boton)}</button>`).join('');
         const todas = v.items.every((x) => tiene(x.clave));
         const casilla = `<input class="form-check-input mt-0" type="checkbox" data-pantalla="${esc(pantalla)}"${todas ? ' checked' : ''}${editable ? '' : ' disabled'} aria-label="Todas las acciones de ${esc(pantalla)}">`;
         return `<div class="perm-fila"><div class="perm-fila-nombre">${casilla}<i class="bi ${ICONO_PANTALLA[pantalla] || 'bi-window'}" aria-hidden="true"></i><span>${esc(pantalla)}${v.tipo ? ` <span class="perm-tipo perm-tipo--${esc(v.tipo.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))}">${esc(v.tipo)}</span>` : ''}<small>${esc(sec)}</small></span></div><div class="perm-acciones">${botones}</div></div>`;
@@ -377,14 +389,16 @@ document.addEventListener('DOMContentLoaded', () => {
   $('#permGrupos')?.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-permiso]'); if (!b || b.disabled) return;
     const clave = b.dataset.permiso;
-    if (marcados.has(clave)) { marcados.delete(clave); CAT.permisos.filter((x) => x.requiere === clave).forEach((x) => marcados.delete(x.clave)); }
+    if (marcados.has(clave)) quitarPermiso(clave);
     else marcados.add(clave);
     pintarGrupos();
   });
   // Casilla de la sección o de una pantalla: marca o quita todas sus acciones
   $('#permGrupos')?.addEventListener('change', (ev) => {
     const c = ev.target.closest('[data-seccion], [data-pantalla]'); if (!c) return;
-    CAT.permisos.filter((x) => (c.dataset.seccion ? x.seccion === c.dataset.seccion : x.grupo === c.dataset.pantalla)).forEach((x) => (c.checked ? marcados.add(x.clave) : marcados.delete(x.clave)));
+    const items = CAT.permisos.filter((x) => (c.dataset.seccion ? x.seccion === c.dataset.seccion : x.grupo === c.dataset.pantalla));
+    if (c.checked) items.forEach((x) => { if (puedeMarcar(x.clave)) marcados.add(x.clave); }); // «Registrar turno» no se suma donde no sirve
+    else items.forEach((x) => quitarPermiso(x.clave));
     pintarGrupos();
   });
   $('#btnGuardarPermisos')?.addEventListener('click', async (ev) => {

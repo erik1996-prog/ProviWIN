@@ -55,11 +55,18 @@ $columnasLista = 'c.id, c.tipo, c.registrado_por, c.escritorio_id, c.departament
 $desde = 'FROM casos_vt c JOIN usuarios r ON r.id = c.registrado_por LEFT JOIN usuarios s ON s.id = c.supervisor_id
     LEFT JOIN usuarios e ON e.id = c.escritorio_id';
 $nombres = 'r.nombre_completo AS registrado_por_nombre, s.nombre_completo AS supervisor_nombre, e.nombre_completo AS escritorio_nombre';
-$buscar = static function (int $id) use ($pdo, $usuario, $perm, $desde, $nombres): ?array {
+// Un supervisor de escritorio que ya no gestiona casos (cambió de perfil o se dio de baja) deja los suyos en la bandeja
+$escVigentes = sgsCasosVtEscritorios($pdo);
+$normalizar = static function (array $c) use ($escVigentes): array {
+    if ($c['escritorio_id'] !== null && !isset($escVigentes[(int)$c['escritorio_id']])) { $c['escritorio_id'] = null; $c['escritorio_nombre'] = null; }
+    return $c;
+};
+$buscar = static function (int $id) use ($pdo, $usuario, $perm, $desde, $nombres, $normalizar): ?array {
     $p = [':id' => $id];
     $st = $pdo->prepare("SELECT c.*, $nombres $desde WHERE c.id = :id AND " . sgsCasosVtAlcanceSql($usuario, $perm, $p));
     $st->execute($p);
-    return $st->fetch(PDO::FETCH_ASSOC) ?: null;
+    $c = $st->fetch(PDO::FETCH_ASSOC);
+    return $c ? $normalizar($c) : null;
 };
 
 // Qué puede hacer el usuario con el caso. Escritorio trabaja los casos a su cargo o de la bandeja (los que registró y pasaron a
@@ -78,7 +85,8 @@ $acciones = static function (array $c) use ($perm, $uid): array {
     ];
 };
 // Lo que se muestra. A Back Office: el estado de campo sin confirmar queda «En validación», sin su detalle.
-$publico = static function (array $c, bool $detalle = false) use ($perm, $acciones): array {
+$publico = static function (array $c, bool $detalle = false) use ($perm, $acciones, $normalizar): array {
+    $c = $normalizar($c);
     $oculto = $perm['solo_bo'] && $c['estado_campo'] !== null && $c['validacion_campo'] !== 'Confirmado';
     $d = [
         'id' => (int)$c['id'], 'tipo' => $c['tipo'], 'codigo' => sgsCasoVtTitulo($c), 'version' => (int)$c['version'],
@@ -148,7 +156,7 @@ if ($action === 'lista') {
         if ($perm['gestionar']) { // solo los que puede validar: a su cargo o de la bandeja (el líder, todos)
             if (!$perm['todos']) $pb[':pvu'] = $uid;
             $st = $pdo->prepare('SELECT COUNT(*) FROM casos_vt c WHERE ' . sgsCasosVtAlcanceSql($usuario, $perm, $pb) . " AND c.estado_escritorio = $derivadoSql AND $porValidarSql"
-                . ($perm['todos'] ? '' : ' AND (c.escritorio_id IS NULL OR c.escritorio_id = :pvu)'));
+                . ($perm['todos'] ? '' : ' AND (c.escritorio_id = :pvu OR ' . sgsCasosVtBandejaSql() . ')'));
             $st->execute($pb);
             $r['por_validar'] = (int)$st->fetchColumn();
         }
@@ -473,7 +481,7 @@ $escNuevo = $c ? $escAntes : $uid;
 $escritorios = [];
 if ($perm['todos'] && isset($_POST['escritorio_id']) && $_POST['escritorio_id'] !== '') {
     $escNuevo = (int)$_POST['escritorio_id'] ?: null;
-    $escritorios = sgsCasosVtUsuariosConPermiso($pdo, Auth::PERM_CASOS_VT_GESTIONAR);
+    $escritorios = $escVigentes;
     if ($escNuevo !== null && $escNuevo !== $escAntes && !isset($escritorios[$escNuevo])) $error(400, 'Elige un supervisor de escritorio de la lista.', 'escritorio_id');
 } elseif ($c && $escAntes === null && ($publicas || $privadas || $confirmo)) $escNuevo = $uid;
 $n['escritorio_id'] = $escNuevo;

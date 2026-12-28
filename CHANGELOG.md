@@ -4,6 +4,27 @@ Formato: [versión] — fecha. Tipos: Añadido, Cambiado, Seguridad, Eliminado.
 
 ## [0.10.1] — 2026-10-08 — Preparación para hosting (Linux)
 
+### Revisión de permisos y jerarquía de perfiles (2026-12-28, pedido del usuario: «los permisos tienen que estar ligados a todo tipo de ventana y opciones… el líder técnico va a poder crear usuarios en base a los que están abajo… pero no puede crear un usuario para gerente, subgerente»)
+- **Cambiado — Perfiles que puede asignar, por rango** (cambio de base `2026-12-28_01`; solo se agregan filas). El de más rango asigna también lo que asignan los de abajo, y nadie asigna perfiles de más rango que el suyo (ya era así):
+  - Líder técnico: también Back Office y Supervisor de escritorio (ya tenía Supervisor UM - LIMA, de SGI, de SGA y de partner). Nunca Gerente, Subgerente, Coordinador ni Administrador.
+  - Subgerente: también Supervisor de SGI, de SGA, Supervisor UM - LIMA, Back Office y Supervisor de escritorio.
+  - Gerente general y Administrador: también Supervisor UM - LIMA, Back Office y Supervisor de escritorio. El gerente sigue solo viendo usuarios (no tiene «Su equipo»).
+  - El coordinador no cambia (Jefe de operaciones, Gestor y Supervisor de partner). Todo se puede ajustar en Perfiles → «Perfiles que puede asignar» (solo la cuenta principal).
+- **Cambiado — Observaciones: evaluar y ampliar plazo de otros, por permiso** (antes bastaba ser de tipo Gerente o Coordinador, sin forma de quitarlo):
+  - Permiso nuevo «Evaluar de otros» (`observation.evaluate`): aprobar o rechazar el levantamiento del partner en observaciones que no son suyas. El botón solo sale a quien puede usarlo (dueño, quien asignó, «Evaluar de otros» u «Observaciones de otros»). Cambio de base `2026-12-28_02`: lo reciben los perfiles de tipo Gerente y Coordinador que ven Observaciones (Gerente general, Subgerente, Coordinador y Líder técnico), así nadie pierde lo que hacía.
+  - Ampliar el plazo de una observación ajena pide «Ampliar plazo» u «Observaciones de otros» (la pantalla ya lo pedía así).
+  - Evaluar el checklist: el botón sale con el mismo permiso que pide el servidor («Observaciones de otros»), ya no por tipo de usuario.
+- **Cambiado — Casos VT: cambio de perfil sin casos trabados** (pedido del usuario: «tengo un usuario que es supervisor, pero hoy ya va a ser escritorio y simplemente cambio el tipo de perfil»):
+  - Si un supervisor de escritorio deja de gestionar casos (otro perfil o dado de baja), sus casos vuelven a la bandeja de escritorio y otro los toma al guardarlos.
+  - Si un supervisor de campo deja de atender casos, el tablero avisa «Casos pendientes que nadie atiende hoy» con su nombre («ya no atiende casos») y «Ver casos» los filtra para reasignarlos.
+  - Al cambiar el perfil, el usuario ve las pantallas del nuevo; si cambia de tipo (p. ej. Supervisor → Coordinador) el sistema le pide ingresar otra vez en menos de un minuto. Ojo: los de tipo Coordinador no registran turno ni tienen la matriz de asistencia.
+- **Novedad** para los líderes con «Su equipo» que ahora asignan Back Office y Supervisor de escritorio.
+- **Nuevo — El líder reactiva y restablece contraseñas de su equipo** (cambio de base `2026-12-28_03`): permiso nuevo «Activar y contraseñas» (`users.team.access`, pide «Su equipo»). En Usuarios y perfiles el líder vuelve a activar a los suyos que dio de baja y les restablece la contraseña (una temporal que se muestra una sola vez y que se cambia al ingresar). A los usuarios nuevos «Por activar» los sigue activando la cuenta principal. Se dio solo al Líder técnico; se quita o se da en Permisos.
+  - Los perfiles los crea solo la cuenta principal (decisión del usuario: «el perfil lo voy a crear definitivamente yo como administrador general»): el líder solo elige entre los que su perfil asigna.
+- **Cambiado — Permisos: «Registrar turno» solo en perfiles «Solo lo suyo»**: en los perfiles «Sus zonas a cargo» (líderes) ya no se puede marcar, porque el turno lo registra el supervisor y no el líder (si estaba marcado, se puede quitar). Así tampoco se marca «Avisar lluvias», que lo pide.
+- **Cambiado — Al quitar un permiso se quita en cadena lo que depende de él** (en la pantalla y al guardar): p. ej. sin «Ver» usuarios no queda «Su equipo» ni «Activar y contraseñas».
+- **Novedad** para los líderes con «Activar y contraseñas».
+
 ### Casos de visita técnica, paso 2: módulo completo (2026-12-28, pedido del usuario: «implementa todo… exclusivamente por ahora para Lima»)
 - **Añadido — Pantalla «Casos de visita técnica»** (menú Supervisiones → Casos VT; `pages/casos_vt.php`, `assets/js/casos_vt.js`, `api/casos_vt.php`, `config/casos_vt.php`), aparte de las pendientes de cancelaciones. Sigue el prototipo del equipo VT.
   - Tipos: Avería, Post venta y Back Office. Solo Lima Metropolitana por ahora (distritos de ubigeo; para sumar Callao basta agregarlo en `SGS_CASOS_VT_UBICACIONES`).

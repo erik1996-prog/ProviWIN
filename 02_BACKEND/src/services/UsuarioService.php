@@ -13,6 +13,8 @@
 //    usuarios"): ve, registra, edita y da de baja solo a su gente dentro de sus zonas y de su área: los perfiles que su perfil
 //    puede asignar (2026-10-31; antes, Supervisor y Partner fijos) y, sin acceso, Asistente, Asesor, Almacenero y Analista.
 //    Asigna solo esos perfiles, sus zonas y su área. No se modifica a sí mismo. Lo que registra entra de inmediato.
+//    2026-12-28: con «Activar y contraseñas» también vuelve a activar y restablece la contraseña de los suyos. Los perfiles
+//    los crea solo la cuenta principal (decisión del usuario): el líder solo elige entre los que su perfil asigna.
 //  - El cargo es el perfil (2026-10-31): ya no hay campo "Cargo" aparte.
 //    Un líder (Coordinador) con zonas o área propias que solo consulta, también ve solo a su equipo.
 //  - "Agregar y editar personal": solo datos personales. El trabajador nuevo queda "Sin acceso" (sin usuario e inactivo)
@@ -452,6 +454,12 @@ final class UsuarioService
             throw new ValidationException('Es el único administrador activo: el sistema quedaría sin administrador.');
         }
         $this->usuarios->cambiarEstado($id, $activo);
+    }
+
+    /** ¿Es un usuario nuevo que espera que la cuenta principal lo active? (el líder no lo activa, 2026-12-28) */
+    public function esPorActivar(int $id): bool
+    {
+        return (int)($this->usuarios->obtener($id)['por_activar'] ?? 0) === 1;
     }
 
     /** Restablece la contraseña. Si no se envía una, genera una temporal segura y la devuelve una sola vez. */

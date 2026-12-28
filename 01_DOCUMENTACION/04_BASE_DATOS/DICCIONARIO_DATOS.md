@@ -16,8 +16,8 @@ Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 | 9 | [`ubigeo`](#ubigeo) | Departamentos, provincias y distritos de operación | 120 registros |
 | 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 421 registros |
 | 11 | [`partner_empresas`](#partner_empresas) | Empresas para las que trabaja cada contrata (muchos a muchos) | 24 registros |
-| 12 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 33 registros |
-| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 306 registros |
+| 12 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 46 registros |
+| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 311 registros |
 | 14 | [`subopciones_observacion`](#subopciones_observacion) | Tipificaciones de observación con gravedad y penalidad | 84 registros |
 | 15 | [`usuarios`](#usuarios) | Usuarios del sistema (personal WIN y de partners) | 30 registros |
 | 16 | [`asistencia_ajustes`](#asistencia_ajustes) | Correcciones del administrador en la matriz de asistencia | vacía |

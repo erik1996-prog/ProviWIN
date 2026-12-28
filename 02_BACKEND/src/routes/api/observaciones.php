@@ -345,7 +345,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'actualizar_plazo') {
     if(!$date){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Seleccione una fecha y hora válidas.']);exit;}
     $stmt=$pdo->prepare('SELECT s.supervisor_id,s.asignado_por,o.estado_respuesta FROM observaciones_supervision o JOIN supervisiones s ON s.id=o.supervision_id WHERE o.id=:id LIMIT 1');
     $stmt->execute([':id'=>$obsId]);$owner=$stmt->fetch();
-    $esLider = Auth::isAdministrative() || Auth::puede(Auth::PERM_OBSERVATION_EXTEND,$user) || Auth::puede(Auth::PERM_OBSERVATION_MANAGE,$user);
+    $esLider = Auth::puede(Auth::PERM_OBSERVATION_EXTEND,$user) || Auth::puede(Auth::PERM_OBSERVATION_MANAGE,$user); // 2026-12-28: por permiso, no por tipo de usuario
     $esDueno = $owner && ((int)$owner['supervisor_id']===(int)$user['id'] || (int)$owner['asignado_por']===(int)$user['id']);
     if(!$owner || (!$esLider && !$esDueno)){http_response_code(403);echo json_encode(['status'=>'error','message'=>'No puede modificar el plazo de una observación ajena.']);exit;}
     if($owner['estado_respuesta']!=='Pendiente'){http_response_code(422);echo json_encode(['status'=>'error','message'=>'Solo se amplía el plazo mientras la observación está pendiente. Si ya está penalizada, usa Reabrir.']);exit;}
@@ -563,7 +563,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'evaluar_supervisor') {
     $stmtOwner = $pdo->prepare("SELECT s.supervisor_id,s.asignado_por,o.estado_respuesta FROM observaciones_supervision o JOIN supervisiones s ON s.id = o.supervision_id WHERE o.id = :id LIMIT 1");
     $stmtOwner->execute([':id' => $obsId]);
     $owner = $stmtOwner->fetch();
-    if (!$owner || (!Auth::isAdministrative() && !Auth::puede(Auth::PERM_OBSERVATION_MANAGE, $user) && (int)$owner['supervisor_id'] !== (int)$user['id'] && (int)$owner['asignado_por'] !== (int)$user['id'])) {
+    // 2026-12-28: evaluar lo de otros pide «Evaluar de otros» u «Observaciones de otros» (antes bastaba ser de tipo Gerente o Coordinador)
+    if (!$owner || (!Auth::puede(Auth::PERM_OBSERVATION_EVALUATE, $user) && !Auth::puede(Auth::PERM_OBSERVATION_MANAGE, $user) && (int)$owner['supervisor_id'] !== (int)$user['id'] && (int)$owner['asignado_por'] !== (int)$user['id'])) {
         http_response_code(403);
         echo json_encode(['status' => 'error', 'message' => 'No puede evaluar una observación ajena.']);
         exit;

@@ -73,7 +73,7 @@ function sgsCasosVtAlcanceSql(array $u, array $perm, array &$p): string
     $uid = (int)$u['id'];
     if ($perm['todos']) return sgsCasosVtZonas($uid) !== null ? sgsZoneSql(sgsZonaSql('c'), $uid, $p, ':alcz') : '1=1';
     $p[':alc1'] = $p[':alc2'] = $p[':alc3'] = $uid;
-    return '(c.registrado_por = :alc1 OR c.supervisor_id = :alc2 OR c.escritorio_id = :alc3' . ($perm['gestionar'] ? ' OR c.escritorio_id IS NULL' : '') . ')';
+    return '(c.registrado_por = :alc1 OR c.supervisor_id = :alc2 OR c.escritorio_id = :alc3' . ($perm['gestionar'] ? ' OR ' . sgsCasosVtBandejaSql() : '') . ')';
 }
 
 /** Zonas de trabajo (las de sgsZonaDeUbicacion) donde caen los casos: así se eligen los supervisores de campo. */
@@ -107,6 +107,20 @@ function sgsCasosVtUsuariosConPermiso(PDO $pdo, string $permiso): array
         WHERE u.activo = 1 ORDER BY u.nombre_completo');
     $st->execute([':p' => $permiso]);
     return $st->fetchAll(PDO::FETCH_KEY_PAIR);
+}
+
+/** Supervisores de escritorio vigentes: activos y con «Gestionar casos» en su perfil. [id => nombre] */
+function sgsCasosVtEscritorios(PDO $pdo): array
+{
+    static $lista = null;
+    return $lista ??= sgsCasosVtUsuariosConPermiso($pdo, Auth::PERM_CASOS_VT_GESTIONAR);
+}
+
+/** Casos de la bandeja de escritorio (alias c): sin supervisor de escritorio o con uno que ya no gestiona casos (cambió de perfil o se dio de baja). */
+function sgsCasosVtBandejaSql(): string
+{
+    $ids = array_map('intval', array_keys(sgsCasosVtEscritorios(Database::getConnection())));
+    return $ids ? '(c.escritorio_id IS NULL OR c.escritorio_id NOT IN (' . implode(',', $ids) . '))' : 'TRUE';
 }
 
 /**

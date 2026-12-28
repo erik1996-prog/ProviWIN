@@ -107,6 +107,20 @@ function sgsNovedades(): array {
         ['id' => 38, 'fecha' => '2026-12-28', 'icono' => 'bi-house-check', 'titulo' => 'Casos de visita técnica asignados',
          'texto' => 'En Supervisiones → Casos VT ves los casos de visita técnica que escritorio te deriva (te llega un aviso en la campana). Da tu estado y el detalle de lo que encontraste: queda «Por validar» hasta que escritorio lo confirme. Si te lo devuelve, verás el motivo.',
          'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u) && !Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u)],
+        ['id' => 39, 'fecha' => '2026-12-28', 'icono' => 'bi-person-plus', 'titulo' => 'Tu equipo: Back Office y Supervisor de escritorio',
+         'texto' => 'En Usuarios y perfiles ya puedes registrar usuarios con perfil Back Office o Supervisor de escritorio. Si a alguien de tu equipo le cambias el perfil (por ejemplo, de Supervisor UM - LIMA a Supervisor de escritorio), el sistema le pide ingresar otra vez y ya ve las pantallas de su nuevo perfil; sus casos pendientes no se pierden.',
+         // Solo líderes con «Su equipo» cuyo perfil asigna esos perfiles (se calcula una vez, al iniciar sesión)
+         'url' => 'index.php?page=usuarios', 'puede' => static function (array $u): bool {
+             if (!Auth::puede(Auth::PERM_USERS_TEAM, $u) || Auth::puede(Auth::PERM_USERS_MANAGE, $u)) return false;
+             $st = Database::getConnection()->prepare("SELECT 1 FROM usuarios us JOIN perfil_asignables pa ON pa.perfil_id = us.perfil_id JOIN perfiles a ON a.id = pa.asignable_id WHERE us.id = :id AND a.codigo IN ('BO', 'SESC') LIMIT 1");
+             $st->execute([':id' => (int)($u['id'] ?? 0)]);
+             return (bool)$st->fetchColumn();
+         }],
+        // 2026-12-28: el líder vuelve a activar y restablece la contraseña de los suyos («Activar y contraseñas»)
+        ['id' => 40, 'fecha' => '2026-12-28', 'icono' => 'bi-key', 'titulo' => 'Tu equipo: activar y restablecer contraseñas',
+         'texto' => 'En Usuarios y perfiles ya puedes volver a activar a alguien de tu equipo que diste de baja y restablecerle la contraseña con el botón de la llave: el sistema te muestra una contraseña temporal una sola vez y le pide crear la suya al ingresar. A los usuarios nuevos «Por activar» los sigue activando el administrador general.',
+         'url' => 'index.php?page=usuarios', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_USERS_TEAM, $u) && !Auth::puede(Auth::PERM_USERS_MANAGE, $u)
+             && Auth::puede(Auth::PERM_USERS_TEAM_ACCESS, $u)],
     ];
 }
 

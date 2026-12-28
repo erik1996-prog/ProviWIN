@@ -41,6 +41,7 @@ class Auth {
     /** Agregar y editar solo datos personales del personal (sin usuario, contraseña, rol, ni activar/desactivar). */
     public const PERM_STAFF_MANAGE = 'users.staff';
     public const PERM_USERS_TEAM = 'users.team'; // 2026-10-27: el líder registra y da de baja a su equipo (hacia abajo)
+    public const PERM_USERS_TEAM_ACCESS = 'users.team.access'; // 2026-12-28: el líder vuelve a activar y restablece la contraseña de los suyos
     public const PERM_USERS_MANAGE = 'users.manage';
     public const PERM_DASHBOARD_VIEW = 'dashboard.view';
     public const PERM_SYSTEM_MANAGE = 'system.manage';
@@ -89,6 +90,7 @@ class Auth {
     public const PERM_OBSERVATION_REOPEN = 'observation.reopen';   // reabrir una observación penalizada (nuevo plazo para regularizar)
     public const PERM_OBSERVATION_PENALTY = 'observation.penalty'; // quitar la penalización (pasar a No penalizado)
     public const PERM_OBSERVATION_EXTEND = 'observation.extend';   // ampliar el plazo, incluso vencido o más de 72 h     // 2026-11-25: anular observaciones y penalidades (desaparecen de su bandeja)
+    public const PERM_OBSERVATION_EVALUATE = 'observation.evaluate'; // 2026-12-28: evaluar levantamientos de otros (antes bastaba ser de tipo Gerente o Coordinador)
     // 2026-12-24: Casos de visita técnica (propuesta del equipo VT; por ahora solo Lima). Cada trabajador ve lo que registró o
     // tiene a su cargo; quien tiene «Ver de todos» (líderes) ve según su alcance (todo el país o sus zonas).
     public const PERM_CASOS_VT_VIEW = 'casos_vt.view';
@@ -127,7 +129,7 @@ class Auth {
         ],
         self::ROLE_GERENTE => [
             self::PERM_SUPERVISION_VIEW, self::PERM_SUPERVISION_VIEW_ALL,
-            self::PERM_OBSERVATION_VIEW, self::PERM_USERS_VIEW,
+            self::PERM_OBSERVATION_VIEW, self::PERM_OBSERVATION_EVALUATE, self::PERM_USERS_VIEW,
             self::PERM_DASHBOARD_VIEW, self::PERM_SUPERVISION_FILTERS,
             self::PERM_SUPERVISION_FILTER_DATE, self::PERM_SUPERVISION_FILTER_STATUS, self::PERM_SUPERVISION_FILTER_COLUMNS,
             self::PERM_OBSERVATION_FILTER_DATE, self::PERM_OBSERVATION_FILTER_ADVANCED,
@@ -139,7 +141,7 @@ class Auth {
         ],
         self::ROLE_COORDINADOR => [
             self::PERM_SUPERVISION_VIEW, self::PERM_SUPERVISION_VIEW_ALL,
-            self::PERM_OBSERVATION_VIEW, self::PERM_OBSERVATION_REVIEW,
+            self::PERM_OBSERVATION_VIEW, self::PERM_OBSERVATION_REVIEW, self::PERM_OBSERVATION_EVALUATE,
             self::PERM_USERS_VIEW, self::PERM_DASHBOARD_VIEW,
             self::PERM_SUPERVISION_FILTERS, self::PERM_SUPERVISION_MAP,
             self::PERM_TIMELINE_VIEW,
@@ -227,7 +229,12 @@ class Auth {
 
     /** Quita de una lista los permisos cuya pantalla no se puede ver (al guardar los permisos de un perfil). */
     public static function conDependencias(array $permisos): array {
-        return array_values(array_filter($permisos, static fn($p) => ($r = self::permisoRequerido((string)$p)) === null || in_array($r, $permisos, true)));
+        // 2026-12-28: se repite hasta que no cambie (una acción puede pedir otra que pide el "Ver": Activar y contraseñas → Su equipo → Ver)
+        do {
+            $antes = count($permisos);
+            $permisos = array_values(array_filter($permisos, static fn($p) => ($r = self::permisoRequerido((string)$p)) === null || in_array($r, $permisos, true)));
+        } while (count($permisos) !== $antes);
+        return $permisos;
     }
 
     public static function permissionCatalog(): array {
@@ -254,9 +261,11 @@ class Auth {
             self::PERM_OBSERVATION_REOPEN => ['boton'=>'Reabrir','group'=>'Observaciones','label'=>'Reabrir una observación penalizada para dar un nuevo plazo de regularización (líder técnico; el supervisor no)','action'=>'editar'],
             self::PERM_OBSERVATION_PENALTY => ['boton'=>'Quitar penalización','group'=>'Observaciones','label'=>'Cambiar una observación penalizada a No penalizado (líder técnico; el supervisor no)','action'=>'editar'],
             self::PERM_OBSERVATION_EXTEND => ['boton'=>'Ampliar plazo','group'=>'Observaciones','label'=>'Ampliar el plazo de regularización, incluso vencido o más de 72 h (líderes y administrador)','action'=>'editar'],
+            self::PERM_OBSERVATION_EVALUATE => ['boton'=>'Evaluar de otros','group'=>'Observaciones','label'=>'Aprobar o rechazar el levantamiento del partner en observaciones que no son suyas (líderes)','action'=>'editar'],
             self::PERM_USERS_VIEW => ['group'=>'Usuarios y perfiles','label'=>'Ver usuarios (solo consulta; el partner ve solo a su partner y sus zonas)','action'=>'ver'],
             self::PERM_STAFF_MANAGE => ['boton'=>'Datos personales','group'=>'Usuarios y perfiles','label'=>'Agregar y editar personal (solo datos personales; sin acceso, rol ni activar)','action'=>'editar'],
             self::PERM_USERS_TEAM => ['boton'=>'Su equipo','group'=>'Usuarios y perfiles','label'=>'Registrar, editar, desbloquear y dar de baja a sus supervisores (directos o de partner; sus zonas, su área y sus permisos)','action'=>'editar'],
+            self::PERM_USERS_TEAM_ACCESS => ['boton'=>'Activar y contraseñas','group'=>'Usuarios y perfiles','label'=>'Volver a activar y restablecer la contraseña de su equipo (a los nuevos «Por activar» los activa la cuenta principal)','action'=>'editar','requiere'=>self::PERM_USERS_TEAM],
             self::PERM_DASHBOARD_VIEW => ['group'=>'Dashboard de supervisiones','label'=>'Ver Dashboard de supervisiones','action'=>'ver'],
             self::PERM_PARTNERS_DASHBOARD => ['group'=>'Dashboard de partners','label'=>'Ver Dashboard de partners','action'=>'ver'],
             self::PERM_PENDIENTES_VIEW => ['group'=>'Pendientes y rescates','label'=>'Ver Pendientes y rescates','action'=>'ver'],

@@ -24,8 +24,8 @@ Se instalan **40 tablas**: con sus datos actuales (usuarios, permisos, partners,
 | `10_tabla_ubigeo.sql` | `ubigeo`: Departamentos, provincias y distritos de operación | 120 registros |
 | `11_tabla_vehiculos.sql` | `vehiculos`: Vehículos de las cuadrillas | 421 registros |
 | `12_tabla_partner_empresas.sql` | `partner_empresas`: Empresas para las que trabaja cada contrata (muchos a muchos) | 24 registros |
-| `13_tabla_perfil_asignables.sql` | `perfil_asignables`: Perfiles que puede asignar quien tiene el perfil | 33 registros |
-| `14_tabla_perfil_permisos.sql` | `perfil_permisos`: Permisos de cada perfil (Auth::permissionCatalog) | 306 registros |
+| `13_tabla_perfil_asignables.sql` | `perfil_asignables`: Perfiles que puede asignar quien tiene el perfil | 46 registros |
+| `14_tabla_perfil_permisos.sql` | `perfil_permisos`: Permisos de cada perfil (Auth::permissionCatalog) | 311 registros |
 | `15_tabla_subopciones_observacion.sql` | `subopciones_observacion`: Tipificaciones de observación con gravedad y penalidad | 84 registros |
 | `16_tabla_usuarios.sql` | `usuarios`: Usuarios del sistema (personal WIN y de partners) | 30 registros |
 | `17_tabla_asistencia_ajustes.sql` | `asistencia_ajustes`: Correcciones del administrador en la matriz de asistencia | vacía |

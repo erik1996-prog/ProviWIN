@@ -14,6 +14,8 @@ if (!$gestionaPersonal && !Auth::can(Auth::PERM_USERS_VIEW)) {
 }
 $miId = (int)Auth::getLoggedInUser()['id'];
 $editaPerfiles = Auth::esCuentaPrincipal($miId);
+// 2026-12-28: el líder con «Activar y contraseñas» vuelve a activar y restablece la contraseña de los suyos
+$accesoEquipo = !$esAdminTotal && Auth::can(Auth::PERM_USERS_TEAM) && Auth::can(Auth::PERM_USERS_TEAM_ACCESS);
 ?>
 
 <div class="container-fluid p-3 p-md-4">
@@ -244,6 +246,7 @@ $editaPerfiles = Auth::esCuentaPrincipal($miId);
 <script>window.SGS_USUARIOS = <?= json_encode([
     'miId' => $miId, 'esAdmin' => $esAdminUsuarios, 'gestiona' => $gestionaPersonal, 'esTotal' => $esAdminTotal,
     'etiquetasRol' => Auth::ETIQUETAS_ROL, 'puedeActivar' => $editaPerfiles, 'editaPerfiles' => $editaPerfiles,
+    'accesoEquipo' => $accesoEquipo, // 2026-12-28: el líder reactiva y restablece contraseñas de los suyos
     // "Ver como" (2026-10-28): solo el administrador general (cuenta principal), y no mientras ya ve como otro.
     'verComo' => Auth::hasRole([Auth::ROLE_ADMINISTRADOR]) && Auth::esCuentaPrincipal($miId) && !Auth::verComoActivo(),
 ], JSON_UNESCAPED_UNICODE) ?>;</script>
