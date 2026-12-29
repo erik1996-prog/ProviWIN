@@ -245,7 +245,8 @@ if ($zonasUsuario !== null) $provinciasEditor = array_filter($provinciasEditor, 
     </a></div>
   </div>
 
-  <form class="card sgs-toolbar-card p-3 mb-3" method="get">
+  <?php // 2026-12-29: los filtros se aplican solos al elegir o al dejar de escribir (cuadrillas.js), sin botón «Filtrar» ?>
+  <form class="card sgs-toolbar-card p-3 mb-3" method="get" id="cuadFiltros">
     <input type="hidden" name="page" value="cuadrillas">
     <?php if ($vista !== 'cuadrillas'): ?><input type="hidden" name="vista" value="<?= $e($vista) ?>"><?php endif; ?>
     <?php if ($docsFiltro !== ''): ?><input type="hidden" name="docs" value="<?= $e($docsFiltro) ?>"><?php endif; ?>
@@ -295,7 +296,6 @@ if ($zonasUsuario !== null) $provinciasEditor = array_filter($provinciasEditor, 
           <option value="Blacklist" <?= $operativoFiltro === 'Blacklist' ? 'selected' : '' ?>>Lista negra</option>
           <option value="todos" <?= $operativoFiltro === 'todos' ? 'selected' : '' ?>>Todos</option>
         </select></div>
-      <button type="submit" class="btn btn-outline-secondary sgs-filtro-limpiar"><i class="bi bi-funnel me-1"></i>Filtrar</button>
       <a class="btn btn-outline-secondary sgs-filtro-limpiar" href="index.php?page=cuadrillas"><i class="bi bi-x-lg me-1"></i>Limpiar</a>
     </div></div>
   </form>

@@ -11,6 +11,10 @@
 // escritorio ve también los casos de Back Office»): la bandeja (solicitudes de Back Office y casos que quedaron sin escritorio) la
 // ven solo los que el líder elige (tabla casos_vt_receptores, permiso «Elegir quién recibe Back Office»); si no eligió a nadie,
 // todos los de escritorio, como antes. Y en el tablero, escritorio ve qué supervisor de campo ya tiene un caso de otro escritorio.
+// 2026-12-29 (pedido del usuario: «cuando se le asigna algún caso, debería tener la opción de iniciar ese caso para que aparezca en la
+// línea de tiempo y ver cómo va el proceso»): el supervisor de campo inicia el caso al atenderlo y lo termina al dar su estado
+// (tabla casos_vt_atenciones, cambio 2026-12-29_01). Un caso a la vez; con un caso iniciado no cierra su turno (como con una
+// supervisión abierta) y el cierre automático de las 23:59 lo cierra sin estado. Sale en la Línea de tiempo y en el tablero.
 require_once __DIR__ . '/territorial.php';
 
 /** Dónde se registran casos: departamento => provincias. Por ahora solo Lima Metropolitana; para sumar Callao: 'CALLAO' => ['CALLAO']. */
@@ -159,7 +163,8 @@ function sgsCasosVtBandejaSql(): string
  * hora en que terminó su turno, la supervisión que tiene abierta ahora, su foto y su posición más reciente: la que manda su
  * celular en turno (cada 3 minutos), la de su última supervisión o la del inicio de turno. La posición solo la recibe quien
  * tiene «Mapa de supervisores» (sgsCasosVtSupervisoresPara).
- * [id => ['id', 'nombre', 'foto', 'turno', 'fin', 'estado', 'supervision', 'ultimo', 'posicion', 'activos']]
+ * 2026-12-29: también el caso que atiende ahora ('caso': lo inició y aún no dio su estado).
+ * [id => ['id', 'nombre', 'foto', 'turno', 'fin', 'estado', 'supervision', 'caso', 'ultimo', 'posicion', 'activos']]
  */
 function sgsCasosVtSupervisores(PDO $pdo): array
 {
@@ -172,7 +177,7 @@ function sgsCasosVtSupervisores(PDO $pdo): array
         $zonas = $datos[$id]['zonas'] ?? null; // null o [] = sin límite de zona
         if (!$zonas || array_intersect($zonas, sgsCasosVtZonasCubiertas())) {
             $lista[(int)$id] = ['id' => (int)$id, 'nombre' => (string)$nombre, 'foto' => '', 'turno' => null, 'fin' => null, 'estado' => null,
-                'supervision' => null, 'ultimo' => null, 'posicion' => null, 'activos' => 0];
+                'supervision' => null, 'caso' => null, 'ultimo' => null, 'posicion' => null, 'activos' => 0];
         }
     }
     if (!$lista) return $lista;
@@ -225,6 +230,13 @@ function sgsCasosVtSupervisores(PDO $pdo): array
         $lista[(int)$a['supervisor_id']]['supervision'] = ['desde' => $hora($a['fecha_registro']), 'minutos' => $minutos($a['fecha_registro']),
             'lugar' => (string)$a['distrito'], 'direccion' => (string)$a['direccion'], 'codigo' => (string)($a['ticket_codigo'] ?: $a['codigo_supervision'])];
     }
+    // Caso que atiende ahora (2026-12-29): lo inició y aún no dio su estado
+    $atiende = $pdo->query("SELECT a.supervisor_id, a.inicio, c.id, c.tipo, c.orden_id, c.distrito FROM casos_vt_atenciones a
+        JOIN casos_vt c ON c.id = a.caso_id AND c.supervisor_id = a.supervisor_id WHERE a.fin IS NULL AND a.supervisor_id IN ($in) ORDER BY a.inicio");
+    foreach ($atiende as $a) {
+        $lista[(int)$a['supervisor_id']]['caso'] = ['desde' => $hora($a['inicio']), 'minutos' => $minutos($a['inicio']), 'codigo' => sgsCasoVtTitulo($a),
+            'lugar' => (string)$a['distrito']];
+    }
     // Foto de perfil, si el archivo existe (como en el menú)
     foreach ($pdo->query("SELECT id, avatar FROM usuarios WHERE id IN ($in) AND avatar LIKE 'uploads/avatars/%'") as $u) {
         if (preg_match('#^uploads/avatars/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)$#i', (string)$u['avatar']) && is_file(SHARED_FILES_PATH . '/' . $u['avatar'])) {
@@ -266,6 +278,16 @@ function sgsCasosVtSupervisoresPara(PDO $pdo, array $perm, array $u): array
 function sgsCasoVtTitulo(array $c): string
 {
     return $c['tipo'] === 'Back Office' ? sprintf('BO-%04d', $c['id']) : 'Orden ' . $c['orden_id'];
+}
+
+/** Caso que el supervisor está atendiendo (lo inició y no dio su estado), con su código, o null (2026-12-29). */
+function sgsCasosVtAtencionAbierta(PDO $pdo, int $supervisorId): ?array
+{
+    $st = $pdo->prepare('SELECT a.caso_id AS id, a.inicio, c.tipo, c.orden_id FROM casos_vt_atenciones a JOIN casos_vt c ON c.id = a.caso_id AND c.supervisor_id = a.supervisor_id
+        WHERE a.supervisor_id = :s AND a.fin IS NULL ORDER BY a.id DESC LIMIT 1');
+    $st->execute([':s' => $supervisorId]);
+    $a = $st->fetch(PDO::FETCH_ASSOC);
+    return $a ? ['id' => (int)$a['id'], 'inicio' => $a['inicio'], 'codigo' => sgsCasoVtTitulo($a)] : null;
 }
 
 /** Aviso en la campana del usuario; al tocarlo abre el caso. */

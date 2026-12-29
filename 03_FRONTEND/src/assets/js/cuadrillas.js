@@ -15,6 +15,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const enviar = (accion, datos) => llamar('tecnicos', accion, datos);
   const tabla = document.querySelector('.cuad-tabla');
 
+  // ---------- Filtros que se aplican solos (2026-12-29, pedido del usuario: que no dependan de «Filtrar») ----------
+  // Al elegir una opción se filtra; al dejar de escribir en «Buscar», también. La página se vuelve a cargar con el filtro y el
+  // cursor sigue en «Buscar» para seguir escribiendo.
+  const filtros = $('cuadFiltros');
+  if (filtros) {
+    const q = $('cuadQ');
+    let espera = 0;
+    const aplicar = () => { clearTimeout(espera); filtros.requestSubmit(); };
+    filtros.querySelectorAll('select').forEach((s) => s.addEventListener('change', aplicar));
+    q?.addEventListener('input', () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => { if (q.value.trim() !== q.defaultValue.trim()) { sessionStorage.setItem('cuadBuscarFoco', '1'); aplicar(); } }, 700);
+    });
+    if (q && sessionStorage.getItem('cuadBuscarFoco')) {
+      sessionStorage.removeItem('cuadBuscarFoco');
+      q.focus({ preventScroll: true });
+      q.setSelectionRange(q.value.length, q.value.length);
+    }
+  }
+
   // ---------- Vencimientos de la cuadrilla ----------
   tabla?.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-vencimientos]'); if (!b) return;

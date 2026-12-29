@@ -386,6 +386,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Con una supervisión abierta no se cierra el turno (2026-10-26): se ofrece ir a terminarla
                 if (res.supervision_abierta) {
                     if (confirm(res.message + '\n\n¿Ir a la supervisión ahora?')) { window.location.href = 'index.php?page=supervision_lista'; return; }
+                } else if (res.caso_abierto) { // 2026-12-29: con un caso VT iniciado tampoco se cierra
+                    if (confirm(res.message + '\n\n¿Ir al caso ahora?')) { window.location.href = `index.php?page=casos_vt&caso=${Number(res.caso_abierto)}`; return; }
                 } else alert(res.message);
                 loadSupervisorStatus();
             } catch (e) {

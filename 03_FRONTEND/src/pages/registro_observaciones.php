@@ -170,9 +170,9 @@ function observationPhotoUrl(?string $path): string {
                             <div class="col-6"><label class="form-label small" for="obsFechaHasta">Hasta</label><input id="obsFechaHasta" type="date" class="form-control form-control-sm" data-obs-fecha value="<?= htmlspecialchars($fechaHasta) ?>"></div>
                         </div></div>
                         <div data-obs-fechas-panel="mes" class="<?= $esMes ? '' : 'd-none' ?>"><label class="form-label small" for="obsFechaMes">Mes</label><input id="obsFechaMes" type="month" class="form-control form-control-sm" data-obs-fecha value="<?= $esMes ? substr($fechaDesde, 0, 7) : '' ?>"></div>
-                        <div class="d-flex justify-content-end gap-2 mt-3">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mt-3">
+                            <small class="text-muted">Se aplica sola al completar las fechas.</small>
                             <button type="button" class="btn btn-outline-secondary btn-sm" data-obs-fechas-quitar>Quitar fechas</button>
-                            <button type="button" class="btn btn-win btn-sm" data-obs-fechas-aplicar>Aplicar</button>
                         </div>
                     </div>
                 </div>

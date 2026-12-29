@@ -27,6 +27,10 @@
     };
     const avisar = (e) => window.showToast?.(e.message, 'error');
     const listo = (m) => window.showToast?.(m, 'success');
+    // 2026-12-29: el supervisor de campo inicia el caso (sale en la Línea de tiempo) y escritorio ve desde cuándo lo atiende
+    const desde = (v) => (String(v).slice(0, 10) === D.hoy ? String(v).slice(11, 16) : fechaHora(v)); // hora de hoy, o fecha y hora
+    const enAtencion = '<span class="badge sgs-badge-caso"><i class="bi bi-house-door me-1" aria-hidden="true"></i>En atención</span>';
+    const elegidos = (id) => [...($(id)?.selectedOptions || [])].map((o) => o.value); // filtros de varias opciones (2026-12-29)
 
     // Supervisores de campo (escritorio y líderes): turno de hoy, último registro y casos pendientes
     let supervisores = D.supervisores, supervisoresEn = Date.now();
@@ -56,13 +60,15 @@
     const celdaCampo = (c) => {
         if (c.estado_escritorio !== D.derivado) return '<span class="text-muted">No aplica</span>';
         if (c.estado_campo === 'En validación') return insignia('En validación', 'warning');
-        let h = c.estado_campo ? insignia(c.estado_campo, COLOR[c.estado_campo] || 'primary') : insignia('Pendiente de atención', 'warning');
+        let h = c.estado_campo ? insignia(c.estado_campo, COLOR[c.estado_campo] || 'primary')
+            : c.atencion_inicio ? `${enAtencion}<small class="d-block">Desde las ${desde(c.atencion_inicio)}</small>` : insignia('Pendiente de atención', 'warning');
         if (c.estado_campo && !P.solo_bo) {
             h += `<small class="d-block">${c.validacion_campo === 'Confirmado' ? '<i class="bi bi-check2-circle me-1"></i>Confirmado'
                 : c.puede.validar ? `<button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver="${c.id}">Validar</button>` : 'Por validar'}</small>`;
         } else if (c.devuelto) h += '<small class="d-block text-danger">Devuelto por escritorio</small>';
         if (c.fecha_visita_campo) h += `<small class="d-block">Visita: ${fecha(c.fecha_visita_campo)}</small>`;
         if (c.autorizacion_campo) h += `<small class="d-block text-muted">${esc(c.autorizacion_campo)}</small>`;
+        if (c.puede.iniciar) h += `<button type="button" class="btn btn-win btn-sm d-block mt-1" data-cvt-iniciar="${c.id}"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>Iniciar caso</button>`;
         return h;
     };
     const fila = (c) => `<tr>
@@ -74,14 +80,15 @@
         <td data-label="Supervisor">${celdaSupervisor(c)}</td>
         <td data-label="Campo">${celdaCampo(c)}</td>
     </tr>`;
-    const hayFiltros = () => !!($('cvtBuscar').value.trim() || $('cvtFiltroEstado').value || $('cvtFiltroSup')?.value || $('cvtFiltroReg')?.value);
+    const FILTROS = [['estado', 'cvtFiltroEstado'], ['supervisor', 'cvtFiltroSup'], ['registrado', 'cvtFiltroReg']];
+    const hayFiltros = () => !!($('cvtBuscar').value.trim() || FILTROS.some(([, id]) => elegidos(id).length));
     const vacio = () => (hayFiltros() ? 'Ningún caso coincide con los filtros.' : P.solo_bo ? 'Aún no registras solicitudes.'
         : !P.gestionar && !P.todos ? 'No tienes casos asignados.' : 'No hay casos.');
     const cargar = async (mas = false) => {
         filtro.offset = mas ? filtro.offset + 50 : 0;
         const yo = ++turno;
-        const p = new URLSearchParams({ action: 'lista', tipo: filtro.tipo, offset: filtro.offset, q: $('cvtBuscar').value.trim(),
-            estado: $('cvtFiltroEstado').value, supervisor: $('cvtFiltroSup')?.value || '', registrado: $('cvtFiltroReg')?.value || '' });
+        const p = new URLSearchParams({ action: 'lista', tipo: filtro.tipo, offset: filtro.offset, q: $('cvtBuscar').value.trim() });
+        FILTROS.forEach(([k, id]) => elegidos(id).forEach((v) => p.append(`${k}[]`, v)));
         try {
             const r = await pedir(`api/casos_vt.php?${p}`);
             if (yo !== turno) return; // llegó una respuesta más nueva
@@ -96,20 +103,23 @@
             if (mas) return;
             if (r.por_validar !== undefined) {
                 const pv = r.por_validar;
-                $('cvtPorValidar').hidden = !pv || $('cvtFiltroEstado').value === 'Por validar';
+                $('cvtPorValidar').hidden = !pv || elegidos('cvtFiltroEstado').includes('Por validar');
                 $('cvtPorValidarTexto').textContent = `${pv === 1 ? '1 estado de campo espera' : pv + ' estados de campo esperan'} validación de escritorio.`;
             }
             if (r.registrantes && $('cvtFiltroReg')) {
-                const sel = $('cvtFiltroReg'), antes = sel.value;
-                sel.innerHTML = '<option value="">Todos</option>' + r.registrantes.map(([id, nombre]) => `<option value="${id}">${esc(nombre)}</option>`).join('');
-                sel.value = r.registrantes.some(([id]) => String(id) === antes) ? antes : '';
+                const sel = $('cvtFiltroReg'), antes = elegidos('cvtFiltroReg');
+                sel.innerHTML = r.registrantes.map(([id, nombre]) => `<option value="${id}"${antes.includes(String(id)) ? ' selected' : ''}>${esc(nombre)}</option>`).join('');
+                window.sgsOpciones?.refrescar(sel);
             }
         } catch (e) { avisar(e); }
     };
     $('cvtBuscar').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(cargar, 400); });
-    ['cvtFiltroEstado', 'cvtFiltroSup', 'cvtFiltroReg'].forEach((id) => $(id)?.addEventListener('change', () => cargar()));
+    // Cada opción marcada se aplica sola (sin botón «Filtrar»); varias seguidas esperan un instante y piden una sola vez
+    FILTROS.forEach(([, id]) => $(id)?.addEventListener('change', () => { clearTimeout(espera); espera = setTimeout(cargar, 250); }));
+    const desmarcar = (id, valor = null) => { const s = $(id); if (!s) return; [...s.options].forEach((o) => { o.selected = o.value === valor; }); window.sgsOpciones?.refrescar(s); };
     $('cvtLimpiar').addEventListener('click', () => {
-        ['cvtBuscar', 'cvtFiltroEstado', 'cvtFiltroSup', 'cvtFiltroReg'].forEach((id) => { if ($(id)) $(id).value = ''; });
+        $('cvtBuscar').value = '';
+        FILTROS.forEach(([, id]) => desmarcar(id));
         cargar();
     });
     document.querySelectorAll('[data-cvt-tipo]').forEach((b) => b.addEventListener('click', () => {
@@ -118,10 +128,12 @@
         cargar();
     }));
     $('cvtMas').addEventListener('click', () => cargar(true));
-    $('cvtVerPorValidar').addEventListener('click', () => { $('cvtFiltroEstado').value = 'Por validar'; cargar(); });
+    $('cvtVerPorValidar').addEventListener('click', () => { desmarcar('cvtFiltroEstado', 'Por validar'); cargar(); });
     document.addEventListener('click', (e) => {
         const ver = e.target.closest('[data-cvt-ver]');
         if (ver && $('casosVt').contains(ver)) abrir(+ver.dataset.cvtVer);
+        const ini = e.target.closest('[data-cvt-iniciar]');
+        if (ini && $('casosVt').contains(ini)) atencion(+ini.dataset.cvtIniciar, 'iniciar', ini);
     });
 
     // ---------- Tablero de supervisores (escritorio) ----------
@@ -134,16 +146,16 @@
     // Estado de cada supervisor de campo (2026-12-28). Orden: terminó su turno, en pausa (almuerzo, break, reunión, capacitación),
     // en supervisión, en remoto o disponible. El color sale de la clase cvt-estado--clave (sgs-theme.css, sección 84) y cada estado
     // lleva además su ícono, para no depender solo del color.
-    const ESTADOS = [['supervision', 'En supervisión'], ['disponible', 'Disponible'], ['almuerzo', 'En almuerzo'], ['break', 'En break'],
+    const ESTADOS = [['supervision', 'En supervisión'], ['caso', 'En caso VT'], ['disponible', 'Disponible'], ['almuerzo', 'En almuerzo'], ['break', 'En break'],
         ['reunion', 'En reunión'], ['capacitacion', 'En capacitación'], ['remoto', 'En remoto'], ['fin', 'Terminó su turno']];
     const TEXTO_ESTADO = Object.fromEntries(ESTADOS);
-    const ICONO = { supervision: 'bi-clipboard-check', disponible: 'bi-check-lg', almuerzo: 'bi-cup-hot', break: 'bi-pause-fill',
+    const ICONO = { supervision: 'bi-clipboard-check', caso: 'bi-house-door-fill', disponible: 'bi-check-lg', almuerzo: 'bi-cup-hot', break: 'bi-pause-fill',
         reunion: 'bi-people-fill', capacitacion: 'bi-mortarboard-fill', remoto: 'bi-house-fill', fin: 'bi-moon-fill' };
     const PAUSAS = { 'En almuerzo': 'almuerzo', 'En break': 'break', 'En reunión': 'reunion', 'En capacitación': 'capacitacion' };
     const enPausa = (k) => Object.values(PAUSAS).includes(k);
-    const estadoDe = (s) => (s.fin ? 'fin' : PAUSAS[s.estado] || (s.supervision ? 'supervision' : s.estado === 'En remoto' ? 'remoto' : 'disponible'));
+    const estadoDe = (s) => (s.fin ? 'fin' : PAUSAS[s.estado] || (s.supervision ? 'supervision' : s.caso ? 'caso' : s.estado === 'En remoto' ? 'remoto' : 'disponible'));
     const contarEstados = (lista) => lista.reduce((c, s) => { const k = estadoDe(s); c[k] = (c[k] || 0) + 1; return c; }, {});
-    const distritoSup = (s) => s.supervision?.lugar || (s.ultimo && s.ultimo.lugar !== 'Inicio de turno' ? s.ultimo.lugar : '');
+    const distritoSup = (s) => s.supervision?.lugar || s.caso?.lugar || (s.ultimo && s.ultimo.lugar !== 'Inicio de turno' ? s.ultimo.lugar : '');
     const insigniaEstado = (s) => `<span class="badge cvt-estado cvt-estado--${estadoDe(s)}">${esc(TEXTO_ESTADO[estadoDe(s)])}</span>`;
     const foto = (s, extra = '') => {
         const k = estadoDe(s);
@@ -173,6 +185,7 @@
         <div class="cvt-caso-causa">${esc(causa(c))}</div>
         <div class="cvt-caso-ubi">${esc(c.distrito)}, ${esc(c.direccion)}</div>
         <small class="text-muted d-block">${c.asignado_en ? 'Asignado: ' + fechaHora(c.asignado_en) : 'Registrado: ' + fechaHora(c.fecha_registro)}</small>
+        ${c.atencion_inicio ? `<div class="mt-1">${enAtencion} <small>desde las ${desde(c.atencion_inicio)}</small></div>` : ''}
         ${c.puede.mover ? `<select class="form-select form-select-sm mt-2" data-cvt-mover="${c.id}" aria-label="Mover ${esc(c.codigo)} a otro supervisor">
             <option value="-">Mover a…</option>${c.supervisor_id ? '<option value="0">Por asignar</option>' : ''}
             ${enTurno.filter((s) => s.id !== c.supervisor_id).map((s) => `<option value="${s.id}">${esc(s.nombre)}${s.activos ? ` (${s.activos === 1 ? '1 caso' : s.activos + ' casos'})` : ''}</option>`).join('')}</select>` : ''}
@@ -193,7 +206,7 @@
         });
         fuera.push(...Object.values(sinCampo));
         const cuenta = contarEstados(enTurno), pausa = Object.values(PAUSAS).reduce((n, k) => n + (cuenta[k] || 0), 0);
-        const partes = [[cuenta.supervision, 'en supervisión'], [cuenta.disponible, cuenta.disponible === 1 ? 'disponible' : 'disponibles'],
+        const partes = [[cuenta.supervision, 'en supervisión'], [cuenta.caso, 'en caso VT'], [cuenta.disponible, cuenta.disponible === 1 ? 'disponible' : 'disponibles'],
             [pausa, 'en pausa'], [cuenta.remoto, 'en remoto']].filter(([n]) => n).map(([n, t]) => `${n} ${t}`);
         $('cvtResumen').innerHTML = `<b>${enTurno.length} en turno hoy, ${esc(hoy)}${partes.length ? ':' : '.'}</b> ${partes.join(', ')}${partes.length ? '.' : ''}`
             + (ocupados.length ? ` ${ocupados.length} con casos pendientes.` : '')
@@ -216,6 +229,7 @@
                         <small class="text-muted">Turno desde ${esc(s.turno)} · ${s.activos ? `${s.activos} ${s.activos === 1 ? 'caso' : 'casos'}` : 'sin casos'}</small></div>
                     ${insigniaEstado(s)}</header>
                 ${s.supervision ? `<div class="cvt-sup-ahora"><i class="bi bi-clipboard-check me-1"></i>En supervisión desde las ${esc(s.supervision.desde)}${s.supervision.lugar ? ' · ' + esc(s.supervision.lugar) : ''}</div>` : ''}
+                ${s.caso ? `<div class="cvt-sup-ahora is-caso"><i class="bi bi-house-door me-1"></i>Atiende ${esc(s.caso.codigo)} desde las ${esc(s.caso.desde)}${s.caso.lugar ? ' · ' + esc(s.caso.lugar) : ''}</div>` : ''}
                 <div class="cvt-sup-ubi"><small class="text-muted d-block">Último registro${s.ultimo ? ' ' + hace(s.ultimo.minutos) : ''}</small>
                     ${s.ultimo ? `<b>${esc(s.ultimo.lugar)}</b> ${esc(s.ultimo.direccion)} ${mapa(s.ultimo.coordenada)}` : '<b>Sin registros hoy</b>'}</div>
                 <div class="cvt-casos">${suyos.map((c) => tarjeta(c, enTurno)).join('')}${otros.map(ajeno).join('')}
@@ -277,8 +291,9 @@
     const filaPop = (etq, val) => (val ? `<div class="sgs-mapa-pop-filaPop"><span>${etq}</span><strong>${esc(val)}</strong></div>` : '');
     const popSup = (s) => `<div class="sgs-mapa-pop">
         <div class="sgs-mapa-pop-titulo"><i class="bi bi-person"></i>${esc(s.nombre)}</div>
-        <div class="sgs-mapa-pop-lugar">${esc(TEXTO_ESTADO[estadoDe(s)])}${estadoDe(s) === 'supervision' ? ' desde las ' + esc(s.supervision.desde) : ''}</div>
+        <div class="sgs-mapa-pop-lugar">${esc(TEXTO_ESTADO[estadoDe(s)])}${estadoDe(s) === 'supervision' ? ' desde las ' + esc(s.supervision.desde) : estadoDe(s) === 'caso' ? ' desde las ' + esc(s.caso.desde) : ''}</div>
         ${filaPop('Supervisión', s.supervision ? [s.supervision.codigo, s.supervision.lugar].filter(Boolean).join(' · ') : '')}${filaPop('Dirección', s.supervision?.direccion)}
+        ${filaPop('Caso VT', s.caso ? [s.caso.codigo, s.caso.lugar].filter(Boolean).join(' · ') : '')}
         ${filaPop('Turno', `desde las ${s.turno}`)}${filaPop('Casos pendientes', String(s.activos))}${filaPop('Ubicación', cuando(s.posicion))}</div>`;
     const popCaso = (c) => `<div class="sgs-mapa-pop">
         <div class="sgs-mapa-pop-titulo"><i class="bi bi-geo-alt"></i>${esc(c.codigo)}</div>
@@ -538,6 +553,13 @@
         CAMPO.forEach((id) => { $(id).disabled = !a.campo; });
         ['cvtValidacion', 'cvtMotivoDev'].forEach((id) => { $(id).disabled = !a.validar; });
         $('cvtGuardar').hidden = !(a.editar || a.campo || a.validar);
+        // Atención en campo (2026-12-29): campo inicia el caso para dar su estado; escritorio ve desde cuándo lo atiende
+        const atiende = !!actual?.atencion_inicio;
+        $('cvtAtencion').hidden = !(a.iniciar || atiende);
+        $('cvtAtencionTexto').innerHTML = a.iniciar ? 'Inicia el caso al atenderlo: así queda en la línea de tiempo. Luego das su estado.'
+            : atiende ? `${enAtencion} desde las ${desde(actual.atencion_inicio)}${a.dejar ? '. Cuando termines, da su estado.' : actual.supervisor ? ` · ${esc(nombreCorto(actual.supervisor))}` : ''}` : '';
+        $('cvtIniciar').hidden = !a.iniciar;
+        $('cvtDejar').hidden = !a.dejar;
         const aviso = actual && P.gestionar && !a.editar ? 'Este caso está a cargo de otro supervisor de escritorio: solo puedes consultarlo.'
             : actual?.puede.cerrado ? 'Escritorio ya confirmó este estado y no se puede cambiar.'
             : actual?.devuelto && actual.motivo_devolucion ? `Devuelto por escritorio: ${actual.motivo_devolucion}`
@@ -596,11 +618,26 @@
         $('cvtValidacion').value = c.validacion_campo === 'Confirmado' ? 'Confirmado' : 'Por validar';
         $('cvtHistorial').innerHTML = historial.map((h) => `<li><i class="bi ${+h.interno ? 'bi-lock' : 'bi-dot'}" aria-hidden="true"${+h.interno ? ' title="Interno: Back Office no lo ve"' : ''}></i>
             <div><b>${esc(h.usuario)}</b> · ${fechaHora(h.fecha_registro)}<br>${esc(h.accion)}</div></li>`).join('') || '<li class="text-muted">Sin movimientos.</li>';
-        $('cvtOrdenInfo').textContent = det ? '' : 'Escribe la orden y presiona Enter: los datos se traen de Phoenix.';
+        $('cvtOrdenInfo').textContent = det ? '' : 'Escribe la orden: al salir del campo (o con Enter) se traen los datos de Phoenix.';
         $('cvtOrdenInfo').classList.remove('text-danger');
         cond();
         modal().show();
     };
+    // Iniciar el caso o dejar de atenderlo (desde la lista o desde la ventana del caso)
+    const atencion = async (id, paso, boton) => {
+        if (paso === 'dejar' && !confirm('¿Dejar de atender este caso? Sigue pendiente a tu cargo y lo puedes iniciar otra vez.')) return;
+        boton.disabled = true;
+        try {
+            const datos = new FormData();
+            datos.append('id', id);
+            datos.append('paso', paso);
+            listo((await pedir('api/casos_vt.php?action=atencion', datos)).message);
+            cargar();
+            if (modalEl.classList.contains('show')) await abrir(id); // la ventana muestra lo nuevo
+        } catch (e) { avisar(e); } finally { boton.disabled = false; }
+    };
+    $('cvtIniciar').addEventListener('click', (e) => atencion(actual.id, 'iniciar', e.currentTarget));
+    $('cvtDejar').addEventListener('click', (e) => atencion(actual.id, 'dejar', e.currentTarget));
     $('cvtNuevo')?.addEventListener('click', () => abrir(0));
     $('cvtTipo').addEventListener('change', () => { ponEstados(val('cvtTipo')); cond(); });
     ['cvtEstado', 'cvtEstadoCampo', 'cvtValidacion', 'cvtEscritorio'].forEach((id) => $(id).addEventListener('change', cond));

@@ -1,18 +1,21 @@
 <?php
 // 02_BACKEND/src/routes/api/casos_vt.php - Casos de visita técnica (2026-12-24; completo el 2026-12-28; por ahora solo Lima).
-//   GET  ?action=lista&tipo=&q=&estado=&supervisor=&registrado=&offset=  → 50 por página (los más nuevos primero) y totales
+//   GET  ?action=lista&tipo=&q=&estado[]=&supervisor[]=&registrado[]=&offset=  → 50 por página (los más nuevos primero) y totales;
+//        estado, supervisor y registrado admiten varios valores (2026-12-29, pedido del usuario: «seleccionar más de uno»)
 //   GET  ?action=detalle&id=     → el caso con su historial (Back Office no ve lo interno)
 //   GET  ?action=orden&numero=&id= → datos de la orden en Phoenix y si ya tiene un caso abierto (escritorio)
 //   GET  ?action=supervisores    → supervisores de campo con su turno de hoy, último registro y casos pendientes (escritorio)
 //   GET  ?action=tablero         → lo anterior más los casos abiertos que ve: «Por asignar» y pendientes de atención
 //   POST ?action=guardar         → registrar o editar; qué puede cambiar depende de quién guarda (ver abajo)
 //   POST ?action=mover  id, version, supervisor (0 = Por asignar) → tablero de escritorio
+//   POST ?action=atencion  id, paso (iniciar | dejar) → el supervisor de campo inicia el caso o deja de atenderlo (2026-12-29)
 // Reglas (prototipo del equipo VT, 2026-12-24):
 //   - Escritorio («Gestionar casos»): registra Avería, Post venta y Back Office, da el estado de escritorio, deriva a un
 //     supervisor de campo (también arrastrando en el tablero), llena la parte de campo si campo le informa por teléfono y valida
 //     el estado de campo: Confirmado (definitivo) o Devuelto con motivo (vuelve pendiente al mismo supervisor).
 //   - Campo («Atender casos»): solo sus casos derivados y solo los datos de campo; su estado queda «Por validar»; si escritorio
-//     ya lo confirmó, no lo cambia.
+//     ya lo confirmó, no lo cambia. 2026-12-29: primero inicia el caso (sale en la Línea de tiempo) y al dar su estado termina;
+//     uno a la vez, con su turno abierto. Si lo reasignan o escritorio da el estado por él, la atención se cierra sola.
 //   - Back Office («Registrar solicitudes»): registra solicitudes y las corrige mientras sigan «Por revisar». No ve el estado ni
 //     el detalle de campo hasta que escritorio los confirma, ni las entradas internas del historial.
 //   - Un dato que deja de mostrarse se guarda vacío. Cambiar de supervisor reinicia la parte de campo. Cada cambio queda en el
@@ -54,7 +57,9 @@ $columnasLista = 'c.id, c.tipo, c.registrado_por, c.escritorio_id, c.departament
     c.fecha_visita_campo, c.autorizacion_campo, c.validacion_campo, c.motivo_devolucion, c.version, c.fecha_registro';
 $desde = 'FROM casos_vt c JOIN usuarios r ON r.id = c.registrado_por LEFT JOIN usuarios s ON s.id = c.supervisor_id
     LEFT JOIN usuarios e ON e.id = c.escritorio_id';
-$nombres = 'r.nombre_completo AS registrado_por_nombre, s.nombre_completo AS supervisor_nombre, e.nombre_completo AS escritorio_nombre';
+$nombres = 'r.nombre_completo AS registrado_por_nombre, s.nombre_completo AS supervisor_nombre, e.nombre_completo AS escritorio_nombre,
+    (SELECT a.inicio FROM casos_vt_atenciones a WHERE a.caso_id = c.id AND a.supervisor_id = c.supervisor_id AND a.fin IS NULL
+     ORDER BY a.id DESC LIMIT 1) AS atencion_inicio'; // 2026-12-29: desde cuándo lo atiende su supervisor de campo (null = no lo inició)
 // Un supervisor de escritorio que ya no gestiona casos (cambió de perfil o se dio de baja) deja los suyos en la bandeja
 $escVigentes = sgsCasosVtEscritorios($pdo);
 $normalizar = static function (array $c) use ($escVigentes): array {
@@ -75,9 +80,14 @@ $acciones = static function (array $c) use ($perm, $uid): array {
     $derivado = $c['estado_escritorio'] === SGS_CASOS_VT_DERIVADO;
     $esc = $perm['gestionar'] && ($perm['todos'] || $c['escritorio_id'] === null || (int)$c['escritorio_id'] === $uid);
     $esCampo = !$perm['gestionar'] && $perm['atender'] && $derivado && (int)$c['supervisor_id'] === $uid;
+    $abierto = $esCampo && $c['validacion_campo'] !== 'Confirmado';
+    $atiende = $c['atencion_inicio'] !== null;
     return [
         'editar' => $esc || (!$perm['gestionar'] && $perm['solicitud'] && $c['tipo'] === 'Back Office' && (int)$c['registrado_por'] === $uid && $c['estado_escritorio'] === null),
-        'campo' => $esc ? $derivado : $esCampo && $c['validacion_campo'] !== 'Confirmado',
+        // Campo da su estado con el caso iniciado; mientras escritorio no lo valida, lo corrige sin volver a iniciarlo
+        'campo' => $esc ? $derivado : $abierto && ($atiende || $c['estado_campo'] !== null),
+        'iniciar' => $abierto && !$atiende && $c['estado_campo'] === null,
+        'dejar' => $esCampo && $atiende,
         'validar' => $esc && $derivado,
         'mover' => $esc && ($c['estado_escritorio'] === null || ($derivado && $c['estado_campo'] === null)),
         'escritorio' => $esc && $perm['todos'],
@@ -106,6 +116,7 @@ $publico = static function (array $c, bool $detalle = false) use ($perm, $accion
         'fecha_visita_campo' => $oculto ? null : $c['fecha_visita_campo'],
         'autorizacion_campo' => $oculto ? null : $c['autorizacion_campo'],
         'devuelto' => !$perm['solo_bo'] && $c['motivo_devolucion'] !== null && $c['estado_campo'] === null,
+        'atencion_inicio' => $perm['solo_bo'] ? null : $c['atencion_inicio'], // Back Office no ve el avance de campo
         'puede' => $acciones($c),
     ];
     if ($detalle) $d += [
@@ -130,14 +141,24 @@ if ($action === 'lista') {
         $donde[] = '(c.id = :qid OR c.orden_id LIKE :qorden OR c.ticket LIKE :qticket OR c.solicitante_dni LIKE :qdni OR c.solicitante_nombre LIKE :qnombre
             OR c.direccion LIKE :qdir OR c.distrito LIKE :qdist OR c.motivo_cancelacion LIKE :qmotivo OR c.solicitud LIKE :qsol)';
     }
-    $estado = (string)($_GET['estado'] ?? '');
+    // Varios valores por filtro (2026-12-29): un caso entra si cumple cualquiera de los elegidos
+    $valores = static fn(string $k): array => array_slice(array_values(array_unique(array_filter(array_map('strval', (array)($_GET[$k] ?? [])), 'strlen'))), 0, 50);
     $estadosEscritorio = array_unique(array_merge(array_keys(sgsCasosVtEstados('Avería')), array_keys(sgsCasosVtEstados('Back Office'))));
-    if ($estado === 'Por revisar') $donde[] = 'c.estado_escritorio IS NULL';
-    elseif ($estado === 'Pendiente en campo') $donde[] = "c.estado_escritorio = $derivadoSql AND " . ($perm['solo_bo'] ? "COALESCE(c.validacion_campo, '') <> 'Confirmado'" : 'c.estado_campo IS NULL');
-    elseif ($estado === 'Por validar' && !$perm['solo_bo']) $donde[] = $porValidarSql;
-    elseif (in_array($estado, $estadosEscritorio, true)) { $donde[] = 'c.estado_escritorio = :estado'; $p[':estado'] = $estado; }
-    if (($perm['gestionar'] || $perm['todos']) && ($sup = (int)($_GET['supervisor'] ?? 0)) > 0) { $donde[] = 'c.supervisor_id = :sup'; $p[':sup'] = $sup; }
-    if (($perm['gestionar'] || $perm['todos']) && ($reg = (int)($_GET['registrado'] ?? 0)) > 0) { $donde[] = 'c.registrado_por = :reg'; $p[':reg'] = $reg; }
+    $porEstado = [];
+    foreach ($valores('estado') as $i => $estado) {
+        if ($estado === 'Por revisar') $porEstado[] = 'c.estado_escritorio IS NULL';
+        elseif ($estado === 'Pendiente en campo') $porEstado[] = "(c.estado_escritorio = $derivadoSql AND " . ($perm['solo_bo'] ? "COALESCE(c.validacion_campo, '') <> 'Confirmado')" : 'c.estado_campo IS NULL)');
+        elseif ($estado === 'En atención en campo' && !$perm['solo_bo']) $porEstado[] = 'EXISTS (SELECT 1 FROM casos_vt_atenciones a WHERE a.caso_id = c.id AND a.supervisor_id = c.supervisor_id AND a.fin IS NULL)';
+        elseif ($estado === 'Por validar' && !$perm['solo_bo']) $porEstado[] = $porValidarSql;
+        elseif (in_array($estado, $estadosEscritorio, true)) { $porEstado[] = "c.estado_escritorio = :estado$i"; $p[":estado$i"] = $estado; }
+    }
+    if ($porEstado) $donde[] = '(' . implode(' OR ', $porEstado) . ')';
+    if ($perm['gestionar'] || $perm['todos']) {
+        foreach (['supervisor' => 'c.supervisor_id', 'registrado' => 'c.registrado_por'] as $k => $col) {
+            $ids = array_filter(array_map('intval', $valores($k)), static fn(int $v): bool => $v > 0);
+            if ($ids) $donde[] = "$col IN (" . implode(',', $ids) . ')'; // enteros
+        }
+    }
     // Totales por tipo con los mismos filtros (para las pestañas), luego la página del tipo elegido
     $st = $pdo->prepare('SELECT c.tipo, COUNT(*) FROM casos_vt c WHERE ' . implode(' AND ', $donde) . ' GROUP BY c.tipo');
     $st->execute($p);
@@ -221,7 +242,7 @@ if ($action === 'tablero') {
         'casos' => array_map($publico, array_slice($filas, 0, 300)), 'hay_mas' => count($filas) > 300, 'hoy' => date('d/m/Y')]);
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['guardar', 'mover', 'receptores'], true)) $error(400, 'Acción no válida.');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['guardar', 'mover', 'receptores', 'atencion'], true)) $error(400, 'Acción no válida.');
 
 // ---------- Quién recibe la bandeja (2026-12-28, pedido del usuario: «el líder técnico puede poner qué usuario de escritorio va a ver
 // también los casos de Back Office»). Sin nadie elegido, la bandeja la ven todos los de escritorio. ----------
@@ -282,8 +303,9 @@ const CVT_ETIQUETAS = ['tipo' => 'tipo de VT', 'orden_id' => 'OrdenId', 'tipo_tr
 const CVT_CAMPO = ['estado_campo', 'detalle_campo', 'fecha_visita_campo', 'autorizacion_campo'];
 const CVT_SIN_CAMPO = ['supervisor_id' => null, 'asignado_en' => null, 'estado_campo' => null, 'detalle_campo' => null, 'fecha_visita_campo' => null,
     'autorizacion_campo' => null, 'validacion_campo' => null, 'motivo_devolucion' => null];
-// Guarda el caso y su historial ([texto, interno]) en una sola transacción; con «version» no pisa el cambio de otra persona
-$escribir = static function (?array $c, array $n, array $entradas) use ($pdo, $uid, $error): int {
+// Guarda el caso y su historial ([texto, interno]) en una sola transacción; con «version» no pisa el cambio de otra persona.
+// $cerrar (2026-12-29): si el caso tenía una atención de campo abierta, la termina con ese resultado.
+$escribir = static function (?array $c, array $n, array $entradas, ?string $cerrar = null) use ($pdo, $uid, $error): int {
     $p = [];
     foreach ($n as $k => $v) $p[":$k"] = $v;
     $pdo->beginTransaction();
@@ -302,6 +324,10 @@ $escribir = static function (?array $c, array $n, array $entradas) use ($pdo, $u
             }
             $id = (int)$c['id'];
         }
+        if ($c !== null && $cerrar !== null) {
+            $pdo->prepare('UPDATE casos_vt_atenciones SET fin = NOW(), resultado = :r WHERE caso_id = :c AND fin IS NULL')
+                ->execute([':r' => mb_substr($cerrar, 0, 80), ':c' => $id]);
+        }
         $h = $pdo->prepare('INSERT INTO casos_vt_historial (caso_id, usuario_id, accion, interno) VALUES (:c, :u, :a, :i)');
         foreach ($entradas as [$accion, $interno]) $h->execute([':c' => $id, ':u' => $uid, ':a' => mb_substr($accion, 0, 1000), ':i' => $interno ? 1 : 0]);
         $pdo->commit();
@@ -314,6 +340,58 @@ $escribir = static function (?array $c, array $n, array $entradas) use ($pdo, $u
 $avisar = static function (?int $para, string $titulo, string $mensaje, int $casoId) use ($pdo, $uid): void {
     if ($para && $para !== $uid) sgsCasosVtAvisar($pdo, $para, $titulo, $mensaje, $casoId);
 };
+
+// ---------- El supervisor de campo inicia el caso o deja de atenderlo (2026-12-29, pedido del usuario: «tener la opción de iniciar
+// ese caso para que pueda aparecer en la línea de tiempo. Y ver cómo va el proceso»). Termina al dar su estado (ruta campo). ----------
+if ($action === 'atencion') {
+    $c = $buscar((int)($_POST['id'] ?? 0));
+    if (!$c) $error(404, 'El caso no existe o no está a tu cargo.');
+    $a = $acciones($c);
+    $titulo = sgsCasoVtTitulo($c);
+    $dejar = ($_POST['paso'] ?? '') === 'dejar';
+    if ($dejar && !$a['dejar']) $error(409, 'No estás atendiendo este caso.');
+    if (!$dejar) {
+        if (!$a['iniciar']) $error(409, $c['atencion_inicio'] !== null ? 'Ya iniciaste este caso.' : ($a['cerrado'] ? 'Escritorio ya confirmó este estado y no se puede cambiar.'
+            : ($a['campo'] ? 'Ya diste el estado de este caso.' : 'Este caso no está a tu cargo.')));
+        // Como con las supervisiones: con su turno de hoy abierto (si su perfil registra turno)
+        if (Auth::registraTurno($usuario)) {
+            $st = $pdo->prepare('SELECT fin_turno FROM asistencia_supervisores WHERE supervisor_id = :s AND fecha = CURRENT_DATE() LIMIT 1');
+            $st->execute([':s' => $uid]);
+            $turno = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$turno) $error(403, 'Inicia tu turno de hoy para iniciar casos.');
+            if ($turno['fin_turno'] !== null) $error(403, 'Ya finalizaste tu turno de hoy: no puedes iniciar casos.');
+        }
+    }
+    $pdo->beginTransaction();
+    try {
+        if ($dejar) {
+            $pdo->prepare("UPDATE casos_vt_atenciones SET fin = NOW(), resultado = 'Dejó de atenderlo sin dar el estado' WHERE caso_id = :c AND supervisor_id = :u AND fin IS NULL")
+                ->execute([':c' => (int)$c['id'], ':u' => $uid]);
+        } else {
+            $pdo->prepare('SELECT id FROM usuarios WHERE id = :u FOR UPDATE')->execute([':u' => $uid]); // dos toques a la vez: uno espera al otro
+            // Si escritorio lo reasigna en ese mismo instante, uno espera al otro y no queda una atención colgada
+            $st = $pdo->prepare('SELECT supervisor_id, estado_escritorio, estado_campo FROM casos_vt WHERE id = :c FOR UPDATE');
+            $st->execute([':c' => (int)$c['id']]);
+            $ahora = $st->fetch(PDO::FETCH_ASSOC);
+            if (!$ahora || (int)$ahora['supervisor_id'] !== $uid || $ahora['estado_escritorio'] !== SGS_CASOS_VT_DERIVADO || $ahora['estado_campo'] !== null) {
+                $pdo->rollBack();
+                $error(409, 'Este caso cambió mientras lo veías. Vuelve a abrirlo para ver lo último.');
+            }
+            if ($otro = sgsCasosVtAtencionAbierta($pdo, $uid)) {
+                $pdo->rollBack();
+                $error(409, $otro['id'] === (int)$c['id'] ? 'Ya iniciaste este caso.' : "Ya estás atendiendo {$otro['codigo']}: da su estado o deja de atenderlo para iniciar otro.");
+            }
+            $pdo->prepare('INSERT INTO casos_vt_atenciones (caso_id, supervisor_id, inicio) VALUES (:c, :u, NOW())')->execute([':c' => (int)$c['id'], ':u' => $uid]);
+        }
+        $pdo->prepare('INSERT INTO casos_vt_historial (caso_id, usuario_id, accion, interno) VALUES (:c, :u, :a, 1)')
+            ->execute([':c' => (int)$c['id'], ':u' => $uid, ':a' => $dejar ? 'Dejó de atender el caso sin dar el estado' : 'Inició el caso en campo']);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    $salir(200, ['status' => 'success', 'message' => $dejar ? "Dejaste de atender $titulo: sigue pendiente a tu cargo." : "Iniciaste $titulo. Cuando termines, da su estado."]);
+}
 
 if ($action === 'mover') {
     $c = $buscar((int)($_POST['id'] ?? 0));
@@ -333,7 +411,7 @@ if ($action === 'mover') {
     $entradas = [[$destino ? 'Asignó a ' . $sups[$destino]['nombre'] . ($antes ? " (antes: {$c['supervisor_nombre']})" : '') : "Quitó a {$c['supervisor_nombre']}. Queda por asignar", false]];
     // Si estaba en la bandeja, lo toma quien lo mueve (el líder lo deja en la bandeja: lo elige en la ventana)
     if ($c['escritorio_id'] === null && !$perm['todos']) { $n['escritorio_id'] = $uid; $entradas[] = ['Tomó el caso (supervisor de escritorio a cargo)', true]; }
-    $id = $escribir($c, $n, $entradas);
+    $id = $escribir($c, $n, $entradas, $destino ? 'Pasó a otro supervisor' : 'Quedó por asignar');
     $titulo = sgsCasoVtTitulo($c);
     if ($destino) $avisar($destino, "Caso VT asignado: $titulo", ($c['motivo_cancelacion'] ?? $c['solicitud']) . " · {$c['distrito']}, {$c['direccion']}. Te lo asignó {$usuario['nombre_completo']}.", $id);
     $salir(200, ['status' => 'success', 'message' => "$titulo: " . ($destino ? 'asignado a ' . $sups[$destino]['nombre'] : 'por asignar') . '.']);
@@ -350,7 +428,8 @@ if ($id > 0) {
     $ruta = $perm['gestionar'] ? ($a['editar'] ? 'escritorio' : '') : ($a['editar'] ? 'back_office' : ($a['campo'] ? 'campo' : ''));
     if ($ruta === '') $error(409, $perm['gestionar'] ? 'Este caso está a cargo de otro supervisor de escritorio: solo puedes consultarlo.'
         : ($a['cerrado'] ? 'Escritorio ya confirmó este estado y no se puede cambiar.'
-        : ($c['tipo'] === 'Back Office' && (int)$c['registrado_por'] === $uid ? 'La solicitud ya está en manos del supervisor de escritorio: solo puedes consultarla.' : 'No puedes cambiar este caso.')));
+        : ($a['iniciar'] ? 'Primero inicia el caso: así queda en la línea de tiempo. Luego das su estado.'
+        : ($c['tipo'] === 'Back Office' && (int)$c['registrado_por'] === $uid ? 'La solicitud ya está en manos del supervisor de escritorio: solo puedes consultarla.' : 'No puedes cambiar este caso.'))));
 } else {
     $ruta = $perm['gestionar'] ? 'escritorio' : ($perm['solicitud'] ? 'back_office' : '');
     if ($ruta === '') $error(403, 'Sin permiso para registrar casos.');
@@ -372,7 +451,7 @@ if ($ruta === 'campo') {
     $privado = [];
     if (in_array('estado_campo', $cambios, true)) $privado[] = 'Estado de campo: ' . ($ec ?? 'Pendiente de atención');
     if (in_array('detalle_campo', $cambios, true) && $n['detalle_campo'] !== null) $privado[] = 'Detalle de campo: ' . $n['detalle_campo'];
-    $escribir($c, $n, [[implode('. ', $privado) ?: 'Editó los datos de campo', true]]);
+    $escribir($c, $n, [[implode('. ', $privado) ?: 'Editó los datos de campo', true]], $ec); // con estado, termina la atención
     if ($ec !== null) $avisar($c['escritorio_id'] !== null ? (int)$c['escritorio_id'] : null, "Caso VT por validar: $titulo", "{$usuario['nombre_completo']} dio el estado «{$ec}». Falta validarlo.", $id);
     $salir(200, ['status' => 'success', 'id' => $id, 'message' => $ec !== null ? 'Guardado. Escritorio debe validar el estado.' : 'Caso guardado.']);
 }
@@ -511,7 +590,10 @@ $entradas = [];
 if ($publicas) $entradas[] = [implode('. ', $publicas), false];
 if ($privadas || (!$publicas && !$confirmo)) $entradas[] = [implode('. ', $privadas) ?: 'Editó los datos de campo', true]; // Back Office no ve estas entradas
 if ($confirmo) $entradas[] = [$confirmo, false];
-$id = $escribir($c, $c ? $n : $n + ['registrado_por' => $uid], $entradas);
+// Atención de campo abierta (2026-12-29): se cierra si el caso pasa a otro supervisor (o a nadie) o si escritorio da el estado por él
+$cerrar = $n['supervisor_id'] !== $supAntes ? ($n['supervisor_id'] === null ? 'Quedó sin supervisor de campo' : 'Pasó a otro supervisor')
+    : ($derivado && $n['estado_campo'] !== null ? $n['estado_campo'] : null);
+$id = $escribir($c, $c ? $n : $n + ['registrado_por' => $uid], $entradas, $cerrar);
 $titulo = sgsCasoVtTitulo(['id' => $id] + $n);
 
 // Avisos en la campana

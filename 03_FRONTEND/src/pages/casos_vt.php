@@ -54,19 +54,20 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
         <div class="sgs-toolbar-row" id="cvtFiltros"><div class="sgs-filtros">
             <div class="sgs-filtro sgs-filtro--ancho"><label class="form-label" for="cvtBuscar">Buscar</label>
                 <div class="sgs-filtro-busqueda"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="cvtBuscar" type="search" placeholder="<?= $cvt['solo_bo'] ? 'Código, solicitante, DNI o dirección' : 'Orden, ticket, BO-0001, nombre, DNI o dirección' ?>" maxlength="80"></div></div>
+            <?php // 2026-12-29: filtros de varias opciones (sin elegir = todos); se aplican al marcar, sin botón «Filtrar» ?>
             <div class="sgs-filtro"><label class="form-label" for="cvtFiltroEstado">Estado</label>
-                <select class="form-select" id="cvtFiltroEstado">
-                    <option value="">Todos</option><option value="Por revisar">Por revisar</option><option value="Pendiente en campo">Pendiente en campo</option>
-                    <?php if (!$cvt['solo_bo']): ?><option value="Por validar">Por validar</option><?php endif; ?>
+                <select class="form-select" id="cvtFiltroEstado" multiple data-sgs-multiple data-plural="estados">
+                    <option value="Por revisar">Por revisar</option><option value="Pendiente en campo">Pendiente en campo</option>
+                    <?php if (!$cvt['solo_bo']): ?><option value="En atención en campo">En atención en campo</option><option value="Por validar">Por validar</option><?php endif; ?>
                     <?= $opciones($cvtEstadosFiltro) ?>
                 </select></div>
             <?php if ($cvtVeEquipo): ?>
             <div class="sgs-filtro"><label class="form-label" for="cvtFiltroSup">Supervisor de campo</label>
-                <select class="form-select" id="cvtFiltroSup"><option value="">Todos</option>
+                <select class="form-select" id="cvtFiltroSup" multiple data-sgs-multiple data-plural="supervisores">
                     <?php foreach ($cvtSupervisores as $s): ?><option value="<?= (int)$s['id'] ?>"><?= $h($s['nombre']) ?></option><?php endforeach; ?>
                 </select></div>
             <div class="sgs-filtro"><label class="form-label" for="cvtFiltroReg">Registrado por</label>
-                <select class="form-select" id="cvtFiltroReg"><option value="">Todos</option></select></div>
+                <select class="form-select" id="cvtFiltroReg" multiple data-sgs-multiple data-plural="personas"></select></div>
             <?php endif; ?>
             <button type="button" class="btn btn-outline-secondary sgs-filtro-limpiar" id="cvtLimpiar"><i class="bi bi-x-lg me-1"></i>Limpiar</button>
         </div></div>
@@ -124,6 +125,7 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
                     <button type="button" class="filter-tab-btn active" data-cvt-carga="todos">Todos</button>
                     <button type="button" class="filter-tab-btn" data-cvt-carga="disponible">Disponibles</button>
                     <button type="button" class="filter-tab-btn" data-cvt-carga="supervision">En supervisión</button>
+                    <button type="button" class="filter-tab-btn" data-cvt-carga="caso">En caso VT</button>
                     <button type="button" class="filter-tab-btn" data-cvt-carga="pausa">En pausa</button>
                 </div>
                 <select class="form-select cvt-filtro-distrito" id="cvtFiltroDistrito" aria-label="Distrito"><option value="">Todos los distritos</option></select>
@@ -166,7 +168,7 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
                         <div class="col-md-6"><label class="form-label" for="cvtOrden">OrdenId</label>
                             <div class="input-group"><input class="form-control" name="orden_id" id="cvtOrden" inputmode="numeric" maxlength="12" autocomplete="off">
                                 <button type="button" class="btn btn-outline-secondary" id="cvtBuscarOrden" title="Traer los datos de Phoenix" aria-label="Traer los datos de la orden de Phoenix"><i class="bi bi-search"></i></button></div>
-                            <small class="text-muted d-block mt-1" id="cvtOrdenInfo">Escribe la orden y presiona Enter: los datos se traen de Phoenix.</small></div>
+                            <small class="text-muted d-block mt-1" id="cvtOrdenInfo">Escribe la orden: al salir del campo (o con Enter) se traen los datos de Phoenix.</small></div>
                         <div class="col-md-6"><label class="form-label" for="cvtTrabajo">Tipo de trabajo</label><input class="form-control" name="tipo_trabajo" id="cvtTrabajo" maxlength="120"></div>
                         <div class="col-md-4"><label class="form-label" for="cvtTicket">Ticket cliente</label><input class="form-control" name="ticket" id="cvtTicket" maxlength="60"></div>
                         <div class="col-md-4"><label class="form-label" for="cvtPartner">Partner</label><input class="form-control" name="partner" id="cvtPartner" maxlength="120"></div>
@@ -224,6 +226,14 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
 
                 <fieldset class="cvt-seccion" data-cvt-w="campo">
                     <legend>Supervisor de campo</legend>
+                    <?php // 2026-12-29: el supervisor de campo inicia el caso (sale en la Línea de tiempo) y escritorio ve desde cuándo lo atiende ?>
+                    <div class="cvt-atencion" id="cvtAtencion" hidden>
+                        <div class="cvt-atencion-texto" id="cvtAtencionTexto"></div>
+                        <div class="cvt-atencion-botones">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="cvtDejar" hidden><i class="bi bi-pause-fill me-1" aria-hidden="true"></i>Dejar de atender</button>
+                            <button type="button" class="btn btn-win btn-sm" id="cvtIniciar" hidden><i class="bi bi-play-fill me-1" aria-hidden="true"></i>Iniciar caso</button>
+                        </div>
+                    </div>
                     <div class="row g-2">
                         <div class="col-md-6"><label class="form-label" for="cvtSupervisor">Supervisor de campo a cargo</label>
                             <select class="form-select" name="supervisor_id" id="cvtSupervisor"></select>

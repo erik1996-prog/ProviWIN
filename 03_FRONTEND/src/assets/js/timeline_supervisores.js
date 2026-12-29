@@ -1,5 +1,7 @@
 // 03_FRONTEND/src/assets/js/timeline_supervisores.js - Línea de tiempo por horas (pages/timeline_supervisores.php).
 // 2026-10-27: salió de la página a este archivo (sistema liviano: el navegador lo guarda).
+// 2026-12-29 (pedido del usuario): los casos VT que el supervisor de campo inició salen como bloque propio (morado), del inicio a
+// cuando dio su estado; el traslado se cuenta entre supervisiones y casos.
 (function () {
     const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const hhmm = (ts) => ts ? new Date(ts * 1000).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
@@ -54,6 +56,10 @@
             const titulo = `${b.ticket || b.codigo} · ${hhmm(b.ts_inicio)}–${b.ts_fin ? hhmm(b.ts_fin) : 'en curso'}`;
             return `<button type="button" class="sgs-gantt-blk ${cls}" ${est(`${caja(b.ts_inicio, fin)}`)} ${datosAttr} title="${esc(titulo)}" aria-label="Supervisión ${esc(titulo)}">${esc(b.ticket || b.codigo)}</button>`;
         }
+        if (b.type === 'caso') {
+            const titulo = `${b.codigo} · ${hhmm(b.ts_inicio)}–${b.ts_fin ? hhmm(b.ts_fin) : 'en curso'}`;
+            return `<button type="button" class="sgs-gantt-blk is-caso${b.ts_fin ? '' : ' is-curso'}" ${est(`${caja(b.ts_inicio, fin)}`)} ${datosAttr} title="Caso VT ${esc(titulo)}" aria-label="Caso VT ${esc(titulo)}"><i class="bi bi-house-door" aria-hidden="true"></i>${esc(b.codigo)}</button>`;
+        }
         if (b.type === 'travel') { const t = `${nombreTraslado(b)}: ${dur((fin - b.ts_inicio) / 60)}`; return `<button type="button" class="sgs-gantt-blk is-traslado${b.primera ? ' is-primera' : ''}" ${est(`${caja(b.ts_inicio, fin)}`)} ${datosAttr} title="${t}" aria-label="${t}"></button>`; }
         if (b.type === 'pause' || b.type === 'remote') {
             return `<button type="button" class="sgs-gantt-blk ${b.type === 'remote' ? 'is-remoto' : 'is-pausa'}" ${est(`${caja(b.ts_inicio, fin)}`)} ${datosAttr} title="${esc(b.title)} · ${hhmm(b.ts_inicio)}–${b.ts_fin ? hhmm(b.ts_fin) : 'en curso'}" aria-label="${esc(b.title)}">${esc(b.title)}</button>`;
@@ -78,7 +84,7 @@
     const quien = (nombre, comentario) => nombre ? `${esc(nombre)}${comentario ? ` · ${esc(comentario)}` : ''}` : (comentario ? esc(comentario) : '—');
     // Lo que hizo el supervisor mientras llovía (supervisiones, pausas y remoto que se cruzan con la lluvia)
     const mientrasLlovia = (s, l) => (s.timeline_blocks || []).filter((b) => b.ts_inicio && b.type !== 'travel' && b.ts_inicio < finLluvia(l) && finDe(b) > l.ts_inicio)
-        .map((b) => `${b.type === 'supervision' ? `Supervisión ${esc(b.ticket || b.codigo)}` : esc(b.title)} (${hhmm(b.ts_inicio)}–${b.ts_fin ? hhmm(b.ts_fin) : 'en curso'})`);
+        .map((b) => `${b.type === 'supervision' ? `Supervisión ${esc(b.ticket || b.codigo)}` : b.type === 'caso' ? `Caso VT ${esc(b.codigo)}` : esc(b.title)} (${hhmm(b.ts_inicio)}–${b.ts_fin ? hhmm(b.ts_fin) : 'en curso'})`);
 
     // Lista de lo que hizo el supervisor, en orden de hora (se despliega debajo de su fila)
     function detalleHtml(s, si) {
@@ -88,7 +94,8 @@
             if (!b.ts_inicio) return;
             const fin = finDe(b), hora = `${hhmm(b.ts_inicio)}–${b.ts_fin || b.type === 'travel' ? hhmm(fin) : 'en curso'}`, d = dur((fin - b.ts_inicio) / 60);
             if (b.type === 'supervision') filasD.push({ ts: b.ts_inicio, html: `<td>${hora}</td><td><span class="badge ${b.estado === 'finalizada' ? 'bg-success' : 'bg-warning'}">${b.estado === 'finalizada' ? 'Supervisión' : 'Supervisión en curso'}</span></td><td><strong>${esc(b.ticket || b.codigo)}</strong><br><small class="text-muted">${esc(b.tecnico || '')}${b.partner ? ' · ' + esc(b.partner) : ''}</small></td><td>${d}</td><td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="index.php?page=supervision_lista&highlight=${Number(b.id)}" aria-label="Abrir supervisión ${esc(b.ticket || b.codigo)}"><i class="bi bi-box-arrow-up-right"></i></a></td>` });
-            else if (b.type === 'travel') filasD.push({ ts: b.ts_inicio, html: `<td>${b.primera && !b.ts_fin ? `${hhmm(b.ts_inicio)}–ahora` : hora}</td><td><span class="badge bg-secondary">${nombreTraslado(b)}</span></td><td><small class="text-muted">${b.primera ? 'Desde el inicio del turno' : 'Hacia la siguiente supervisión'}</small></td><td>${d}</td><td></td>` });
+            else if (b.type === 'caso') filasD.push({ ts: b.ts_inicio, html: `<td>${hora}</td><td><span class="badge sgs-badge-caso">${b.ts_fin ? 'Caso VT' : 'Caso VT en curso'}</span></td><td><strong>${esc(b.codigo)}</strong><br><small class="text-muted">${esc(b.tipo)} · ${esc(b.distrito)}${b.resultado ? ' · ' + esc(b.resultado) : ''}</small></td><td>${d}</td><td class="text-end">${datos.ver_casos ? `<a class="btn btn-sm btn-outline-secondary" href="index.php?page=casos_vt&caso=${Number(b.id)}" aria-label="Abrir caso ${esc(b.codigo)}"><i class="bi bi-box-arrow-up-right"></i></a>` : ''}</td>` });
+            else if (b.type === 'travel') filasD.push({ ts: b.ts_inicio, html: `<td>${b.primera && !b.ts_fin ? `${hhmm(b.ts_inicio)}–ahora` : hora}</td><td><span class="badge bg-secondary">${nombreTraslado(b)}</span></td><td><small class="text-muted">${b.primera ? 'Desde el inicio del turno' : 'Hacia la siguiente actividad'}</small></td><td>${d}</td><td></td>` });
             else if (b.type === 'pause' || b.type === 'remote') filasD.push({ ts: b.ts_inicio, html: `<td>${hora}</td><td><span class="badge bg-secondary">${esc(b.type === 'remote' ? 'Trabajo remoto' : b.title)}</span></td><td><small class="text-muted">${esc(b.nota || '')}</small></td><td>${d}</td><td></td>` });
         });
         (s.lluvias || []).forEach((l) => filasD.push({ ts: l.ts_inicio, html: `<td>${horasLluvia(l)}</td><td><span class="badge badge-lluvia"><i class="bi bi-cloud-rain-heavy me-1"></i>Lluvia</span></td><td><small class="text-muted">En ${esc(l.zona)}${l.ts_fin ? '' : ' · sigue lloviendo'}<br>Avisó: ${quien(l.aviso, l.comentario_inicio)}${l.ts_fin ? `<br>Cerró: ${quien(l.cerro, l.comentario_fin)}` : ''}</small></td><td>${dur((finLluvia(l) - l.ts_inicio) / 60)}</td><td></td>` }));
@@ -119,7 +126,7 @@
         lista.forEach((s) => {
             const si = datos.supervisores.indexOf(s);
             const avatar = s.avatar ? `<img class="sgs-gantt-avatar" src="${esc(s.avatar)}" alt="">` : `<span class="sgs-gantt-avatar" aria-hidden="true">${esc(iniciales(s.nombre_corto || s.nombre_completo))}</span>`;
-            const sub = s.es_licencia ? s.estado_general : `${s.sub_estado || s.estado_general} · ${Number(s.total_supervisiones)} sup.`;
+            const sub = s.es_licencia ? s.estado_general : `${s.sub_estado || s.estado_general} · ${Number(s.total_supervisiones)} sup.${Number(s.total_casos) ? ` · ${Number(s.total_casos)} caso${Number(s.total_casos) === 1 ? '' : 's'}` : ''}`;
             let pista = horas(false) + lineaAhora(false), marcas = '';
             if (s.es_licencia) pista += `<div class="sgs-gantt-licencia"><i class="bi bi-sun me-1"></i>${esc(s.estado_general)}</div>`;
             else {
@@ -198,6 +205,7 @@
         if (t) cuerpo += fila('Hasta la 1.ª actividad', dur(minutos(['travel'], true)));
         (s.lluvias || []).forEach((l) => { cuerpo += fila(`Lluvia en ${esc(l.zona)}`, horasLluvia(l)); });
         cuerpo += fila('Supervisiones', Number(s.total_supervisiones)) + fila('En supervisiones', dur(minutos(['supervision'])))
+            + (Number(s.total_casos) ? fila('Casos VT', Number(s.total_casos)) + fila('En casos VT', dur(minutos(['caso']))) : '')
             + fila('En traslados', dur(minutos(['travel']))) + fila('Almuerzo y pausas', dur(minutos(['pause']))) + fila('Trabajo remoto', dur(minutos(['remote'])));
         if (s.primera_accion) cuerpo += fila('1.ª acción', `${esc(s.primera_accion.tipo)} a las ${esc(s.primera_accion.hora)} (${Number(s.primera_accion.minutos)} min después)`);
         cuerpo += '</dl>';
@@ -228,9 +236,18 @@
                 `<a class="btn btn-win btn-sm" href="index.php?page=supervision_lista&highlight=${Number(b.id)}"><i class="bi bi-box-arrow-up-right me-1"></i>Abrir supervisión</a>`);
             return;
         }
+        if (b.type === 'caso') {
+            const cuerpo = '<dl>' + fila('Supervisor', esc(s.nombre_corto)) + fila('Caso', esc(b.codigo)) + fila('Tipo', esc(b.tipo)) + fila('Distrito', esc(b.distrito))
+                + fila('Estado', b.ts_fin ? '<span class="badge sgs-badge-caso">Terminado</span>' : '<span class="badge bg-warning">En curso</span>')
+                + fila('Inicio', hhmm(b.ts_inicio)) + fila('Fin', fin) + fila(b.ts_fin ? 'Duración' : 'Lleva', dur(minutos))
+                + (b.resultado ? fila('Resultado', esc(b.resultado)) : '') + '</dl>';
+            abrirPop(origen, `<i class="bi bi-house-door me-1 text-primary"></i>Caso VT ${esc(b.codigo)}`, cuerpo,
+                datos.ver_casos ? `<a class="btn btn-win btn-sm" href="index.php?page=casos_vt&caso=${Number(b.id)}"><i class="bi bi-box-arrow-up-right me-1"></i>Abrir caso</a>` : '');
+            return;
+        }
         const nombre = b.type === 'travel' ? nombreTraslado(b) : b.title;
         let cuerpo = '<dl>' + fila('Supervisor', esc(s.nombre_corto)) + fila('Desde', hhmm(b.ts_inicio)) + fila('Hasta', fin) + fila(b.ts_fin ? 'Duración' : 'Lleva', dur(minutos));
-        if (b.type === 'travel') cuerpo += fila('Entre', b.primera ? 'el inicio del turno y su primera actividad' : 'el fin de una supervisión y el inicio de la siguiente');
+        if (b.type === 'travel') cuerpo += fila('Entre', b.primera ? 'el inicio del turno y su primera actividad' : 'el fin de una actividad (supervisión o caso VT) y el inicio de la siguiente');
         if (b.type === 'remote' && b.nota) cuerpo += fila('Nota', esc(b.nota));
         abrirPop(origen, `<i class="bi ${b.type === 'travel' ? 'bi-car-front' : b.type === 'remote' ? 'bi-laptop' : 'bi-cup-hot'} me-1 text-primary"></i>${esc(nombre)}`, cuerpo + '</dl>');
     }

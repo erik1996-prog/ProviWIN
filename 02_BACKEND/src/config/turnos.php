@@ -13,6 +13,9 @@ function sgsCerrarTurnosVencidos(PDO $pdo): int
         $cierre = $a['fecha'] . ' 23:59:00';
         $pdo->beginTransaction();
         try {
+            // Caso VT iniciado y sin estado (2026-12-29): termina al cierre del turno; el caso sigue pendiente a su cargo
+            $pdo->prepare("UPDATE casos_vt_atenciones SET fin = :c, resultado = 'Sin estado: el turno se cerró solo'
+                WHERE supervisor_id = :s AND fin IS NULL AND inicio <= :c2")->execute([':c' => $cierre, ':c2' => $cierre, ':s' => $a['supervisor_id']]);
             // Pausas abiertas: terminan al cierre del turno
             $pdo->prepare("UPDATE asistencia_eventos SET fin_evento = :c, duracion_minutos = GREATEST(0, TIMESTAMPDIFF(MINUTE, inicio_evento, :c2))
                 WHERE asistencia_id = :id AND fin_evento IS NULL")->execute([':c' => $cierre, ':c2' => $cierre, ':id' => $a['id']]);
@@ -46,16 +49,20 @@ function sgsCerrarTurnosVencidos(PDO $pdo): int
 /**
  * Primera acción del turno (2026-10-08): la primera supervisión, reunión, capacitación, trabajo remoto o trabajo de
  * campo que el supervisor registra después de iniciar el turno. El almuerzo no cuenta como acción.
- * $eventos: filas de asistencia_eventos; $iniciosSupervision: timestamps de inicio de sus supervisiones del día.
+ * $eventos: filas de asistencia_eventos; $iniciosSupervision: timestamps de inicio de sus supervisiones del día;
+ * $iniciosCaso (2026-12-29): timestamps de cuando inició casos VT.
  * Devuelve ['tipo' => 'Supervisión', 'hora' => '08:42', 'minutos' => 27] o null si todavía no hay ninguna.
  */
-function sgsPrimeraAccion(string $inicioTurno, array $eventos, array $iniciosSupervision): ?array
+function sgsPrimeraAccion(string $inicioTurno, array $eventos, array $iniciosSupervision, array $iniciosCaso = []): ?array
 {
     $tInicio = strtotime($inicioTurno);
     $nombres = ['reunion' => 'Reunión', 'capacitacion' => 'Capacitación', 'remoto' => 'Trabajo remoto', 'campo' => 'Trabajo de campo'];
     $candidatas = [];
     foreach ($iniciosSupervision as $t) {
         if ($t && $t >= $tInicio) $candidatas[] = [(int)$t, 'Supervisión'];
+    }
+    foreach ($iniciosCaso as $t) {
+        if ($t && $t >= $tInicio) $candidatas[] = [(int)$t, 'Caso VT'];
     }
     foreach ($eventos as $e) {
         $t = strtotime((string)($e['inicio_evento'] ?? ''));

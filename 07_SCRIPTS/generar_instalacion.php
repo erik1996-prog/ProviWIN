@@ -60,6 +60,7 @@ $tablasSgs = [
     'casos_vt' => 'vacia',                 // 2026-12-24: casos de visita técnica (solicitudes de Back Office)
     'casos_vt_historial' => 'vacia',
     'casos_vt_receptores' => 'vacia',      // 2026-12-28: quién recibe la bandeja de Back Office (vacía = todos)
+    'casos_vt_atenciones' => 'vacia',      // 2026-12-29: cuándo el supervisor de campo atendió cada caso (línea de tiempo)
     'sgs_migracion' => 'vacia',
 ];
 // Filas de prueba que no viajan aunque la tabla lleve datos

@@ -116,6 +116,10 @@ principal al final; botones de solo ícono como `.sgs-btn-icono` con `title` y `
 </div>
 ```
 Todo de 40 px y alineado abajo; todo filtro tiene "Limpiar"; máximo 3–4 botones visibles (el resto en un menú).
+**Filtros sin botón «Filtrar»** (2026-12-29, regla del usuario): cada filtro se aplica solo al elegir o al dejar de escribir
+(espera de ~0,5 s). Un desplegable con **10 opciones o más** trae buscador solo (`sgs-opciones.js`, sección 86; sin buscador:
+`data-sin-buscar`). Para elegir varias: `<select class="form-select" multiple data-sgs-multiple data-plural="estados">` (sin
+marcar = «Todos»); si el programa cambia sus opciones o lo marcado, `window.sgsOpciones.refrescar(select)`.
 Patrón anterior `row g-3 sgs-toolbar-filters` (Dashboard, Cuadrillas, Línea de tiempo): pasarlo a este cuando se toquen.
 
 **Pestañas / segmentos**: `.sgs-segmented` compacto (no barras a todo el ancho). Si el padre es una tarjeta (flex en columna),

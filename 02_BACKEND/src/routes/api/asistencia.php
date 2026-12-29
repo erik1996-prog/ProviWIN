@@ -14,6 +14,7 @@ $pdo = Database::getConnection();
 require_once __DIR__ . '/../../config/turnos.php';
 require_once __DIR__ . '/../../config/lluvias.php';
 require_once __DIR__ . '/../../config/ausencias.php';
+require_once __DIR__ . '/../../config/casos_vt.php'; // 2026-12-29: casos VT iniciados (cierre de turno y Línea de tiempo)
 win_run_periodic_task('cierre-turnos', 300, static fn() => sgsCerrarTurnosVencidos($pdo)); // turnos olvidados: se cierran a las 23:59
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 Auth::requireCsrf();
@@ -264,6 +265,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'end') {
         echo json_encode(['status' => 'error', 'supervision_abierta' => (int)$sup['id'],
             'message' => 'No puede cerrar su turno: tiene la supervisión ' . $sup['codigo_supervision'] . ($sup['ticket_codigo'] ? ' (pedido ' . $sup['ticket_codigo'] . ')' : '')
                 . ' en proceso. Finalícela o cancélela primero.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    // 2026-12-29: tampoco con un caso VT iniciado y sin estado (el cierre automático de las 23:59 sí lo cierra)
+    if ($caso = sgsCasosVtAtencionAbierta($pdo, (int)$user['id'])) {
+        http_response_code(409);
+        echo json_encode(['status' => 'error', 'caso_abierto' => $caso['id'],
+            'message' => 'No puede cerrar su turno: está atendiendo el caso ' . $caso['codigo'] . '. Dé su estado o deje de atenderlo primero.'], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
@@ -571,6 +579,14 @@ if ($action === 'admin_summary') {
     $stmtIniSup = $pdo->prepare("SELECT supervisor_id, fecha_registro FROM supervisiones WHERE fecha_registro >= :desde AND fecha_registro < DATE_ADD(:hasta, INTERVAL 1 DAY)");
     $stmtIniSup->execute([':desde' => $fechaFiltro, ':hasta' => $fechaFiltro]);
     foreach ($stmtIniSup->fetchAll() as $row) $iniciosSupBySup[(int)$row['supervisor_id']][] = strtotime($row['fecha_registro']);
+    $iniciosCasoBySup = []; // 2026-12-29: también cuando inició un caso VT
+    $idsResumen = array_map('intval', array_column($listaSupervisores, 'id'));
+    if ($idsResumen) {
+        $stmtIniCaso = $pdo->prepare('SELECT supervisor_id, inicio FROM casos_vt_atenciones WHERE supervisor_id IN (' . implode(',', $idsResumen) . ')
+            AND inicio >= :desde AND inicio < DATE_ADD(:hasta, INTERVAL 1 DAY)');
+        $stmtIniCaso->execute([':desde' => $fechaFiltro, ':hasta' => $fechaFiltro]);
+        foreach ($stmtIniCaso->fetchAll() as $row) $iniciosCasoBySup[(int)$row['supervisor_id']][] = strtotime($row['inicio']);
+    }
 
     foreach ($listaSupervisores as $sup) {
         $supId = $sup['id'];
@@ -632,7 +648,7 @@ if ($action === 'admin_summary') {
             'evento_activo' => $eventoActivo,
             'minutos_almuerzo' => $minAlmuerzo,
             'minutos_reunion' => $minReunion,
-            'primera_accion' => $asist ? sgsPrimeraAccion($asist['inicio_turno'], $eventos, $iniciosSupBySup[(int)$supId] ?? []) : null,
+            'primera_accion' => $asist ? sgsPrimeraAccion($asist['inicio_turno'], $eventos, $iniciosSupBySup[(int)$supId] ?? [], $iniciosCasoBySup[(int)$supId] ?? []) : null,
             'eventos' => $eventos
         ];
     }
@@ -698,6 +714,7 @@ if ($action === 'timeline_diaria') {
     $asistenciasPorSupervisor = [];
     $eventosPorAsistencia = [];
     $supervisionesPorSupervisor = [];
+    $casosPorSupervisor = [];
     $supervisorIds = array_map('intval', array_column($listSupervisores, 'id'));
     if ($supervisorIds) {
         $idPlaceholders = [];
@@ -729,6 +746,14 @@ if ($action === 'timeline_diaria') {
         $stmtSupervisionesDia->execute($supervisionParams);
         foreach ($stmtSupervisionesDia->fetchAll() as $supervisionRow) {
             $supervisionesPorSupervisor[(int)$supervisionRow['supervisor_id']][] = $supervisionRow;
+        }
+        // Casos VT que atendió en el día (2026-12-29): de cuando los inició a cuando dio su estado
+        $stmtCasosDia = $pdo->prepare("SELECT a.caso_id, a.supervisor_id, a.inicio, a.fin, a.resultado, c.tipo, c.orden_id, c.distrito FROM casos_vt_atenciones a
+            JOIN casos_vt c ON c.id = a.caso_id WHERE a.supervisor_id IN ({$inClause}) AND a.inicio >= :timeline_inicio
+              AND a.inicio < DATE_ADD(:timeline_fin, INTERVAL 1 DAY) ORDER BY a.inicio ASC");
+        $stmtCasosDia->execute($supervisionParams);
+        foreach ($stmtCasosDia->fetchAll(PDO::FETCH_ASSOC) as $casoRow) {
+            $casosPorSupervisor[(int)$casoRow['supervisor_id']][] = $casoRow;
         }
     }
 
@@ -791,8 +816,9 @@ if ($action === 'timeline_diaria') {
             ];
         }
 
-        // Intercalar supervisiones y desplazamientos
+        // Intercalar supervisiones, casos VT y desplazamientos
         $listItems = [];
+        $trabajos = []; // supervisiones y casos VT del día: [inicio, fin (null = no registrado), índice en $listItems o null]
         $totalSupsCount = count($supervisiones);
 
         for ($i = 0; $i < $totalSupsCount; $i++) {
@@ -827,25 +853,7 @@ if ($action === 'timeline_diaria') {
                 'modalidad' => $curr['tipo_supervision_inicial'] ?? null,
             ];
 
-            // Traslado = desde el fin real de esta supervisión hasta el inicio de la siguiente (sin fin registrado, no se calcula)
-            $trasladoMin = 0;
-            if ($i < $totalSupsCount - 1 && $tFin !== null) {
-                $next = $supervisiones[$i + 1];
-                $tNextInicio = strtotime($next['fecha_registro']);
-                $trasladoMin = (int)round(max(0, $tNextInicio - $tFin) / 60);
-
-                if ($trasladoMin > 0) {
-                    $timelineBlocks[] = [
-                        'type' => 'travel',
-                        'duracion_minutos' => $trasladoMin,
-                        'title' => "{$trasladoMin} min de traslado",
-                        'color_class' => 'bg-warning text-dark fw-bold',
-                        'timestamp' => $tFin,
-                        'ts_inicio' => $tFin, 'ts_fin' => $tNextInicio,
-                    ];
-                }
-            }
-
+            $trabajos[] = [$tInicio, $tFin, count($listItems)];
             $listItems[] = [
                 'id' => $curr['id'],
                 'codigo' => $curr['codigo_supervision'],
@@ -853,10 +861,54 @@ if ($action === 'timeline_diaria') {
                 'hora_inicio' => date('H:i', $tInicio),
                 'hora_fin' => $tFin !== null ? date('H:i', $tFin) : null,
                 'duracion_minutos' => $duracionSupMin,
-                'desplazamiento_siguiente_minutos' => $trasladoMin,
+                'desplazamiento_siguiente_minutos' => 0, // se llena abajo con el traslado que sigue
                 'tecnico' => $curr['tecnico1_nombre'] ?? 'Personal Técnico',
                 'partner' => $curr['nombre_partner'] ?? ($sup['nombre_partner'] ?? 'WIN')
             ];
+        }
+
+        // Casos VT (2026-12-29): de cuando inició el caso a cuando dio su estado (o se cerró sin estado)
+        $casosDia = $casosPorSupervisor[(int)$supId] ?? [];
+        foreach ($casosDia as $cv) {
+            $tInicio = strtotime($cv['inicio']);
+            $tFin = $cv['fin'] !== null ? strtotime($cv['fin']) : null;
+            $timelineBlocks[] = [
+                'type' => 'caso',
+                'id' => (int)$cv['caso_id'],
+                'codigo' => sgsCasoVtTitulo(['id' => $cv['caso_id']] + $cv),
+                'tipo' => $cv['tipo'],
+                'distrito' => $cv['distrito'],
+                'estado' => $tFin !== null ? 'terminado' : 'en_curso',
+                'resultado' => $cv['resultado'],
+                'hora_inicio' => date('H:i', $tInicio),
+                'hora_fin' => $tFin !== null ? date('H:i', $tFin) : null,
+                'duracion_minutos' => $tFin !== null ? max(1, (int)round(($tFin - $tInicio) / 60))
+                    : ($fechaSel === date('Y-m-d') ? max(0, (int)round((time() - $tInicio) / 60)) : null),
+                'timestamp' => $tInicio,
+                'ts_inicio' => $tInicio, 'ts_fin' => $tFin,
+            ];
+            $trabajos[] = [$tInicio, $tFin, null];
+        }
+
+        // Traslado = desde que terminó lo anterior (supervisión o caso VT) hasta que empezó lo siguiente. Si lo anterior no tiene fin
+        // registrado, no se calcula; si dos se cruzan, cuenta el que termina más tarde.
+        usort($trabajos, static fn($a, $b) => $a[0] <=> $b[0]);
+        $finPrevio = null;
+        $duenoPrevio = null;
+        foreach ($trabajos as [$tIniTrabajo, $tFinTrabajo, $indice]) {
+            if ($finPrevio !== null && $tIniTrabajo > $finPrevio && ($trasladoMin = (int)round(($tIniTrabajo - $finPrevio) / 60)) > 0) {
+                $timelineBlocks[] = [
+                    'type' => 'travel',
+                    'duracion_minutos' => $trasladoMin,
+                    'title' => "{$trasladoMin} min de traslado",
+                    'color_class' => 'bg-warning text-dark fw-bold',
+                    'timestamp' => $finPrevio,
+                    'ts_inicio' => $finPrevio, 'ts_fin' => $tIniTrabajo,
+                ];
+                if ($duenoPrevio !== null) $listItems[$duenoPrevio]['desplazamiento_siguiente_minutos'] = $trasladoMin;
+            }
+            if ($tFinTrabajo === null) { $finPrevio = null; $duenoPrevio = null; }
+            elseif ($finPrevio === null || $tFinTrabajo > $finPrevio) { $finPrevio = $tFinTrabajo; $duenoPrevio = $indice; }
         }
 
         // Agregar eventos de pausas (Almuerzo / Reunión / Capacitación)
@@ -946,9 +998,11 @@ if ($action === 'timeline_diaria') {
             'timeline_blocks' => $timelineBlocks,
             'lluvias' => $lluvias,
             'total_supervisiones' => $totalSupsCount,
+            'total_casos' => count($casosDia),
             // Escala de horas (2026-10-13): inicio y fin reales del turno en segundos (fin null = sigue en turno).
             'turno_ts' => $asistencia && !$esLicencia ? ['inicio' => strtotime($asistencia['inicio_turno']), 'fin' => $asistencia['fin_turno'] ? strtotime($asistencia['fin_turno']) : null] : null,
-            'primera_accion' => $asistencia && !$esLicencia ? sgsPrimeraAccion($asistencia['inicio_turno'], $eventos, array_map(fn($x) => strtotime($x['fecha_registro']), $supervisiones)) : null
+            'primera_accion' => $asistencia && !$esLicencia ? sgsPrimeraAccion($asistencia['inicio_turno'], $eventos, array_map(fn($x) => strtotime($x['fecha_registro']), $supervisiones),
+                array_map(fn($x) => strtotime($x['inicio']), $casosDia)) : null
         ];
     }
 
@@ -959,6 +1013,7 @@ if ($action === 'timeline_diaria') {
         'ahora' => time(),
         'es_hoy' => $fechaSel === date('Y-m-d'),
         'puede_reabrir' => Auth::puede(Auth::PERM_TURNOS_REOPEN, $user),
+        'ver_casos' => Auth::puede(Auth::PERM_CASOS_VT_VIEW, $user), // 2026-12-29: enlace «Abrir caso» en la ventana del bloque
         'supervisores' => $resultTimeline
     ]);
     exit;

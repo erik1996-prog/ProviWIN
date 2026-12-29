@@ -8,7 +8,7 @@ O, si se prefiere por partes, ejecutar **en orden de número**, uno por uno: php
 Los scripts **no fijan el nombre de la base**. `01_crear_base.sql` solo hace falta si la base no existe; en un hosting la base se crea desde el panel y ese paso se omite.
 Cada tabla va después de las tablas de las que depende, por eso el orden importa. Cada archivo indica en su cabecera de cuáles depende.
 
-Se instalan **41 tablas**: con sus datos actuales (usuarios, permisos, partners, técnicos, vehículos, catálogos y penalidades) y **vacías** las de ingresos (supervisiones, observaciones, checklists, turnos, notificaciones).
+Se instalan **42 tablas**: con sus datos actuales (usuarios, permisos, partners, técnicos, vehículos, catálogos y penalidades) y **vacías** las de ingresos (supervisiones, observaciones, checklists, turnos, notificaciones).
 
 | Archivo | Tabla | Datos |
 |---|---|---|
@@ -22,7 +22,7 @@ Se instalan **41 tablas**: con sus datos actuales (usuarios, permisos, partners,
 | `08_tabla_sgs_migracion.sql` | `sgs_migracion`: Cambios de base de datos ya aplicados (los registra 07_SCRIPTS/migrar.php) | vacía |
 | `09_tabla_tipificaciones_cancelacion.sql` | `tipificaciones_cancelacion`: Motivos de cancelación (los del Excel de pendientes se agregan solos) | 35 registros |
 | `10_tabla_ubigeo.sql` | `ubigeo`: Departamentos, provincias y distritos de operación | 120 registros |
-| `11_tabla_vehiculos.sql` | `vehiculos`: Vehículos de las cuadrillas | 425 registros |
+| `11_tabla_vehiculos.sql` | `vehiculos`: Vehículos de las cuadrillas | 430 registros |
 | `12_tabla_partner_empresas.sql` | `partner_empresas`: Empresas para las que trabaja cada contrata (muchos a muchos) | 24 registros |
 | `13_tabla_perfil_asignables.sql` | `perfil_asignables`: Perfiles que puede asignar quien tiene el perfil | 46 registros |
 | `14_tabla_perfil_permisos.sql` | `perfil_permisos`: Permisos de cada perfil (Auth::permissionCatalog) | 317 registros |
@@ -40,25 +40,26 @@ Se instalan **41 tablas**: con sus datos actuales (usuarios, permisos, partners,
 | `26_tabla_usuario_departamentos_acceso.sql` | `usuario_departamentos_acceso`: Zonas adicionales que puede ver cada usuario | 17 registros |
 | `27_tabla_usuario_empresas.sql` | `usuario_empresas`: Empresas que puede supervisar cada usuario (por defecto WIN) | 31 registros |
 | `28_tabla_asistencia_eventos.sql` | `asistencia_eventos`: Pausas dentro del turno (almuerzo, reunión, capacitación) | vacía |
-| `29_tabla_casos_vt_historial.sql` | `casos_vt_historial`: Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) | vacía |
-| `30_tabla_examen_convocatoria_tecnicos.sql` | `examen_convocatoria_tecnicos`: Técnicos de cada link general de examen | vacía |
-| `31_tabla_examen_enlaces.sql` | `examen_enlaces`: Links de examen enviados a los técnicos | vacía |
-| `32_tabla_supervisiones.sql` | `supervisiones`: Supervisiones de campo y órdenes pendientes asignadas | vacía |
-| `33_tabla_checklist_vigente.sql` | `checklist_vigente`: Último estado de cada ítem del checklist técnico por cuadrilla (técnico líder) | vacía |
-| `34_tabla_checklists_tecnicos.sql` | `checklists_tecnicos`: Checklist de cuadrilla por supervisión | vacía |
-| `35_tabla_documentos_vencimiento.sql` | `documentos_vencimiento`: Vencimientos de la cuadrilla: SOAT, revisión técnica, extintor (vehículo) y brevete (técnico líder), con historial | vacía |
-| `36_tabla_examen_respuestas.sql` | `examen_respuestas`: Resultado de cada pregunta de los exámenes rendidos | vacía |
-| `37_tabla_observaciones_supervision.sql` | `observaciones_supervision`: Observaciones en campo, descargos del partner y plazos | vacía |
-| `38_tabla_rescate_seguimientos.sql` | `rescate_seguimientos`: Historial del rescate de cada pendiente (inicio, avances, reasignación y cierre) | vacía |
-| `39_tabla_supervision_coordenadas_historial.sql` | `supervision_coordenadas_historial`: Cambios de ubicación GPS de cada supervisión | vacía |
-| `40_tabla_supervision_estado_historial.sql` | `supervision_estado_historial`: Cambios de estado de cada supervisión (horas reales de inicio y fin) | vacía |
-| `41_tabla_checklist_respuestas.sql` | `checklist_respuestas`: Criterios evaluados en cada checklist | vacía |
-| `42_tabla_notificaciones.sql` | `notificaciones`: Avisos a los usuarios | vacía |
+| `29_tabla_casos_vt_atenciones.sql` | `casos_vt_atenciones`: Casos VT: cuándo el supervisor de campo atendió cada caso, para la línea de tiempo (2026-12-29) | vacía |
+| `30_tabla_casos_vt_historial.sql` | `casos_vt_historial`: Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) | vacía |
+| `31_tabla_examen_convocatoria_tecnicos.sql` | `examen_convocatoria_tecnicos`: Técnicos de cada link general de examen | vacía |
+| `32_tabla_examen_enlaces.sql` | `examen_enlaces`: Links de examen enviados a los técnicos | vacía |
+| `33_tabla_supervisiones.sql` | `supervisiones`: Supervisiones de campo y órdenes pendientes asignadas | vacía |
+| `34_tabla_checklist_vigente.sql` | `checklist_vigente`: Último estado de cada ítem del checklist técnico por cuadrilla (técnico líder) | vacía |
+| `35_tabla_checklists_tecnicos.sql` | `checklists_tecnicos`: Checklist de cuadrilla por supervisión | vacía |
+| `36_tabla_documentos_vencimiento.sql` | `documentos_vencimiento`: Vencimientos de la cuadrilla: SOAT, revisión técnica, extintor (vehículo) y brevete (técnico líder), con historial | vacía |
+| `37_tabla_examen_respuestas.sql` | `examen_respuestas`: Resultado de cada pregunta de los exámenes rendidos | vacía |
+| `38_tabla_observaciones_supervision.sql` | `observaciones_supervision`: Observaciones en campo, descargos del partner y plazos | vacía |
+| `39_tabla_rescate_seguimientos.sql` | `rescate_seguimientos`: Historial del rescate de cada pendiente (inicio, avances, reasignación y cierre) | vacía |
+| `40_tabla_supervision_coordenadas_historial.sql` | `supervision_coordenadas_historial`: Cambios de ubicación GPS de cada supervisión | vacía |
+| `41_tabla_supervision_estado_historial.sql` | `supervision_estado_historial`: Cambios de estado de cada supervisión (horas reales de inicio y fin) | vacía |
+| `42_tabla_checklist_respuestas.sql` | `checklist_respuestas`: Criterios evaluados en cada checklist | vacía |
+| `43_tabla_notificaciones.sql` | `notificaciones`: Avisos a los usuarios | vacía |
 
 Si la base no trae ningún administrador, crear el primero (no es SQL), desde la carpeta del sistema:
 `php 07_SCRIPTS/crear_administrador.php <DNI> <usuario> <correo> "<Nombres>" "<Apellidos>"`
 
-**Verificar:** `php 07_SCRIPTS/auditar_bd.php` → 41 tablas y ALTO: 0.
+**Verificar:** `php 07_SCRIPTS/auditar_bd.php` → 42 tablas y ALTO: 0.
 
 **Importante:** solo para una base **nueva**. En una base con datos, los cambios se aplican con `php 07_SCRIPTS/migrar.php`.
 Los `.sql` de esta carpeta llevan datos reales (usuarios, DNI) y no se suben a git. Se regeneran con `php 07_SCRIPTS/generar_instalacion.php`.

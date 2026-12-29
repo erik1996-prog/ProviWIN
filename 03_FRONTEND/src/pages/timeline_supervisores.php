@@ -50,6 +50,7 @@ $user = Auth::getLoggedInUser();
             <span><i class="sw is-turno"></i>Turno</span>
             <span><i class="sw sgs-gantt-blk is-sup-fin"></i>Supervisión finalizada</span>
             <span><i class="sw sgs-gantt-blk is-sup-curso"></i>Supervisión en curso</span>
+            <span><i class="sw sgs-gantt-blk is-caso"></i>Caso VT</span>
             <span><i class="sw sgs-gantt-blk is-traslado"></i>Traslado</span>
             <span><i class="sw sgs-gantt-blk is-pausa"></i>Almuerzo, reunión o capacitación</span>
             <span><i class="sw sgs-gantt-blk is-remoto"></i>Trabajo remoto</span>

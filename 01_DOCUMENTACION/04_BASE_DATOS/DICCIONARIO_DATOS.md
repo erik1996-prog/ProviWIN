@@ -1,6 +1,6 @@
 # Diccionario de datos — SGS
 
-Generado por `07_SCRIPTS/generar_instalacion.php` el 2026-12-28 desde la base. **No editar a mano**: la descripción de cada tabla es su comentario en la base.
+Generado por `07_SCRIPTS/generar_instalacion.php` el 2026-12-29 desde la base. **No editar a mano**: la descripción de cada tabla es su comentario en la base.
 Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 
 | # | Tabla | Para qué sirve | En la instalación |
@@ -14,7 +14,7 @@ Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 | 7 | [`sgs_migracion`](#sgs_migracion) | Cambios de base de datos ya aplicados (los registra 07_SCRIPTS/migrar.php) | vacía |
 | 8 | [`tipificaciones_cancelacion`](#tipificaciones_cancelacion) | Motivos de cancelación (los del Excel de pendientes se agregan solos) | 35 registros |
 | 9 | [`ubigeo`](#ubigeo) | Departamentos, provincias y distritos de operación | 120 registros |
-| 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 425 registros |
+| 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 430 registros |
 | 11 | [`partner_empresas`](#partner_empresas) | Empresas para las que trabaja cada contrata (muchos a muchos) | 24 registros |
 | 12 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 46 registros |
 | 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 317 registros |
@@ -32,20 +32,21 @@ Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 | 25 | [`usuario_departamentos_acceso`](#usuario_departamentos_acceso) | Zonas adicionales que puede ver cada usuario | 17 registros |
 | 26 | [`usuario_empresas`](#usuario_empresas) | Empresas que puede supervisar cada usuario (por defecto WIN) | 31 registros |
 | 27 | [`asistencia_eventos`](#asistencia_eventos) | Pausas dentro del turno (almuerzo, reunión, capacitación) | vacía |
-| 28 | [`casos_vt_historial`](#casos_vt_historial) | Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) | vacía |
-| 29 | [`examen_convocatoria_tecnicos`](#examen_convocatoria_tecnicos) | Técnicos de cada link general de examen | vacía |
-| 30 | [`examen_enlaces`](#examen_enlaces) | Links de examen enviados a los técnicos | vacía |
-| 31 | [`supervisiones`](#supervisiones) | Supervisiones de campo y órdenes pendientes asignadas | vacía |
-| 32 | [`checklist_vigente`](#checklist_vigente) | Último estado de cada ítem del checklist técnico por cuadrilla (técnico líder) | vacía |
-| 33 | [`checklists_tecnicos`](#checklists_tecnicos) | Checklist de cuadrilla por supervisión | vacía |
-| 34 | [`documentos_vencimiento`](#documentos_vencimiento) | Vencimientos de la cuadrilla: SOAT, revisión técnica, extintor (vehículo) y brevete (técnico líder), con historial | vacía |
-| 35 | [`examen_respuestas`](#examen_respuestas) | Resultado de cada pregunta de los exámenes rendidos | vacía |
-| 36 | [`observaciones_supervision`](#observaciones_supervision) | Observaciones en campo, descargos del partner y plazos | vacía |
-| 37 | [`rescate_seguimientos`](#rescate_seguimientos) | Historial del rescate de cada pendiente (inicio, avances, reasignación y cierre) | vacía |
-| 38 | [`supervision_coordenadas_historial`](#supervision_coordenadas_historial) | Cambios de ubicación GPS de cada supervisión | vacía |
-| 39 | [`supervision_estado_historial`](#supervision_estado_historial) | Cambios de estado de cada supervisión (horas reales de inicio y fin) | vacía |
-| 40 | [`checklist_respuestas`](#checklist_respuestas) | Criterios evaluados en cada checklist | vacía |
-| 41 | [`notificaciones`](#notificaciones) | Avisos a los usuarios | vacía |
+| 28 | [`casos_vt_atenciones`](#casos_vt_atenciones) | Casos VT: cuándo el supervisor de campo atendió cada caso, para la línea de tiempo (2026-12-29) | vacía |
+| 29 | [`casos_vt_historial`](#casos_vt_historial) | Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) | vacía |
+| 30 | [`examen_convocatoria_tecnicos`](#examen_convocatoria_tecnicos) | Técnicos de cada link general de examen | vacía |
+| 31 | [`examen_enlaces`](#examen_enlaces) | Links de examen enviados a los técnicos | vacía |
+| 32 | [`supervisiones`](#supervisiones) | Supervisiones de campo y órdenes pendientes asignadas | vacía |
+| 33 | [`checklist_vigente`](#checklist_vigente) | Último estado de cada ítem del checklist técnico por cuadrilla (técnico líder) | vacía |
+| 34 | [`checklists_tecnicos`](#checklists_tecnicos) | Checklist de cuadrilla por supervisión | vacía |
+| 35 | [`documentos_vencimiento`](#documentos_vencimiento) | Vencimientos de la cuadrilla: SOAT, revisión técnica, extintor (vehículo) y brevete (técnico líder), con historial | vacía |
+| 36 | [`examen_respuestas`](#examen_respuestas) | Resultado de cada pregunta de los exámenes rendidos | vacía |
+| 37 | [`observaciones_supervision`](#observaciones_supervision) | Observaciones en campo, descargos del partner y plazos | vacía |
+| 38 | [`rescate_seguimientos`](#rescate_seguimientos) | Historial del rescate de cada pendiente (inicio, avances, reasignación y cierre) | vacía |
+| 39 | [`supervision_coordenadas_historial`](#supervision_coordenadas_historial) | Cambios de ubicación GPS de cada supervisión | vacía |
+| 40 | [`supervision_estado_historial`](#supervision_estado_historial) | Cambios de estado de cada supervisión (horas reales de inicio y fin) | vacía |
+| 41 | [`checklist_respuestas`](#checklist_respuestas) | Criterios evaluados en cada checklist | vacía |
+| 42 | [`notificaciones`](#notificaciones) | Avisos a los usuarios | vacía |
 
 ### `catalogo_trabajos`
 Listas que se eligen en las pantallas: trabajos de Postventa, solución aplicada / cierre técnico y listas de Casos de visita técnica
@@ -446,6 +447,18 @@ Pausas dentro del turno (almuerzo, reunión, capacitación) · Depende de: `asis
 | `latitud` | varchar(50) | sí |  |  |
 | `longitud` | varchar(50) | sí |  |  |
 | `created_at` | datetime | sí |  |  |
+
+### `casos_vt_atenciones`
+Casos VT: cuándo el supervisor de campo atendió cada caso, para la línea de tiempo (2026-12-29) · Depende de: `casos_vt`, `usuarios`
+
+| Columna | Tipo | Nulo | Clave | Descripción |
+|---|---|---|---|---|
+| `id` | int(11) | no | PK |  |
+| `caso_id` | int(11) | no | FK → `casos_vt` | Caso VT atendido |
+| `supervisor_id` | int(11) | no | FK → `usuarios` | Supervisor de campo que lo atendió |
+| `inicio` | datetime | no |  | Cuándo inició el caso (botón «Iniciar caso») |
+| `fin` | datetime | sí |  | Cuándo terminó; NULL = lo sigue atendiendo |
+| `resultado` | varchar(80) | sí |  | Estado de campo con que terminó, o por qué se cerró sin estado |
 
 ### `casos_vt_historial`
 Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) · Depende de: `casos_vt`, `usuarios`

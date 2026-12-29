@@ -1,6 +1,6 @@
 -- 04_DATABASE/03_ESTRUCTURA/esquema_completo.sql
--- Estructura de SGS: 41 tablas en orden de dependencias, sin datos ni DROP.
--- Generado por 07_SCRIPTS/generar_instalacion.php el 2026-12-28. No editar a mano: los cambios van como migración en 02_CAMBIOS.
+-- Estructura de SGS: 42 tablas en orden de dependencias, sin datos ni DROP.
+-- Generado por 07_SCRIPTS/generar_instalacion.php el 2026-12-29. No editar a mano: los cambios van como migración en 02_CAMBIOS.
 
 SET NAMES utf8mb4;
 
@@ -467,6 +467,21 @@ CREATE TABLE IF NOT EXISTS `asistencia_eventos` (
   KEY `idx_asistencia_eventos_asistencia_id_inicio_evento` (`asistencia_id`,`inicio_evento`),
   CONSTRAINT `fk_asistencia_eventos_asistencia_id` FOREIGN KEY (`asistencia_id`) REFERENCES `asistencia_supervisores` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Pausas dentro del turno (almuerzo, reunión, capacitación)';
+
+-- Tabla `casos_vt_atenciones`: Casos VT: cuándo el supervisor de campo atendió cada caso, para la línea de tiempo (2026-12-29) (depende de: casos_vt, usuarios)
+CREATE TABLE IF NOT EXISTS `casos_vt_atenciones` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `caso_id` int(11) NOT NULL COMMENT 'Caso VT atendido',
+  `supervisor_id` int(11) NOT NULL COMMENT 'Supervisor de campo que lo atendió',
+  `inicio` datetime NOT NULL COMMENT 'Cuándo inició el caso (botón «Iniciar caso»)',
+  `fin` datetime DEFAULT NULL COMMENT 'Cuándo terminó; NULL = lo sigue atendiendo',
+  `resultado` varchar(80) DEFAULT NULL COMMENT 'Estado de campo con que terminó, o por qué se cerró sin estado',
+  PRIMARY KEY (`id`),
+  KEY `idx_casos_vt_atenciones_supervisor_inicio` (`supervisor_id`,`inicio`),
+  KEY `idx_casos_vt_atenciones_caso_fin` (`caso_id`,`fin`),
+  CONSTRAINT `fk_casos_vt_atenciones_caso_id` FOREIGN KEY (`caso_id`) REFERENCES `casos_vt` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_casos_vt_atenciones_supervisor_id` FOREIGN KEY (`supervisor_id`) REFERENCES `usuarios` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Casos VT: cuándo el supervisor de campo atendió cada caso, para la línea de tiempo (2026-12-29)';
 
 -- Tabla `casos_vt_historial`: Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) (depende de: casos_vt, usuarios)
 CREATE TABLE IF NOT EXISTS `casos_vt_historial` (

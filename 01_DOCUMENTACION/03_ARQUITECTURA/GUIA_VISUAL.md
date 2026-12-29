@@ -50,6 +50,9 @@ Bootstrap está alineado a esta paleta: `btn-*`, `badge bg-*`, `alert-*` y `text
 | Tabla | `.table.table-hover` | Encabezado neutro en mayúsculas pequeñas; hover gris muy claro |
 | Modal | `.modal` | Encabezado blanco con línea naranja de 2 px; el visor de fotos sigue oscuro |
 | Menú lateral | `layouts/sidebar.php` → `$menuGroups` | Naranja, grupos Panel · Supervisión · Observaciones · Administración; cuenta fija abajo |
+| Desplegable largo (2026-12-29) | cualquier `select` con 10 opciones o más (`sgs-opciones.js`); sin buscador: `data-sin-buscar` | Lista con buscador, sin tildes ni mayúsculas |
+| Filtro de varias opciones | `select.form-select[multiple][data-sgs-multiple][data-plural]` | Desplegable con casillas; sin marcar = «Todos» |
+| Caso VT en atención | `badge sgs-badge-caso`, bloque `.sgs-gantt-blk.is-caso` (tokens `--sgs-caso*`) | Morado suave con ícono de casa |
 
 ## Reglas
 1. Nunca escribir `#hex` ni `style="..."` nuevos en una pantalla: usar `var(--sgs-*)` y clases.
@@ -58,3 +61,4 @@ Bootstrap está alineado a esta paleta: `btn-*`, `badge bg-*`, `alert-*` y `text
 4. Sin dato: "—". Opciones vacías: "Todos los…" o "Seleccione…", nunca "-- … --".
 5. No reescribir textos que son datos (estados guardados, `<option>` sin `value`).
 6. Antes de publicar: `design_lint.php`, `smoke_pages.php`, `check_inline_js.php` y revisión a 1366 px y 375 px.
+7. Los filtros se aplican solos al elegir o al dejar de escribir: no se agrega un botón «Filtrar» ni «Aplicar».

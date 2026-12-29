@@ -90,7 +90,6 @@ $colores = [
         <h5 class="mb-3"><i class="bi bi-hand-index me-2 text-primary"></i>Botones</h5>
         <div class="d-flex flex-wrap gap-2 mb-3">
           <button type="button" class="btn btn-win"><i class="bi bi-plus-lg me-1"></i>Nuevo usuario</button>
-          <button type="button" class="btn btn-outline-secondary"><i class="bi bi-funnel me-1"></i>Filtrar</button>
           <button type="button" class="btn btn-outline-secondary"><i class="bi bi-x-lg me-1"></i>Limpiar</button>
           <button type="button" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Eliminar</button>
         </div>
@@ -100,6 +99,7 @@ $colores = [
         <div class="d-flex flex-wrap gap-2">
           <span class="badge bg-success">Activo</span><span class="badge bg-warning">En plazo</span><span class="badge bg-danger">Vencida</span>
           <span class="badge bg-primary">Supervisor</span><span class="badge bg-dark">Administrador</span><span class="badge bg-secondary">Inactivo</span>
+          <span class="badge sgs-badge-caso"><i class="bi bi-house-door me-1" aria-hidden="true"></i>En atención</span>
         </div>
         <hr>
         <h5 class="mb-3"><i class="bi bi-calendar3 me-2 text-primary"></i>Códigos de asistencia</h5>
@@ -119,11 +119,15 @@ $colores = [
       <div class="card p-3 p-md-4 h-100">
         <h5 class="mb-3"><i class="bi bi-ui-radios me-2 text-primary"></i>Formularios y filtros</h5>
         <div class="row g-3">
-          <div class="col-md-6"><label class="form-label" for="gdeDep">Departamento</label><select class="form-select" id="gdeDep"><option value="">Todos los departamentos</option><option>PIURA</option></select></div>
+          <div class="col-md-6"><label class="form-label" for="gdeDep">Departamento</label><select class="form-select" id="gdeDep"><option value="">Todos los departamentos</option><?php foreach (['AMAZONAS', 'ÁNCASH', 'APURÍMAC', 'AREQUIPA', 'AYACUCHO', 'CAJAMARCA', 'CUSCO', 'HUÁNUCO', 'ICA', 'JUNÍN', 'LA LIBERTAD', 'LIMA', 'PIURA', 'PUNO'] as $gdeD): ?><option><?= $gdeD ?></option><?php endforeach; ?></select></div>
+          <div class="col-md-6"><label class="form-label" for="gdeEstados">Estado (varias opciones)</label><select class="form-select" id="gdeEstados" multiple data-sgs-multiple data-plural="estados"><option>Por revisar</option><option>Pendiente en campo</option><option>Por validar</option><option>Atendido</option></select></div>
           <div class="col-md-6"><label class="form-label" for="gdeFecha">Desde</label><input class="form-control" type="date" id="gdeFecha"></div>
           <div class="col-12"><label class="form-label" for="gdeTxt">Buscar</label><input class="form-control" id="gdeTxt" placeholder="Nombre, usuario o DNI"></div>
         </div>
-        <div class="small text-muted mt-3">Etiqueta siempre visible arriba del campo. Opción vacía: "Todos los…" o "Seleccione…".</div>
+        <div class="small text-muted mt-3">Etiqueta siempre visible arriba del campo. Opción vacía: "Todos los…" o "Seleccione…".
+          Los filtros se aplican solos al elegir o al dejar de escribir: sin botón «Filtrar». Un desplegable con 10 opciones o más trae
+          buscador (sin tildes ni mayúsculas); para dejarlo sin buscador, <code>data-sin-buscar</code>. Para elegir varias:
+          <code>multiple data-sgs-multiple data-plural="estados"</code> (sin marcar = Todos). Sección 86 y <code>sgs-opciones.js</code>.</div>
       </div>
     </div>
 

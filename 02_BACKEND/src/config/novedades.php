@@ -139,6 +139,17 @@ function sgsNovedades(): array {
         ['id' => 45, 'fecha' => '2026-12-28', 'icono' => 'bi-eye', 'titulo' => 'Ver como su equipo',
          'texto' => 'En Usuarios y perfiles, el ojo junto a cada persona de tu equipo te muestra el sistema como lo ve ella, solo para mirar: no se guarda nada y queda registrado. Para volver, toca «Volver a mi cuenta» en la franja de arriba.',
          'url' => 'index.php?page=usuarios', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_USERS_VER_COMO, $u)],
+        // 2026-12-29: el supervisor de campo inicia el caso (Línea de tiempo); filtros de varias opciones y desplegables con buscador
+        ['id' => 46, 'fecha' => '2026-12-29', 'icono' => 'bi-play-circle', 'titulo' => 'Inicia el caso al atenderlo',
+         'texto' => 'En Casos VT, cuando vayas a atender un caso toca «Iniciar caso»: queda en tu Línea de tiempo y escritorio ve que lo estás atendiendo. Al terminar das su estado y el caso se cierra. Es uno a la vez y con tu turno iniciado; para cerrar tu turno, primero da su estado o deja de atenderlo.',
+         'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u) && !Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u)],
+        ['id' => 47, 'fecha' => '2026-12-29', 'icono' => 'bi-house-door', 'titulo' => 'Ves qué caso atiende cada supervisor',
+         'texto' => 'Cuando el supervisor de campo inicia un caso, en el Tablero de supervisores sale «En caso VT» con el caso y desde qué hora, y en la Línea de tiempo el caso es un bloque morado, de cuando lo inició a cuando dio su estado. El traslado se cuenta entre supervisiones y casos.',
+         'url' => 'index.php?page=timeline_supervisores', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_TIMELINE_VIEW, $u)
+             || Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u)],
+        ['id' => 48, 'fecha' => '2026-12-29', 'icono' => 'bi-funnel', 'titulo' => 'Filtros más rápidos',
+         'texto' => 'Los filtros se aplican solos al elegir o al dejar de escribir, sin botón «Filtrar». Los desplegables con muchas opciones traen un buscador, y en Casos VT eliges varios estados, supervisores o personas a la vez.',
+         'url' => 'index.php', 'puede' => static fn(array $u): bool => true],
     ];
 }
 
