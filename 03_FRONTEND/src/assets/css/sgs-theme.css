@@ -4665,3 +4665,24 @@ button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-wei
     border-radius: var(--sgs-radius-sm); background: var(--sgs-surface-alt); color: var(--sgs-ink-2); font-size: 12.5px; line-height: 1.5; }
 .cvt-phoenix-texto { flex: 1 1 240px; }
 .cvt-phoenix .btn { margin-left: auto; }
+
+/* 88. Casos VT: el cuadro entra completo (2026-12-30, pedido del usuario: «ordenar para que alcance todo en un cuadro bien
+   ordenadito»). 6 columnas con encabezados cortos y anchos fijos en porcentaje: ocupa el ancho de la pantalla sin moverse de
+   lado, los textos y las insignias se parten en líneas y todo arranca arriba. En celular sigue en tarjetas (sección 37): cada
+   celda es un bloque, con la etiqueta arriba a la izquierda. */
+@media (min-width: 768px) {
+    .cvt-tabla { table-layout: fixed; min-width: 720px; }
+    .cvt-tabla thead th { white-space: normal; }
+    .cvt-tabla .cvt-c-caso { width: 16%; }
+    .cvt-tabla .cvt-c-tipo { width: 18%; }
+    .cvt-tabla .cvt-c-cliente { width: 20%; }
+    .cvt-tabla .cvt-c-escritorio { width: 15%; }
+    .cvt-tabla .cvt-c-campo { width: 17%; }
+    .cvt-tabla .cvt-c-ot { width: 14%; }
+}
+@media (max-width: 767.98px) {
+    .cvt-tabla td[data-label] { align-items: flex-start; }
+    .cvt-tabla td[data-label] > div { min-width: 0; }
+}
+.cvt-tabla > tbody > tr > td { vertical-align: top; overflow-wrap: anywhere; line-height: 1.4; }
+.cvt-tabla td .badge { white-space: normal; text-align: left; }

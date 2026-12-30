@@ -54,7 +54,8 @@
     const celdaCaso = (c) => `<button type="button" class="btn btn-link p-0 cvt-link" data-cvt-ver="${c.id}">${esc(c.codigo)}</button>`
         + (c.tipo === 'Back Office'
             ? `<small class="d-block">${esc(c.solicitante_nombre)}</small><small class="d-block text-muted">DNI ${esc(c.solicitante_dni)}</small>`
-            : `<small class="d-block">${esc(c.ticket || 'Sin ticket')}</small><small class="d-block text-muted">${esc([c.partner, c.cuadrilla].filter(Boolean).join(', ') || '—')}</small>`);
+            : `<small class="d-block">${esc(c.ticket || 'Sin ticket')}</small><small class="d-block text-muted">${esc([c.partner, c.cuadrilla].filter(Boolean).join(', ') || '—')}</small>`)
+        + `<small class="d-block text-muted">Registró ${esc(c.registrado_por)} · ${fechaHora(c.fecha_registro)}</small>`;
     // Columna «Estado OT» (2026-12-29, pedido del usuario: «que parezca una columna más como estado OT»): estado, desde cuándo y la OT
     const celdaOt = (c) => {
         const ph = c.phoenix;
@@ -72,10 +73,10 @@
         if (!c.supervisor) return '<span class="text-muted">Sin asignar</span>';
         const s = supervisor(c.supervisor_id);
         return `<div class="fw-bold">${esc(c.supervisor)}</div>`
-            + (P.gestionar || P.todos ? `<small class="d-block text-muted">Último registro: ${esc(ubicTexto(s))}</small>${s?.ultimo ? mapa(s.ultimo.coordenada) : ''}` : '');
+            // en el cuadro, solo el lugar y hace cuánto (2026-12-30): la dirección completa está en la ventana del caso y en «Ver mapa»
+            + (P.gestionar || P.todos ? `<small class="d-block text-muted">Último registro: ${s?.ultimo ? `${esc(s.ultimo.lugar)} (${hace(s.ultimo.minutos)})` : 'sin registros hoy'}</small>${s?.ultimo ? mapa(s.ultimo.coordenada) : ''}` : '');
     };
-    const celdaCampo = (c) => {
-        if (c.estado_escritorio !== D.derivado) return '<span class="text-muted">No aplica</span>';
+    const estadoCampo = (c) => { // de un caso derivado a campo
         if (c.estado_campo === 'En validación') return insignia('En validación', 'warning');
         let h = c.estado_campo ? insignia(c.estado_campo, COLOR[c.estado_campo] || 'primary')
             : c.atencion_inicio ? `${enAtencion}<small class="d-block">Desde las ${desde(c.atencion_inicio)}</small>` : insignia('Pendiente de atención', 'warning');
@@ -85,20 +86,21 @@
         } else if (c.devuelto) h += '<small class="d-block text-danger">Devuelto por escritorio</small>';
         if (c.fecha_visita_campo) h += `<small class="d-block">Visita: ${fecha(c.fecha_visita_campo)}</small>`;
         if (c.autorizacion_campo) h += `<small class="d-block text-muted">${esc(c.autorizacion_campo)}</small>`;
-        if (c.puede.iniciar) h += `<button type="button" class="btn btn-win btn-sm d-block mt-1" data-cvt-iniciar="${c.id}"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>Iniciar caso</button>`;
+        if (c.puede.iniciar) h += `<div class="mt-1"><button type="button" class="btn btn-win btn-sm" data-cvt-iniciar="${c.id}"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>Iniciar caso</button></div>`;
         return h;
     };
-    const COLUMNAS = P.solo_bo ? 7 : 8; // Back Office no tiene «Estado OT» (sus casos no tienen ticket)
-    const fila = (c) => `<tr>
-        <td data-label="Caso">${celdaCaso(c)}</td>
-        ${P.solo_bo ? '' : `<td data-label="Estado OT">${celdaOt(c)}</td>`}
-        <td data-label="Tipo y motivo"><div class="fw-bold">${esc(c.tipo)}</div><small>${esc(causa(c))}</small></td>
-        <td data-label="Cliente"><div class="fw-bold">${esc(c.distrito)}</div><small class="d-block text-muted">${esc(c.direccion)}</small>${mapa(c.coordenada)}</td>
-        <td data-label="Registro"><div>${esc(c.registrado_por)}</div><small class="text-muted">${fechaHora(c.fecha_registro)}</small></td>
-        <td data-label="Escritorio">${celdaEscritorio(c)}</td>
-        <td data-label="Supervisor">${celdaSupervisor(c)}</td>
-        <td data-label="Campo">${celdaCampo(c)}</td>
-    </tr>`;
+    // «Campo» (2026-12-30): el supervisor y el estado de campo en una sola columna
+    const celdaCampo = (c) => (c.estado_escritorio === D.derivado ? `${celdaSupervisor(c)}<div class="mt-1">${estadoCampo(c)}</div>`
+        : c.supervisor ? celdaSupervisor(c) : '<span class="text-muted">No aplica</span>');
+    // Cuadro de 6 columnas (2026-12-30, pedido del usuario: «ordenar para que alcance todo en un cuadro bien ordenadito»; estilos en la
+    // sección 88): el registro va en «Caso» y los tres estados (escritorio, campo y Phoenix) seguidos al final. Cada celda es un solo
+    // bloque: en celular, la etiqueta a la izquierda y el bloque a la derecha.
+    const COLUMNAS = P.solo_bo ? 5 : 6; // Back Office no tiene «Estado OT» (sus casos no tienen ticket)
+    const celda = (etiqueta, html) => `<td data-label="${etiqueta}"><div>${html}</div></td>`;
+    const fila = (c) => `<tr>${celda('Caso', celdaCaso(c))}`
+        + celda('Tipo y motivo', `<div class="fw-bold">${esc(c.tipo)}</div><small>${esc(causa(c))}</small>`)
+        + celda('Cliente', `<div class="fw-bold">${esc(c.distrito)}</div><small class="d-block text-muted">${esc(c.direccion)}</small>${mapa(c.coordenada)}`)
+        + celda('Escritorio', celdaEscritorio(c)) + celda('Campo', celdaCampo(c)) + (P.solo_bo ? '' : celda('Estado OT', celdaOt(c))) + '</tr>';
     const FILTROS = [['estado', 'cvtFiltroEstado'], ['supervisor', 'cvtFiltroSup'], ['registrado', 'cvtFiltroReg']];
     const hayFiltros = () => !!($('cvtBuscar').value.trim() || FILTROS.some(([, id]) => elegidos(id).length));
     const vacio = () => (hayFiltros() ? 'Ningún caso coincide con los filtros.' : P.solo_bo ? 'Aún no registras solicitudes.'

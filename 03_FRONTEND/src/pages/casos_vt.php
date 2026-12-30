@@ -84,10 +84,10 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
         </div>
         <div class="card p-0 overflow-hidden">
             <div class="table-responsive">
-                <table class="table table-hover mb-0 align-middle sgs-tabla-tarjetas cvt-tabla">
-                    <?php // 2026-12-29: «Estado OT» = estado en Phoenix de la última orden del ticket (Back Office no la tiene: sus casos no tienen ticket) ?>
-                    <thead><tr><th>Caso</th><?php if (!$cvt['solo_bo']): ?><th>Estado OT</th><?php endif; ?><th>Tipo de VT y motivo</th><th>Ubicación del cliente</th><th>Registro</th><th>Estado de escritorio</th><th>Supervisor de campo</th><th>Estado de campo</th></tr></thead>
-                    <tbody id="cvtLista"><tr><td colspan="<?= $cvt['solo_bo'] ? 7 : 8 ?>" class="text-muted">Cargando…</td></tr></tbody>
+                <table class="table table-hover mb-0 sgs-tabla-tarjetas cvt-tabla">
+                    <?php // 2026-12-30: 6 columnas para que el cuadro entre completo (sección 88). «Estado OT» = estado en Phoenix de la última orden del ticket; Back Office no la tiene (sus casos no tienen ticket) ?>
+                    <thead><tr><th class="cvt-c-caso">Caso</th><th class="cvt-c-tipo">Tipo y motivo</th><th class="cvt-c-cliente">Cliente</th><th class="cvt-c-escritorio">Escritorio</th><th class="cvt-c-campo">Campo</th><?php if (!$cvt['solo_bo']): ?><th class="cvt-c-ot">Estado OT</th><?php endif; ?></tr></thead>
+                    <tbody id="cvtLista"><tr><td colspan="<?= $cvt['solo_bo'] ? 5 : 6 ?>" class="text-muted">Cargando…</td></tr></tbody>
                 </table>
             </div>
             <div class="p-3 text-center d-none" id="cvtMasCaja"><button type="button" class="btn btn-outline-secondary" id="cvtMas">Cargar más</button></div>
