@@ -203,6 +203,7 @@ $needsLeaflet = $page === 'admin_dashboard'
 
     <script src="<?= $assets ?>/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
     <script src="<?= $assets ?>/js/main.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
+    <script src="<?= $assets ?>/js/sgs-menu.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php // 2026-12-30: menú en dos niveles (barra y panel) ?>
     <script src="<?= $assets ?>/js/sgs-opciones.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php // 2026-12-29: listas con buscador y filtros de varias opciones ?>
     <script src="<?= $assets ?>/js/app-instalable.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
     <?php if ($abreApp): ?><script src="<?= $assets ?>/js/bienvenida.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>

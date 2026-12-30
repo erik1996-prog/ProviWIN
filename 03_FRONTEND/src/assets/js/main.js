@@ -63,10 +63,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function normalizeSidebarForViewport() {
         if (!sidebar) return;
         if (window.innerWidth < 992) {
-            sidebar.classList.remove('collapsed');
             sidebarToggleMobile?.setAttribute('aria-expanded', String(sidebar.classList.contains('active')));
         } else {
-            sidebar.classList.remove('collapsed');
             sidebar.classList.remove('active');
             sidebarOverlay?.classList.remove('active');
             sidebarToggleMobile?.setAttribute('aria-expanded', 'true');

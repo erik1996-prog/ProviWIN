@@ -169,6 +169,10 @@ function sgsNovedades(): array {
         ['id' => 51, 'fecha' => '2026-12-30', 'icono' => 'bi-file-earmark-excel', 'titulo' => 'Excel de lluvias por mes o por fechas',
          'texto' => 'En Clima, «Descargar Excel» ahora te deja elegir un mes o un rango de fechas (hasta 93 días). Sale en dos hojas: la matriz de lluvias (zonas a la izquierda, días arriba y las horas de lluvia de cada día, con el total por zona) y el detalle de cada lluvia.',
          'url' => 'index.php?page=dashboard_lluvias', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CLIMA_VIEW, $u)],
+        // 2026-12-30: menú en dos niveles, para todos en la web; en la app Android el menú es el de la app (no cambia), así que allí no se avisa
+        ['id' => 52, 'fecha' => '2026-12-30', 'icono' => 'bi-layout-sidebar-inset', 'titulo' => 'Menú nuevo, con más espacio',
+         'texto' => 'El menú lateral ahora tiene dos partes: una barra naranja con las secciones y un panel blanco con las pantallas de la sección y el buscador «Buscar pantalla». Si quieres más espacio, toca «Ocultar panel» (queda solo la barra y se recuerda en tu equipo); al tocar una sección, el panel se abre encima. «Mi información» y «Cerrar sesión» siguen abajo.',
+         'url' => 'index.php', 'puede' => static fn(array $u): bool => !str_contains($_SERVER['HTTP_USER_AGENT'] ?? '', 'SGSApp/')],
     ];
 }
 

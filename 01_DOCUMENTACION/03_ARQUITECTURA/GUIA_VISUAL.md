@@ -1,6 +1,6 @@
 # Guía visual de SGS — sistema de diseño v1.0 (2026-10-07)
 
-Identidad: **profesional, sencilla y moderna**. Fondo neutro cálido, tarjetas blancas, acento naranja WIN solo para acciones y lo activo, menú lateral naranja con logo blanco.
+Identidad: **profesional, sencilla y moderna**. Fondo neutro cálido, tarjetas blancas, acento naranja WIN solo para acciones y lo activo, menú lateral en dos niveles: barra naranja con logo blanco y panel blanco con las pantallas.
 
 - Estilos: `03_FRONTEND/src/assets/css/sgs-theme.css`, la única hoja del sistema desde v0.7.2. Partes A y B: capas heredadas, no se agregan reglas ahí. Parte C: sistema de diseño (sección 1 = tokens, secciones 17 a 20 = componentes v1.0).
 - Regresión visual: `05_TEST/frontend/visual_snapshot.js` (comparar el estilo final de cada elemento antes y después de reorganizar CSS).
@@ -49,7 +49,7 @@ Bootstrap está alineado a esta paleta: `btn-*`, `badge bg-*`, `alert-*` y `text
 | Leyenda de gráfico | contenedor `.sgs-legend` | Insignias sólidas, del color del elemento |
 | Tabla | `.table.table-hover` | Encabezado neutro en mayúsculas pequeñas; hover gris muy claro |
 | Modal | `.modal` | Encabezado blanco con línea naranja de 2 px; el visor de fotos sigue oscuro |
-| Menú lateral | `layouts/sidebar.php` → `$menuGroups` | Naranja, grupos Panel · Supervisión · Observaciones · Administración; cuenta fija abajo |
+| Menú lateral (2026-12-30, dos niveles) | `layouts/sidebar.php` → `$menuGroups` · `sgs-menu.js` · sección 89 | Barra naranja de 88 px con las secciones (ícono y nombre; la actual en blanco) y abajo Mi información y Cerrar sesión; panel blanco de 236 px con buscador, las pantallas de la sección (la actual en naranja suave) y el usuario al pie. Fijo desde 1200 px si la sección tiene 2 o más pantallas; «Ocultar panel» lo deja solo con la barra (se recuerda) y entonces se abre encima al tocar una sección. En celular, barra y panel en el menú deslizable |
 | Desplegable largo (2026-12-29) | cualquier `select` con 10 opciones o más (`sgs-opciones.js`); sin buscador: `data-sin-buscar` | Lista con buscador, sin tildes ni mayúsculas |
 | Filtro de varias opciones | `select.form-select[multiple][data-sgs-multiple][data-plural]` | Desplegable con casillas; sin marcar = «Todos» |
 | Caso VT en atención | `badge sgs-badge-caso`, bloque `.sgs-gantt-blk.is-caso` (tokens `--sgs-caso*`) | Morado suave con ícono de casa |

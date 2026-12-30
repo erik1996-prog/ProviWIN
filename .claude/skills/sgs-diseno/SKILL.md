@@ -3,7 +3,7 @@ name: sgs-diseno
 description: Sistema de diseño oficial de ProviWIN / SGS, versión 2.0 (colores WIN, tipografía única Nunito, menú por secciones, componentes, textos y verificación). Usar SIEMPRE antes de crear, modificar o revisar cualquier pantalla, sección, menú, modal, tabla, indicador, formulario, ficha o estilo en C:\xampp\htdocs\ProviWIN — también al corregir algo "que se ve tosco, grande o desordenado".
 ---
 
-# Sistema de diseño SGS v3.0 (2026-10-31; v2.0 del 2026-10-15)
+# Sistema de diseño SGS v3.1 (2026-12-30: menú en dos niveles; v3.0 del 2026-10-31; v2.0 del 2026-10-15)
 
 **Objetivo:** que todo el sistema se vea **profesional, limpio y liviano**, igual en cada pantalla. El usuario pidió
 expresamente: "todo lo que se vea tosco o grande, rediséñalo" y "el tipo de letra a nivel de todo el sistema".
@@ -57,29 +57,43 @@ Bootstrap ya está mapeado: `btn-*`, `badge bg-*`, `alert-*`, `text-*` funcionan
 | Botón | 13px / 600 (principal `btn-win` 700) · insignia 11px |
 | Encabezado de tabla, etiqueta de indicador | 10.5px / 700, mayúsculas, gris, `letter-spacing .04em` |
 | Cifra de indicador `.sgs-kpi-value` | 22px / 700, `tabular-nums` (texto largo: `.is-text` 14.5px) |
-| Menú lateral | 13.5px / 500 (activo 600); subopciones 13px |
+| Menú lateral (2026-12-30) | barra: 10.5px / 600 · panel: pantallas 13px / 500 (actual 600), título de sección 15px / 700 |
 
 Para comprobar en todas las pantallas: medir con JavaScript (`getComputedStyle`) que ningún texto visible pase de 700.
 
 ## 4. Estructura de la aplicación
-### Menú lateral (`03_FRONTEND/src/layouts/sidebar.php`, secciones 3, 42, 42b, 42c y 64)
-- **Ancho 228 px**, naranja con logo WIN blanco **centrado arriba** y subtítulo en una línea.
-- **v3 (2026-10-31):** arriba solo el logo. Abajo, en este orden: "Mi información", "Instalar app", "Cerrar sesión", la versión y, **al final de todo, el usuario** (círculo con iniciales o foto, punto de turno, nombre y solo el **nombre de su perfil**, p. ej. "Administrador").
-- **Secciones por tarea, en acordeón** (al abrir una se cierra la otra; la de la pantalla actual empieza abierta):
-  Inicio (Mi turno) · Supervisiones · Seguimiento (Línea de tiempo, Monitor de turnos) · Observaciones (Registro, Control y
-  recurrencia) · Indicadores (Dashboard de supervisiones, Dashboard de partners, Pendientes y rescates, Clima, Exámenes) ·
-  Asistencia (Vacaciones y licencias, Matriz de asistencia) · Personal (Usuarios y perfiles, Técnicos y cuadrillas, Partners).
-  (Orden del usuario, 2026-10-31: el supervisor ve primero su turno y sus supervisiones; los indicadores van antes de Asistencia.)
-  (2026-10-20: todo dashboard nuevo va en Indicadores. 2026-10-29, regla del usuario: primero el turno y las supervisiones,
-  los indicadores al final; lo de asistencia del personal va en Asistencia.)
+### Menú lateral en dos niveles (`layouts/sidebar.php`, `assets/js/sgs-menu.js`, sección 89) — 2026-12-30
+Pedido del usuario: «un estilo de menú y distribución para tener más espacio» y «más formal», **sin cambiar los colores
+de la empresa** y **solo en la web** (la app Android oculta `#sidebar` y arma su menú leyendo el panel: ver abajo).
+- **Barra naranja de 88 px** (degradado de siempre): logo WIN blanco arriba con «SGS»; una ficha por sección (ícono de 19 px
+  y nombre 10.5px/600, hasta dos líneas); la sección de la pantalla actual en **blanco con ícono naranja**. Abajo, tras una
+  línea fina: «Mi información», «Instalar app» (solo si se puede) y «Cerrar sesión».
+- **Panel blanco de 236 px**: arriba el buscador «Buscar pantalla» (todas las pantallas, sin tildes; Enter abre la primera)
+  y el botón «Ocultar panel»; luego el título y una descripción corta de la sección y sus pantallas con ícono (13px/500;
+  la actual en naranja suave `--sgs-orange-soft`, texto `--sgs-orange-dark`, 600); al pie el usuario (foto o iniciales,
+  punto de turno, nombre, **nombre de su perfil** en cápsula naranja suave y la versión).
+- **Cuándo se ve el panel:** fijo desde **1200 px** si la pantalla actual está en una sección con 2 o más pantallas
+  (`.tiene-panel`). «Ocultar panel» deja solo la barra y se recuerda en ese equipo (cookie `sgs_panel=oculto`, la lee
+  `sidebar.php`). Sin panel fijo (o en pantallas más angostas), tocar una sección **abre el panel encima** (`.is-flyout`):
+  se cierra al tocar fuera, con Esc, con la × o con la misma sección; «Dejar el panel fijo» lo vuelve a fijar.
+- **Celular** (< 992 px): barra y panel juntos en el menú deslizable de siempre (`#sidebarToggleMobile`, `#sidebar.active`
+  en `main.js`); si el usuario no tiene secciones de 2 pantallas (`.sin-secciones`), el panel lista sus enlaces.
+- **Secciones por tarea** (orden del usuario): Inicio (Mi turno) · Supervisiones (Supervisiones, Casos VT) · Seguimiento
+  (Línea de tiempo, Monitor de turnos, Inicio de órdenes) · Observaciones (Registro, Control y recurrencia) · Indicadores
+  (Dashboard de supervisiones, Dashboard de partners, Pendientes y rescates, Clima, Exámenes) · Asistencia (Vacaciones y
+  licencias, Matriz de asistencia) · Personal (Usuarios y perfiles, Técnicos y cuadrillas, Partners).
+  (2026-10-20: todo dashboard nuevo va en Indicadores. 2026-10-29/31, regla del usuario: primero el turno y las
+  supervisiones; los indicadores antes de Asistencia; lo de asistencia del personal va en Asistencia.)
+- `$menuGroups = [[sección, ícono, descripción, [[visible, href, páginas, ícono, nombre, nombre suelto opcional], …]], …]`.
+  Una sección con **una sola pantalla visible** es un enlace directo desde la barra: lleva el nombre de esa pantalla (su
+  "nombre suelto", si lo tiene) cuando entra en dos líneas (≤ 18 letras); si no, el nombre de la sección.
+- **La app Android lee el menú web** (WebSgs.kt): los `.sgs-menu-group` del panel en su orden, el `title` de
+  `.sgs-menu-toggle` (el encabezado de cada sección), cada `li > a[href]` con su `title` y su primer ícono `bi-…`, y
+  `.sgs-role-pill`. Al cambiar el menú, comprobar que esa lectura dé lo mismo que antes. La barra, el buscador y sus
+  resultados están fuera de los grupos a propósito.
 - **Dashboards**: usar las piezas comunes — `config/dashboard.php` (filtros, consultas agregadas, tabla por páginas, Excel) y
   `assets/js/sgs-dashboard.js` + clases `.dsh-*` (sección 56): gráficos de una sola serie sin librerías, con su texto.
-- `$menuGroups = [[sección, ícono, [[visible, href, páginas, ícono, nombre, nombre suelto opcional], …]], …]`.
-  Si una sección tiene **una sola opción visible** para ese usuario, se muestra como enlace directo (con su "nombre suelto",
-  p. ej. "Observaciones" en vez de "Registro").
-- Encabezado de sección = se ve como una opción más (ícono + nombre + flecha). Las pantallas dentro de una sección van
-  **sin ícono**, con sangría y una línea guía fina (el ícono reaparece en el menú contraído).
-- Nombres cortos que entren en **una línea** a 228 px. "Mi información" y "Cerrar sesión" van aparte, abajo.
+- Nombres de pantalla que entren en **una línea** en el panel (el más largo, «Dashboard de supervisiones», mide 166 px).
 ### Página nueva
 `03_FRONTEND/src/pages/<nombre>.php` + `index.php` → `$allowedViews` (`file`, `title`, `perm`) y `$pageDescriptions`; si es
 solo administrativa, en `$administrativeViews`; agregarla al menú en la sección que corresponda.

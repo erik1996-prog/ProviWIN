@@ -31,56 +31,6 @@ body {
     width: 100%;
     align-items: stretch;
 }
-#sidebar {
-    color: #e2e8f0;
-    transition: all 0.3s ease;
-    z-index: 1000;
-    position: sticky;
-    top: 0;
-    height: 100vh !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden;
-}
-#sidebar ul.components {
-    padding: 0;
-}
-#sidebar ul li {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-}
-#sidebar ul li a {
-    display: flex;
-    align-items: center;
-    text-decoration: none;
-}
-#sidebar ul li a i {
-    text-align: center;
-    transition: all 0.2s ease;
-}
-#sidebar ul li a:hover i {
-    transform: scale(1.1);
-}
-#sidebar ul li.active>a {
-    font-weight: 700;
-}
-/* Sidebar Modo Encogido Responsivo (76px Icon-Only Mode) */
-#sidebar.collapsed {
-    min-width: 76px !important;
-    max-width: 76px !important;
-}
-#sidebar.collapsed .menu-label-text {
-    display: none !important;
-}
-#sidebar.collapsed ul li a {
-    justify-content: center !important;
-    padding: 14px 0 !important;
-    margin-right: 0 !important;
-    border-radius: 0 !important;
-}
-#sidebar.collapsed ul li a i {
-    margin-right: 0 !important;
-    font-size: 1.35rem !important;
-}
 #content {
     flex: 1;
     width: 100%;
@@ -216,30 +166,6 @@ body {
 .sidebar-overlay.active {
     display: block;
 }
-@media (max-width: 991.98px) {
-    /* En móvil el menú siempre se abre completo; el modo de solo iconos es exclusivo de escritorio. */
-    #sidebar.collapsed {
-        width: min(86vw, 300px) !important;
-        min-width: min(86vw, 300px) !important;
-        max-width: min(86vw, 300px) !important;
-    }
-    #sidebar.collapsed .menu-label-text {
-        display: block !important;
-    }
-    #sidebar.collapsed ul li a {
-        justify-content: flex-start !important;
-    }
-    #sidebar.collapsed ul li a i {
-        margin-right: 12px !important;
-        font-size: 1.18rem !important;
-    }
-    #sidebar {
-        top: 0;
-        bottom: 0;
-        left: 0;
-        z-index: 1050;
-    }
-}
 /* Experiencia ejecutiva y retroalimentación de transacciones.
    Mantiene el naranja WIN como acento y usa azul grafito para una lectura más gerencial. */
 :root {
@@ -345,22 +271,6 @@ body.modal-open .floating-notifications {
 }
 /* Jerarquía compacta y consistente para todas las pantallas. */
 /* Identidad visual del portal WIN: naranja sólido, negro, blanco y formas limpias. */
-:root {
-    --win-sidebar-dark: #232832;
-}
-#sidebar ul li a {
-    border-left-width: 4px;
-}
-#sidebar ul li a:hover,
-#sidebar ul li.active>a {
-    color: #fff;
-    border-left-color: #ff5b0b;
-}
-#sidebar ul li a:hover i,
-#sidebar ul li.active>a i {
-    color: #FF5A0A!important;
-    text-shadow: none;
-}
 #sidebarToggleMobile i {
     color: #fff!important;
 }
@@ -400,23 +310,6 @@ body.modal-open .floating-notifications {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-}
-/* Menú lateral compacto y legible */
-#sidebar.active {
-    margin-left: -205px;
-}
-#sidebar ul li a .fw-bold {
-    font-weight: 600!important;
-}
-#sidebar ul ul li a {
-    padding-top: 7px!important;
-    padding-bottom: 7px!important;
-    font-size: .73rem;
-}
-#sidebar ul li a:hover,
-#sidebar ul li.active>a {
-    border-left: 0!important;
-    box-shadow: none!important;
 }
 /* Controles más compactos y filtros legibles */
 .form-control,
@@ -540,13 +433,6 @@ a:focus-visible,
 }
 /* Chat flotante: siempre disponible sin interrumpir el flujo de trabajo. */
 /* Prioridad final de la guía visual: evita que estilos históricos cambien la paleta. */
-#sidebar {
-    border-right-color: #46515f!important;
-}
-#sidebar ul li a:hover,
-#sidebar ul li.active>a {
-    background: var(--win-dark-surface-hover)!important;
-}
 .bg-dark,
 .card-header.bg-dark,
 .table-dark {
@@ -626,59 +512,8 @@ a:focus-visible,
         padding: .7rem .85rem !important;
     }
 }
-/* Menú táctil: medidas amplias únicamente cuando se usa el panel móvil. */
+/* Botón del menú en celular: área táctil amplia. */
 @media (max-width: 991.98px) {
-    #sidebar {
-        height: 100vh !important;
-        height: 100dvh !important;
-        padding-top: env(safe-area-inset-top, 0px);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-    #sidebar .sidebar-scrollable-menu {
-        min-height: 0;
-        padding: 8px 10px 24px;
-        overflow-x: hidden !important;
-        overscroll-behavior-y: contain;
-        -webkit-overflow-scrolling: touch;
-    }
-    #sidebar ul.components {
-        padding: 0;
-    }
-    #sidebar ul li {
-        margin-bottom: 5px;
-    }
-    #sidebar ul li a,
-    #sidebar.collapsed ul li a {
-        display: flex;
-        align-items: center;
-        min-height: 54px;
-        padding: 14px 16px !important;
-        font-size: 16px !important;
-        line-height: 1.4;
-        border-radius: 10px;
-        white-space: normal;
-        touch-action: manipulation;
-    }
-    #sidebar ul ul li a {
-        min-height: 50px;
-        padding: 12px 16px 12px 30px !important;
-        font-size: 15px !important;
-    }
-    #sidebar ul li a i,
-    #sidebar.collapsed ul li a i {
-        flex-shrink: 0;
-        width: 26px;
-        text-align: center;
-    }
-    #sidebar ul li a .menu-label-text {
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-    #sidebar ul li a:focus-visible {
-        outline: 3px solid #ff9f65;
-        outline-offset: -3px;
-    }
-    #sidebarCloseMobile,
     #sidebarToggleMobile {
         display: inline-flex;
         align-items: center;
@@ -700,7 +535,6 @@ a:focus-visible,
     --win-dark-surface: #17212f;
     --win-dark-surface-start: #16202d;
     --win-dark-surface-end: #263548;
-    --win-dark-surface-hover: #2d4056;
     --win-shadow-card: 0 8px 24px rgba(23, 34, 49, .065);
 }
 .card:hover,
@@ -812,54 +646,6 @@ small {
 }
 a {
     text-underline-offset: 2px;
-}
-/* Navegación lateral */
-#sidebar {
-    min-width: 224px !important;
-    max-width: 224px !important;
-    width: 224px !important;
-    background: linear-gradient(180deg, var(--win-navy-900), var(--win-navy-950)) !important;
-    border-right: 1px solid rgba(255, 255, 255, .07) !important;
-    box-shadow: 8px 0 28px rgba(16, 25, 35, .14) !important;
-}
-#sidebar ul li {
-    border-bottom-color: rgba(255, 255, 255, .035) !important;
-}
-#sidebar ul li a {
-    min-height: 43px;
-    padding: 10px 14px !important;
-    color: #c3cfdd !important;
-    font-size: .79rem !important;
-    font-weight: 550 !important;
-    line-height: 1.25;
-    border-left: 3px solid transparent !important;
-    transition: color .18s ease, background-color .18s ease, border-color .18s ease !important;
-}
-#sidebar ul li a i {
-    width: 22px;
-    margin-right: 10px !important;
-    color: #91a1b5;
-    font-size: 1.05rem !important;
-}
-#sidebar ul li a:hover {
-    color: #fff !important;
-    background: rgba(255, 255, 255, .055) !important;
-    border-left-color: rgba(244, 91, 24, .7) !important;
-    box-shadow: none !important;
-}
-#sidebar ul li.active > a {
-    color: #fff !important;
-    background: linear-gradient(90deg, rgba(244, 91, 24, .24), rgba(244, 91, 24, .04)) !important;
-    border-left-color: var(--win-brand) !important;
-    box-shadow: inset 0 0 0 1px rgba(244, 91, 24, .05) !important;
-}
-#sidebar ul li.active > a i {
-    color: #ff8a52 !important;
-    text-shadow: none !important;
-}
-.sidebar-scrollable-menu {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, .18) transparent;
 }
 /* Barra móvil y notificaciones */
 .floating-notification-trigger {
@@ -1130,7 +916,6 @@ textarea.form-control,
 }
 #main-content-area .bg-dark .text-warning,
 #main-content-area .table-dark .text-warning,
-#sidebar .text-warning,
 .modal-header.bg-dark .text-warning {
     color: #ffad82 !important;
 }
@@ -1283,11 +1068,6 @@ body:not(.modal-open) #main-content-area > * {
 @keyframes win-view-out { to { opacity: .75; transform: translateY(-2px); } }
 @keyframes win-view-in { from { opacity: .7; transform: translateY(5px); } }
 /* Responsive */
-@media (min-width: 992px) {
-    #content {
-        width: calc(100% - 224px);
-    }
-}
 @media (max-width: 991.98px) {
     body {
         font-size: 14px !important;
@@ -1298,32 +1078,9 @@ body:not(.modal-open) #main-content-area > * {
     #main-content-area {
         padding-bottom: 2.5rem;
     }
-    #sidebar {
-        position: fixed !important;
-        inset: 0 auto 0 0;
-        width: min(308px, 88vw) !important;
-        min-width: min(308px, 88vw) !important;
-        max-width: min(308px, 88vw) !important;
-        margin-left: 0 !important;
-        transform: translateX(-100%) !important;
-        box-shadow: 16px 0 44px rgba(16, 25, 35, .32) !important;
-        transition: transform .24s var(--win-ease) !important;
-    }
-    #sidebar.active {
-        margin-left: 0 !important;
-        transform: translateX(0) !important;
-    }
     .sidebar-overlay {
         -webkit-backdrop-filter: blur(2px);
         backdrop-filter: blur(2px);
-    }
-    #sidebar ul li a {
-        min-height: 50px;
-        padding: 12px 16px !important;
-        font-size: .9rem !important;
-    }
-    #sidebar ul li a i {
-        font-size: 1.18rem !important;
     }
     .floating-notification-trigger {
         width: 42px !important;
@@ -1640,150 +1397,7 @@ a:hover {
 .border-warning {
     border-color: var(--sgs-orange-border) !important;
 }
-/* ============================== 3. MENÚ LATERAL (naranja WIN, logo blanco) ============================== */
-#sidebar.sgs-sidebar {
-    min-width: 228px !important;
-    max-width: 228px !important;
-    width: 228px !important;
-    background: linear-gradient(180deg, #FF6A1F 0%, var(--sgs-orange) 45%, var(--sgs-orange-dark) 100%) !important;
-    border-right: 0 !important;
-    box-shadow: 4px 0 24px rgba(216, 69, 11, .25) !important;
-    color: #fff;
-}
-.sgs-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 22px 20px 12px;
-}
-.sgs-brand-logo {
-    display: block;
-    width: 92px;
-    height: auto;
-    filter: drop-shadow(0 2px 4px rgba(120, 30, 0, .25));
-}
-.sgs-brand-sub {
-    font-size: 10px;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, .85);
-    font-weight: 700;
-    margin-top: 6px;
-}
-#sidebar.sgs-sidebar #sidebarCloseMobile {
-    color: #fff !important;
-}
-.sgs-profile {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 4px 14px 8px;
-    padding: 8px 12px 8px 8px;
-    background: rgba(255, 255, 255, .16);
-    border: 1px solid rgba(255, 255, 255, .22);
-    border-radius: 30px;
-}
-.sgs-avatar {
-    position: relative;
-    width: 38px;
-    height: 38px;
-    flex: none;
-}
-.sgs-avatar img,
-.sgs-avatar span {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    object-fit: cover;
-    display: grid;
-    place-items: center;
-    background: #fff;
-    color: var(--sgs-orange);
-    font-weight: 700;
-    font-size: 14px;
-    box-shadow: 0 2px 6px rgba(120, 30, 0, .25);
-}
-.sgs-status-dot {
-    position: absolute;
-    right: -1px;
-    bottom: -1px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #C9C9C9;
-    border: 2px solid var(--sgs-orange);
-}
-.sgs-status-dot.is-on {
-    background: #3BE07A;
-}
-.sgs-profile-name {
-    color: #fff;
-    font-weight: 700;
-    font-size: 13.5px;
-    line-height: 1.2;
-}
-.sgs-role-pill {
-    display: inline-block;
-    margin-top: 3px;
-    padding: 1px 9px;
-    border-radius: 20px;
-    background: #fff;
-    color: var(--sgs-orange-dark);
-    font-size: 10.5px;
-    font-weight: 700;
-}
-#sidebar.sgs-sidebar ul li {
-    border-bottom: 0 !important;
-}
-#sidebar.sgs-sidebar ul li a {
-    margin: 2px 12px;
-    padding: 9px 14px !important;
-    border-radius: 10px;
-    color: #fff !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    line-height: 1.25;
-    border-left: 0 !important;
-    gap: 12px;
-    background: transparent !important;
-}
-#sidebar.sgs-sidebar ul li a i {
-    color: rgba(255, 255, 255, .85) !important;
-    font-size: 1.05rem;
-    width: 20px;
-    text-align: center;
-    margin: 0 !important;
-}
-#sidebar.sgs-sidebar ul li a:hover {
-    background: rgba(255, 255, 255, .16) !important;
-    color: #fff !important;
-}
-#sidebar.sgs-sidebar ul li a:hover i {
-    color: #fff !important;
-}
-#sidebar.sgs-sidebar ul li.active > a {
-    background: #fff !important;
-    color: var(--sgs-orange-dark) !important;
-    box-shadow: 0 6px 14px rgba(120, 30, 0, .22) !important;
-}
-#sidebar.sgs-sidebar ul li.active > a i {
-    color: var(--sgs-orange) !important;
-}
-#sidebar.sgs-sidebar .sgs-logout {
-    color: #fff !important;
-}
-#sidebar.sgs-sidebar .sgs-logout i {
-    color: #fff !important;
-}
-#sidebar.sgs-sidebar .sgs-logout:hover {
-    background: rgba(120, 30, 0, .22) !important;
-}
-#sidebar.sgs-sidebar .sidebar-scrollable-menu {
-    scrollbar-color: rgba(255, 255, 255, .35) transparent;
-}
-.sgs-sidebar-foot {
-    color: rgba(255, 255, 255, .75);
-}
+/* ============================== 3. MENÚ LATERAL: ver la sección 89 (dos niveles, 2026-12-30) ============================== */
 .sidebar-overlay {
     background: rgba(20, 20, 20, .35) !important;
 }
@@ -2537,15 +2151,6 @@ html {
         max-width: 100%;
     }
 }
-/* Menú agrupado (v0.6.3): separador suave entre grupos y cuenta fija abajo */
-.sgs-menu-group + .sgs-menu-group {
-    margin-top: 4px;
-    border-top: 1px solid rgba(255, 255, 255, .14);
-}
-#sidebar.collapsed .sgs-menu-group + .sgs-menu-group {
-    border-top-color: rgba(255, 255, 255, .22);
-    padding-top: 4px;
-}
 /* ============================== 17. REFINAMIENTO PROFESIONAL (sistema de diseño v1.0, 2026-10-07) ============================== */
 /* Principios: el naranja marca acciones y lo activo (no decora) · el color de estado siempre significa algo ·
    superficies neutras · un solo set de íconos (Bootstrap Icons) · textos en estilo de oración. Guía: skill "sgs-diseno". */
@@ -2987,32 +2592,9 @@ input[type="file"]:hover::file-selector-button {
     background-size: 14px 10px;
 }
 
-/* ============================== 21. MENÚ POR SECCIONES + BARRA SUPERIOR FIJA ============================== */
+/* ============================== 21. BARRA SUPERIOR FIJA (el menú por secciones pasó a la sección 89) ============================== */
 /* La barra superior queda fija al bajar: overflow-x:hidden convertía #content en contenedor de scroll y anulaba sticky. */
 #content { overflow-x: clip; }
-
-/* Encabezado de sección = botón que despliega/repliega sus opciones */
-.sgs-menu-toggle {
-    display: flex; align-items: center; justify-content: space-between; width: 100%;
-    border: 0; background: transparent; text-align: left; cursor: pointer;
-    padding: 12px 22px 8px !important; margin: 0;
-}
-.sgs-menu-toggle i { font-size: .8rem; transition: transform .2s ease; opacity: .85; }
-.sgs-menu-toggle:hover { color: #fff; }
-.sgs-menu-toggle:focus-visible { outline: 2px solid rgba(255, 255, 255, .8); outline-offset: -2px; border-radius: 8px; }
-.sgs-menu-group:not(.is-open) .sgs-menu-toggle i { transform: rotate(-90deg); }
-
-/* Despliegue suave (filas de 0 a la altura real) */
-.sgs-menu-items { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .22s ease; }
-.sgs-menu-items > ul { overflow: hidden; min-height: 0; }
-.sgs-menu-group:not(.is-open) .sgs-menu-items { grid-template-rows: 0fr; }
-.sgs-menu-group:not(.is-open) .sgs-menu-items > ul { visibility: hidden; }
-.sgs-menu-group.is-open .sgs-menu-items > ul { padding-bottom: 6px; }
-
-/* Menú contraído (solo íconos): no hay encabezados, las opciones siempre se ven */
-#sidebar.collapsed .sgs-menu-items { grid-template-rows: 1fr; }
-#sidebar.collapsed .sgs-menu-items > ul { visibility: visible; }
-@media (prefers-reduced-motion: reduce) { .sgs-menu-items, .sgs-menu-toggle i { transition: none; } }
 
 /* ============================== 22. BARRAS DE DESPLAZAMIENTO ============================== */
 /* Una sola barra en todo el sistema: delgada, gris cálido translúcido, sin flechas ni fondo.
@@ -3034,9 +2616,6 @@ html { scrollbar-width: thin; scrollbar-color: var(--sgs-scroll-thumb) transpare
 ::-webkit-scrollbar-button { display: none; }
 .matriz-scroll-box::-webkit-scrollbar-track { background: transparent; }
 .matriz-scroll-box::-webkit-scrollbar-thumb { background: var(--sgs-scroll-thumb); }
-/* Menú lateral naranja: barra blanca translúcida, solo visible si el menú no cabe */
-.sidebar-scrollable-menu, #sidebar.sgs-sidebar .sidebar-scrollable-menu { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .28) transparent; }
-#sidebar .sidebar-scrollable-menu::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .28); }
 
 /* ============================== 23. LÍNEA DE TIEMPO: ESTADO DE LA SUPERVISIÓN ============================== */
 /* Iniciada (en curso) = verde · Finalizada = gris oscuro neutro (cerrada). Decisión del usuario 2026-10-07. */
@@ -3497,72 +3076,6 @@ div.sgs-gantt-name:hover { background: var(--sgs-surface); }
 /* Coordenadas tomadas solo por GPS (presencial): se ven como dato, no como campo para escribir. */
 input[name="latitud"][readonly],
 input[name="longitud"][readonly] { background: var(--sgs-surface-alt); color: var(--sgs-ink-2); cursor: default; }
-
-/* ============================================================
-   42. Menú lateral limpio (2026-10-15, a pedido del usuario: "más acogedor, más limpio")
-   Lista plana siempre visible (sin títulos desplegables); los grupos se separan con una línea fina; letra más
-   liviana y más aire entre opciones. Los colores del menú no cambian.
-   ============================================================ */
-#sidebar.sgs-sidebar .sidebar-scrollable-menu { padding: 10px 0 8px; }
-#sidebar.sgs-sidebar .sgs-menu-group + .sgs-menu-group { margin-top: 8px; padding-top: 8px; border-top: 0; position: relative; }
-#sidebar.sgs-sidebar .sgs-menu-group + .sgs-menu-group::before {
-    content: ""; position: absolute; top: 0; left: 24px; right: 24px;
-    border-top: 1px solid rgba(255, 255, 255, .2);
-}
-#sidebar.sgs-sidebar ul li a {
-    margin: 2px 12px;
-    padding: 10px 14px !important;
-    font-size: 14.5px !important;
-    font-weight: 600 !important;
-    letter-spacing: .1px;
-    gap: 14px;
-}
-#sidebar.sgs-sidebar ul li a i { font-size: 1.1rem; width: 22px; color: rgba(255, 255, 255, .9) !important; }
-#sidebar.sgs-sidebar ul li.active > a { font-weight: 700 !important; }
-#sidebar.collapsed .sgs-menu-group + .sgs-menu-group::before { left: 14px; right: 14px; }
-/* 42b. Secciones desplegables en acordeón (2026-10-15). El encabezado se ve como una opción más (mismo tamaño y letra)
-   con flecha a la derecha; sus pantallas van debajo con sangría y una línea guía. Una sección con una sola opción
-   se muestra como enlace directo (.sgs-menu-directo). En el menú contraído se ven solo los íconos de las pantallas. */
-#sidebar.sgs-sidebar .sgs-menu-group + .sgs-menu-group { margin-top: 2px; padding-top: 0; }
-#sidebar.sgs-sidebar .sgs-menu-group + .sgs-menu-group::before { content: none; }
-#sidebar.sgs-sidebar .sgs-menu-toggle {
-    display: flex; align-items: center; gap: 14px; justify-content: flex-start;
-    width: calc(100% - 24px); margin: 2px 12px; padding: 10px 14px !important;
-    border-radius: 10px; color: #fff;
-    font-family: var(--sgs-font); font-size: 14.5px; font-weight: 600; letter-spacing: .1px;
-    text-transform: none;
-}
-#sidebar.sgs-sidebar .sgs-menu-toggle > .bi:first-child { font-size: 1.1rem; width: 22px; text-align: center; opacity: .9; }
-#sidebar.sgs-sidebar .sgs-menu-toggle .sgs-menu-flecha { margin-left: auto; font-size: .8rem; opacity: .85; transition: transform .2s ease; }
-#sidebar.sgs-sidebar .sgs-menu-seccion:not(.is-open) .sgs-menu-flecha { transform: rotate(-90deg); }
-#sidebar.sgs-sidebar .sgs-menu-toggle:hover,
-#sidebar.sgs-sidebar .sgs-menu-seccion.is-open > .sgs-menu-toggle { background: rgba(255, 255, 255, .14); }
-#sidebar.sgs-sidebar .sgs-menu-seccion.is-current > .sgs-menu-toggle { font-weight: 700; }
-#sidebar.sgs-sidebar .sgs-menu-seccion .sgs-menu-items > ul {
-    position: relative; margin-left: 34px; padding: 2px 0 4px;
-}
-#sidebar.sgs-sidebar .sgs-menu-seccion .sgs-menu-items > ul::before {
-    content: ""; position: absolute; left: 10px; top: 4px; bottom: 6px; border-left: 1px solid rgba(255, 255, 255, .3);
-}
-#sidebar.sgs-sidebar .sgs-menu-seccion .sgs-menu-items li a {
-    margin: 1px 12px 1px 14px; padding: 8px 12px !important; font-size: 14px !important; gap: 10px;
-}
-#sidebar.sgs-sidebar .sgs-menu-seccion .sgs-menu-items li a i { font-size: .95rem; width: 18px; }
-/* Menú contraído (escritorio): sin encabezados ni sangría; se ven todos los íconos de las pantallas. */
-#sidebar.collapsed .sgs-menu-toggle { display: none !important; }
-#sidebar.collapsed .sgs-menu-seccion .sgs-menu-items > ul { margin-left: 0; }
-#sidebar.collapsed .sgs-menu-seccion .sgs-menu-items > ul::before { content: none; }
-#sidebar.collapsed .sgs-menu-seccion .sgs-menu-items li a { margin: 2px 12px; }
-/* 42c. Menú más angosto (2026-10-15: 248 → 228 px, como el ejemplo del usuario). Las pantallas dentro de una sección
-   van sin ícono (solo texto sobre la línea guía) para que los nombres no se corten; el ícono vuelve en el menú contraído. */
-#sidebar.sgs-sidebar .sgs-menu-seccion .sgs-menu-items > ul { margin-left: 30px; }
-#sidebar.sgs-sidebar .sgs-menu-seccion .sgs-menu-items li a { margin: 1px 10px 1px 12px; padding: 8px 12px !important; }
-#sidebar.sgs-sidebar:not(.collapsed) .sgs-menu-seccion .sgs-menu-items li a i { display: none; }
-#sidebar.sgs-sidebar .sgs-brand-sub { letter-spacing: .6px; white-space: nowrap; } /* entra en una línea con el menú de 228 px */
-/* Logo WIN y subtítulo centrados en el menú (2026-10-15). El botón × de celular va en la esquina, sin desplazar el logo. */
-#sidebar.sgs-sidebar .sgs-brand { position: relative; justify-content: center; }
-#sidebar.sgs-sidebar .sgs-brand > .menu-label-text { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; text-align: center; }
-#sidebar.sgs-sidebar .sgs-brand #sidebarCloseMobile { position: absolute; top: 12px; right: 10px; margin: 0 !important; }
 
 /* ============================================================
    43. Tipografía v2 (2026-10-15) — una sola letra (Nunito) y pesos livianos en TODO el sistema
@@ -4038,26 +3551,6 @@ body { font-size: 13px; font-weight: 400; }
 .sgs-persona-nombre { font-size: 13px; }
 .sgs-persona-texto small { font-size: 11.5px; }
 #main-content-area p, #main-content-area li { font-weight: 400; }
-
-/* Menú: opciones más livianas y compactas */
-#sidebar.sgs-sidebar .sgs-brand { padding: 20px 20px 14px; }
-#sidebar.sgs-sidebar ul li a,
-#sidebar.sgs-sidebar .sgs-menu-toggle { padding: 8px 12px !important; font-size: 13.5px !important; font-weight: 500 !important; gap: 12px; }
-#sidebar.sgs-sidebar ul li a i,
-#sidebar.sgs-sidebar .sgs-menu-toggle > .bi:first-child { font-size: 1rem; width: 18px; }
-#sidebar.sgs-sidebar ul li.active > a,
-#sidebar.sgs-sidebar .sgs-menu-seccion.is-current > .sgs-menu-toggle { font-weight: 600 !important; }
-#sidebar.sgs-sidebar .sgs-menu-seccion .sgs-menu-items li a { padding: 7px 12px !important; font-size: 13px !important; }
-/* Un solo menú (2026-10-31): Mi información, Instalar app y Cerrar sesión siguen a las secciones, sin líneas; la versión
-   debajo, chica; el usuario al final de todo, sin línea ni cápsula. */
-#sidebar.sgs-sidebar .sgs-sidebar-foot { padding: 2px 22px 0 66px; font-size: 10.5px; } /* debajo del nombre, alineada con el texto */
-#sidebar.sgs-sidebar .sgs-sidebar-usuario { padding: 6px 0 14px; }
-#sidebar.sgs-sidebar .sgs-sidebar-usuario .sgs-profile { margin: 0 12px; padding: 6px 8px; background: transparent; border: 0; border-radius: 10px; gap: 10px; }
-#sidebar.sgs-sidebar .sgs-sidebar-usuario .sgs-avatar { width: 34px; height: 34px; }
-#sidebar.sgs-sidebar .sgs-sidebar-usuario .sgs-avatar span { font-size: 12.5px; }
-#sidebar.sgs-sidebar .sgs-profile-name { font-size: 13px; font-weight: 600; }
-#sidebar.sgs-sidebar .sgs-role-pill { padding: 0; background: transparent; color: rgba(255, 255, 255, .85); font-size: 11.5px; font-weight: 500; }
-#sidebar.collapsed .sgs-sidebar-usuario .sgs-profile { justify-content: center; padding: 6px 0; }
 
 /* 65. Ventana del perfil (2026-11-01, como el sistema de referencia): cabecera con ícono en caja, interruptor "Perfil
    administrador" en tarjeta y perfiles que puede asignar como tarjetas con casilla. */
@@ -4686,3 +4179,188 @@ button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-wei
 }
 .cvt-tabla > tbody > tr > td { vertical-align: top; overflow-wrap: anywhere; line-height: 1.4; }
 .cvt-tabla td .badge { white-space: normal; text-align: left; }
+
+/* ============================================================
+   89. Menú en dos niveles (2026-12-30, pedido del usuario: «un estilo de menú y distribución para tener más espacio» y
+   «más formal», sin cambiar los colores de la empresa; solo la web). Barra naranja angosta con las secciones (ícono y
+   nombre) y panel blanco con las pantallas de la sección, el buscador y el usuario (layouts/sidebar.php y
+   assets/js/sgs-menu.js). El panel queda fijo desde 1200 px si la pantalla actual está en una sección con 2 o más
+   pantallas (.tiene-panel) y el usuario no lo ocultó (.is-panel-oculto, cookie sgs_panel); si no, se abre encima al
+   tocar una sección (.is-flyout). En celular, barra y panel van juntos en el menú deslizable (#sidebar.active, main.js).
+   Reemplaza las secciones 3, 21 (acordeón), 42, 42b, 42c y la parte del menú de la 64. La app Android oculta #sidebar.
+   ============================================================ */
+#sidebar.sgs-sidebar {
+    --sgs-riel: 88px;
+    --sgs-panel: 236px; /* «Dashboard de supervisiones» (166 px en 600) entra en una línea con su ícono */
+    position: sticky;
+    top: 0;
+    z-index: 1030; /* sobre la barra superior (sticky-top, 1020): el panel encima no queda debajo de ella */
+    display: flex;
+    flex: none;
+    height: 100vh;
+    height: 100dvh;
+    color: var(--sgs-ink-2);
+}
+/* Barra de secciones */
+.sgs-riel {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    width: var(--sgs-riel);
+    padding: 16px 0 10px;
+    background: linear-gradient(180deg, #FF6A1F 0%, var(--sgs-orange) 45%, var(--sgs-orange-dark) 100%);
+    color: #fff;
+}
+.sgs-riel-logo { display: flex; flex: none; flex-direction: column; align-items: center; gap: 3px; margin-bottom: 12px; }
+.sgs-riel-logo img { display: block; width: 58px; height: auto; filter: drop-shadow(0 2px 4px rgba(120, 30, 0, .25)); }
+.sgs-riel-logo span { font-size: 9.5px; font-weight: 700; letter-spacing: 1.6px; color: rgba(255, 255, 255, .85); }
+.sgs-riel-secciones { flex: 1 1 auto; min-height: 0; width: 100%; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+.sgs-riel-secciones::-webkit-scrollbar { display: none; }
+.sgs-riel-item,
+.sgs-menu-cuenta a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: calc(var(--sgs-riel) - 12px);
+    min-height: 56px;
+    margin: 2px auto;
+    padding: 7px 3px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #fff;
+    font-family: var(--sgs-font);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+.sgs-riel-item > i,
+.sgs-menu-cuenta a > i { font-size: 19px; line-height: 1; }
+.sgs-riel-item:hover,
+.sgs-menu-cuenta a:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.sgs-riel-item.is-open { background: rgba(255, 255, 255, .22); }
+.sgs-riel-item.is-current,
+.sgs-menu-cuenta li.active > a { background: var(--sgs-surface); color: var(--sgs-orange-dark); box-shadow: 0 6px 14px rgba(120, 30, 0, .22); }
+.sgs-riel-item.is-current > i,
+.sgs-menu-cuenta li.active > a > i { color: var(--sgs-orange); }
+.sgs-riel-item:focus-visible,
+.sgs-menu-cuenta a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.sgs-riel-item.is-current:focus-visible { outline-color: var(--sgs-orange-dark); }
+.sgs-riel .sgs-menu-cuenta { position: relative; flex: none; width: 100%; margin-top: 6px; padding-top: 6px; }
+.sgs-riel .sgs-menu-cuenta::before { content: ""; position: absolute; top: 0; left: 18px; right: 18px; border-top: 1px solid rgba(255, 255, 255, .25); }
+.sgs-menu-cuenta .spinner-border { width: 18px; height: 18px; border-width: 2px; }
+/* Panel de pantallas: encima de la página al tocar una sección; fijo desde 1200 px */
+.sgs-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--sgs-riel);
+    z-index: 1;
+    display: none;
+    flex-direction: column;
+    width: var(--sgs-panel);
+    background: var(--sgs-surface);
+    border-right: 1px solid var(--sgs-border);
+}
+#sidebar.is-flyout .sgs-panel { display: flex; box-shadow: 18px 0 40px rgba(48, 29, 25, .16); animation: sgs-panel-entra .16s ease-out both; }
+@keyframes sgs-panel-entra { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@media (min-width: 1200px) {
+    #sidebar.tiene-panel:not(.is-panel-oculto) .sgs-panel { position: relative; left: auto; display: flex; box-shadow: none; animation: none; }
+}
+.sgs-panel-top { display: flex; flex: none; align-items: center; gap: 4px; padding: 14px 8px 8px; }
+.sgs-panel-buscar { position: relative; flex: 1 1 auto; min-width: 0; }
+.sgs-panel-buscar > i { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); font-size: 13px; color: var(--sgs-muted); pointer-events: none; }
+.sgs-panel-campo {
+    width: 100%;
+    height: 36px;
+    padding: 0 8px 0 32px;
+    border: 1px solid var(--sgs-border);
+    border-radius: var(--sgs-radius-sm);
+    background: var(--sgs-surface-alt);
+    color: var(--sgs-ink);
+    font-family: var(--sgs-font);
+    font-size: 13px;
+    outline: 0;
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.sgs-panel-campo::placeholder { color: var(--sgs-muted); }
+.sgs-panel-campo:focus { border-color: var(--sgs-orange); background: var(--sgs-surface); box-shadow: var(--sgs-ring); }
+.sgs-panel-btn { display: none; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--sgs-muted); font-size: 14px; }
+.sgs-panel-btn:hover { background: var(--sgs-surface-alt); color: var(--sgs-ink); }
+.sgs-panel-btn:focus-visible { outline: 0; box-shadow: var(--sgs-ring); }
+#sidebar.is-flyout #sidebarCloseMobile { display: inline-flex; }
+@media (min-width: 1200px) {
+    #sidebar.tiene-panel:not(.is-panel-oculto) .sgs-panel-btn[data-panel="ocultar"],
+    #sidebar.tiene-panel.is-panel-oculto.is-flyout .sgs-panel-btn[data-panel="fijar"] { display: inline-flex; }
+}
+.sgs-panel-lista { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 4px 8px 12px; }
+.sgs-panel-lista .sgs-menu-group { display: none; }
+.sgs-panel-lista .sgs-menu-seccion.is-open,
+#sidebar.sin-secciones .sgs-panel-lista .sgs-menu-directo { display: block; }
+#sidebar .sgs-panel.is-buscando .sgs-menu-group { display: none; }
+.sgs-panel-cabeza { padding: 6px 10px 10px; }
+.sgs-panel-titulo { display: block; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--sgs-ink); }
+.sgs-panel-desc { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.35; color: var(--sgs-muted); }
+.sgs-panel-lista li > a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 1px 0;
+    padding: 8px 10px;
+    border-radius: var(--sgs-radius-sm);
+    color: var(--sgs-ink-2);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+.sgs-panel-lista li > a > i { flex: none; width: 18px; font-size: 15px; text-align: center; color: var(--sgs-muted); }
+.sgs-panel-lista li > a:hover { background: var(--sgs-surface-alt); color: var(--sgs-ink); }
+.sgs-panel-lista li > a:focus-visible { outline: 0; box-shadow: var(--sgs-ring); }
+.sgs-panel-lista li.active > a { background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-weight: 600; }
+.sgs-panel-lista li.active > a > i { color: var(--sgs-orange); }
+.sgs-panel-resultados small { display: block; margin-top: 1px; font-size: 11px; font-weight: 400; color: var(--sgs-muted); }
+.sgs-panel-vacio { margin: 0; padding: 10px; font-size: 12.5px; color: var(--sgs-muted); }
+/* Usuario al pie del panel: foto o iniciales, punto de turno, nombre, perfil y versión */
+.sgs-sidebar-usuario { display: flex; flex: none; align-items: center; gap: 10px; margin: 0 8px; padding: 10px 10px 12px; border-top: 1px solid var(--sgs-border); }
+.sgs-avatar { position: relative; flex: none; width: 34px; height: 34px; }
+.sgs-avatar img,
+.sgs-avatar span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-size: 12.5px; font-weight: 700; }
+.sgs-status-dot { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border: 2px solid var(--sgs-surface); border-radius: 50%; background: var(--sgs-border-strong); }
+.sgs-status-dot.is-on { background: var(--sgs-success); }
+.sgs-usuario-texto { flex: 1 1 auto; min-width: 0; line-height: 1.25; }
+.sgs-profile-name { font-size: 13px; font-weight: 600; color: var(--sgs-ink); }
+.sgs-role-pill { display: inline-block; max-width: 100%; margin-top: 3px; padding: 1px 8px; border-radius: 20px; background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-size: 10.5px; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.sgs-sidebar-foot { margin-top: 3px; font-size: 10.5px; color: var(--sgs-muted); }
+/* Celular: barra y panel juntos en el menú deslizable */
+@media (max-width: 991.98px) {
+    #sidebar.sgs-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 1050; /* sobre el velo (.sidebar-overlay, 1045) */
+        max-width: 94vw;
+        visibility: hidden;
+        transform: translateX(-100%);
+        box-shadow: 16px 0 44px rgba(16, 25, 35, .32);
+        transition: transform .24s var(--win-ease), visibility 0s linear .24s;
+    }
+    #sidebar.sgs-sidebar.active { visibility: visible; transform: none; transition: transform .24s var(--win-ease); }
+    .sgs-riel { padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+    .sgs-panel { position: relative; left: auto; display: flex; width: min(var(--sgs-panel), calc(94vw - var(--sgs-riel))); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: none; animation: none; }
+    #sidebarCloseMobile { display: inline-flex; }
+    .sgs-riel-secciones, .sgs-panel-lista { overscroll-behavior-y: contain; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #sidebar.is-flyout .sgs-panel { animation: none; }
+    #sidebar.sgs-sidebar, .sgs-riel-item, .sgs-menu-cuenta a, .sgs-panel-lista li > a { transition: none; }
+}
