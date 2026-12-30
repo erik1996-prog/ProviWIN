@@ -66,7 +66,11 @@ function sgsPorcentaje(int|float $parte, int|float $total): int {
 /** Envía un Excel de una hoja (primera fila = encabezados) y termina. $colorWin: encabezado naranja WIN (sgsEscribirXlsx). */
 function sgsEnviarXlsx(array $hoja, string $nombreHoja, string $archivo, bool $colorWin = false): never {
     require_once __DIR__ . '/tecnicos_lideres.php'; // sgsEscribirXlsx
-    $bin = sgsEscribirXlsx($hoja, $nombreHoja, $colorWin);
+    sgsDescargarXlsx(sgsEscribirXlsx($hoja, $nombreHoja, $colorWin), $archivo);
+}
+
+/** Manda un .xlsx ya armado como descarga («<archivo>_AAAAMMDD_HHMM.xlsx») y termina (2026-12-30: también el Excel de lluvias). */
+function sgsDescargarXlsx(string $bin, string $archivo): never {
     header_remove('Content-Type');
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="' . $archivo . '_' . date('Ymd_Hi') . '.xlsx"');

@@ -3,6 +3,7 @@
 // Calendario del mes: los días con lluvia en azul (3 tonos según las horas); al tocar un día la bitácora muestra ese día.
 // Matriz mensual (2026-10-23): zonas × días con las horas de lluvia, como la matriz mensual de supervisiones.
 // Se actualiza sola cada 30 s mientras la pestaña está a la vista ("En vivo").
+// Descargar Excel (2026-12-30): un mes o un rango de hasta 93 días, con la matriz y el detalle (api ?action=excel).
 // Cada cuadro es opcional: si falta en la página (p. ej. la página vieja en el hosting), el resto carga igual.
 (() => {
     const raiz = document.getElementById('dll');
@@ -191,8 +192,75 @@
     setInterval(actualizar, 30000);
     document.addEventListener('visibilitychange', actualizar);
 
+    // Descargar Excel (2026-12-30, pedido del usuario: «descargarlo en automático… de acuerdo a las fechas o el mes que yo quiero…
+    // el cuadro y el de detalles»): un mes o un rango de hasta 93 días; el servidor arma las dos hojas (matriz y detalle).
+    const excelModal = $('dllExcelModal');
+    if (excelModal) {
+        const DIAS_MAX = 93;
+        let periodo = 'mes';
+        const verPeriodo = () => {
+            excelModal.querySelectorAll('[data-periodo]').forEach((b) => b.classList.toggle('active', b.dataset.periodo === periodo));
+            excelModal.querySelectorAll('[data-periodo-campo]').forEach((c) => { c.hidden = c.dataset.periodoCampo !== periodo; });
+        };
+        const fallo = (texto) => { $('dllExcelError').textContent = texto; $('dllExcelError').hidden = !texto; };
+        excelModal.addEventListener('show.bs.modal', () => { // propone el mes y la zona del filtro
+            const hoy = raiz.dataset.hoy, mes = $('dllMes').value || hoy.slice(0, 7);
+            const [a, m] = mes.split('-').map(Number);
+            const ultimo = `${mes}-${String(new Date(a, m, 0).getDate()).padStart(2, '0')}`;
+            $('dllExcelMes').value = mes;
+            $('dllExcelDesde').value = `${mes}-01`;
+            $('dllExcelHasta').value = mes === hoy.slice(0, 7) ? hoy : ultimo;
+            $('dllExcelZona').value = $('dllZona').value;
+            fallo('');
+            verPeriodo();
+        });
+        excelModal.addEventListener('click', (ev) => {
+            const b = ev.target.closest('[data-periodo]');
+            if (b) { periodo = b.dataset.periodo; fallo(''); verPeriodo(); }
+        });
+        $('dllExcelForm').addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const p = new URLSearchParams({ action: 'excel' });
+            if (periodo === 'mes') {
+                if (!$('dllExcelMes').value) return fallo('Elige el mes.');
+                p.set('mes', $('dllExcelMes').value);
+            } else {
+                const desde = $('dllExcelDesde').value, hasta = $('dllExcelHasta').value;
+                if (!desde || !hasta) return fallo('Elige las dos fechas.');
+                if (hasta < desde) return fallo('«Hasta» no puede ser antes de «Desde».');
+                const dias = Math.round((new Date(`${hasta}T12:00:00`) - new Date(`${desde}T12:00:00`)) / 86400000) + 1;
+                if (dias > DIAS_MAX) return fallo(`El rango puede tener hasta ${DIAS_MAX} días (elegiste ${dias}).`);
+                p.set('desde', desde);
+                p.set('hasta', hasta);
+            }
+            if ($('dllExcelZona').value) p.set('zona', $('dllExcelZona').value);
+            const boton = $('dllExcelDescargar'), antes = boton.innerHTML;
+            boton.disabled = true;
+            boton.textContent = 'Preparando…';
+            fallo('');
+            try {
+                const r = await fetch(`api/dashboard_lluvias.php?${p}`);
+                if (!r.ok || (r.headers.get('Content-Type') || '').includes('json')) {
+                    throw new Error((await r.json().catch(() => null))?.message || 'No se pudo descargar el Excel. Inténtalo otra vez.');
+                }
+                const nombre = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '')?.[1] || 'lluvias.xlsx';
+                const enlace = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await r.blob()), download: nombre });
+                document.body.append(enlace);
+                enlace.click();
+                enlace.remove();
+                setTimeout(() => URL.revokeObjectURL(enlace.href), 10000);
+                bootstrap.Modal.getOrCreateInstance(excelModal).hide();
+            } catch (e) {
+                fallo(e.message);
+            } finally {
+                boton.disabled = false;
+                boton.innerHTML = antes;
+            }
+        });
+    }
+
     D.iniciar({
-        raiz, form: $('dllFiltros'), url: 'api/dashboard_lluvias.php?action=dashboard', excel: $('dllExcel'), tip: $('dllTip'),
+        raiz, form: $('dllFiltros'), url: 'api/dashboard_lluvias.php?action=dashboard', tip: $('dllTip'),
         pintar: (d) => {
             if (datos?.mes !== d.mes) diaElegido = ''; // al actualizar solo, se mantiene el día elegido
             if ($('dllEnVivo')) $('dllEnVivo').lastChild.textContent = `En vivo · actualizado a las ${new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false })}`;

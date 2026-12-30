@@ -166,6 +166,9 @@ function sgsNovedades(): array {
          'texto' => 'En Casos VT, la nueva columna «Estado OT» muestra, para los casos de Avería y Post venta con ticket, el estado en Phoenix de la última orden del ticket (Agendada, Iniciada, Finalizada, Cancelada, Anulada…) y desde cuándo. Se actualiza solo cada hora; dentro del caso, «Actualizar» lo consulta al momento.',
          'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_VIEW, $u)
              && (Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u) || Auth::puede(Auth::PERM_CASOS_VT_TODOS, $u) || Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u) || Auth::puede(Auth::PERM_CASOS_VT_POSTVENTA, $u))],
+        ['id' => 51, 'fecha' => '2026-12-30', 'icono' => 'bi-file-earmark-excel', 'titulo' => 'Excel de lluvias por mes o por fechas',
+         'texto' => 'En Clima, «Descargar Excel» ahora te deja elegir un mes o un rango de fechas (hasta 93 días). Sale en dos hojas: la matriz de lluvias (zonas a la izquierda, días arriba y las horas de lluvia de cada día, con el total por zona) y el detalle de cada lluvia.',
+         'url' => 'index.php?page=dashboard_lluvias', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CLIMA_VIEW, $u)],
     ];
 }
 

@@ -19,10 +19,10 @@ $kpis = [
     ['promedio', 'Duración promedio', 'bi-hourglass-split'], ['zona_mas', 'Zona con más lluvia', 'bi-geo-alt'],
 ];
 ?>
-<div class="container-fluid p-3 p-md-4 dsh" id="dll" data-puede-eliminar="<?= Auth::puede(Auth::PERM_CLIMA_DELETE, $user) ? '1' : '0' ?>">
+<div class="container-fluid p-3 p-md-4 dsh" id="dll" data-hoy="<?= date('Y-m-d') ?>" data-puede-eliminar="<?= Auth::puede(Auth::PERM_CLIMA_DELETE, $user) ? '1' : '0' ?>">
   <div class="sgs-page-actions">
     <span class="sgs-counter" id="dllContador">Cargando…</span>
-    <a class="btn btn-outline-secondary" id="dllExcel" href="api/dashboard_lluvias.php?action=excel" data-base="api/dashboard_lluvias.php?action=excel" title="Las lluvias del mes y la zona elegidos: fecha, ciudad, supervisor, inicio, fin, duración, tramo y observaciones"><i class="bi bi-file-earmark-arrow-down me-1"></i>Descargar Excel</a>
+    <button type="button" class="btn btn-outline-secondary" id="dllExcel" data-bs-toggle="modal" data-bs-target="#dllExcelModal" title="La matriz de lluvias (zonas y días) y el detalle de cada lluvia, del mes o de las fechas que elijas"><i class="bi bi-file-earmark-arrow-down me-1"></i>Descargar Excel</button>
   </div>
 
   <form class="card sgs-toolbar-card p-3 mb-3" id="dllFiltros">
@@ -92,6 +92,39 @@ $kpis = [
   </div>
 
   <div class="dsh-tip" id="dllTip" role="tooltip" hidden></div>
+</div>
+<!-- Descargar Excel (2026-12-30, pedido del usuario): un mes o un rango de fechas; dos hojas, la matriz zonas × días y el detalle -->
+<div class="modal fade" id="dllExcelModal" tabindex="-1" aria-labelledby="dllExcelTitulo" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="dllExcelForm" novalidate>
+      <div class="modal-header">
+        <h5 class="modal-title" id="dllExcelTitulo"><i class="bi bi-file-earmark-excel me-2 text-primary"></i>Descargar Excel de lluvias</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted small mb-3">Sale en dos hojas: la matriz (zonas a la izquierda, días arriba y las horas de lluvia de cada día) y el detalle de cada lluvia.</p>
+        <div class="sgs-segmented mb-3" role="group" aria-label="Periodo">
+          <button type="button" class="filter-tab-btn active" data-periodo="mes">Un mes</button>
+          <button type="button" class="filter-tab-btn" data-periodo="rango">Rango de fechas</button>
+        </div>
+        <div class="row g-3">
+          <div class="col-12" data-periodo-campo="mes"><label class="form-label" for="dllExcelMes">Mes</label><input class="form-control" type="month" id="dllExcelMes"></div>
+          <div class="col-12 col-sm-6" data-periodo-campo="rango" hidden><label class="form-label" for="dllExcelDesde">Desde</label><input class="form-control" type="date" id="dllExcelDesde"></div>
+          <div class="col-12 col-sm-6" data-periodo-campo="rango" hidden><label class="form-label" for="dllExcelHasta">Hasta</label><input class="form-control" type="date" id="dllExcelHasta"></div>
+          <div class="col-12" data-periodo-campo="rango" hidden><small class="text-muted">Hasta 93 días.</small></div>
+          <div class="col-12"><label class="form-label" for="dllExcelZona">Zona</label>
+            <select class="form-select" id="dllExcelZona"><option value="">Todas las zonas</option>
+              <?php foreach ($zonas as $z): ?><option value="<?= $e($z) ?>"><?= $e($z) ?></option><?php endforeach; ?>
+            </select></div>
+        </div>
+        <div class="alert alert-danger py-2 px-3 mt-3 mb-0" id="dllExcelError" role="alert" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-win" id="dllExcelDescargar"><i class="bi bi-download me-1"></i>Descargar Excel</button>
+      </div>
+    </form>
+  </div>
 </div>
 <?php if (Auth::isAdministrative() && Auth::esCuentaPrincipal((int)$user['id'])): ?>
 <!-- Envíos programados del corte de lluvias (2026-10-23, tabla lluvias_cortes_programados; los envía 07_SCRIPTS/corte_lluvias.php) -->
