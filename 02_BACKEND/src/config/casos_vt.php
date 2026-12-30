@@ -61,6 +61,7 @@ function sgsCasosVtPermisos(array $u): array
         'atender' => Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u)];
     $p['mapa'] = $p['gestionar'] && Auth::puede(Auth::PERM_CASOS_VT_MAPA, $u); // 2026-12-28: mapa de supervisores
     $p['bandeja'] = Auth::puede(Auth::PERM_CASOS_VT_BANDEJA, $u); // 2026-12-28: elegir quién recibe Back Office
+    $p['borrar'] = Auth::puede(Auth::PERM_CASOS_VT_DELETE, $u); // 2026-12-30: borrar casos mal registrados (de los que ve)
     $p['solo_bo'] = $p['solicitud'] && !$p['gestionar'] && !$p['todos'] && !$p['atender'];
     // 2026-12-29: «Ver Post venta» suma todos los casos de Post venta; con solo eso (perfil «Vista Post venta») ve únicamente esos
     $p['postventa'] = Auth::puede(Auth::PERM_CASOS_VT_POSTVENTA, $u);
@@ -304,12 +305,18 @@ function sgsCasosVtAtencionAbierta(PDO $pdo, int $supervisorId): ?array
     return $a ? ['id' => (int)$a['id'], 'inicio' => $a['inicio'], 'codigo' => sgsCasoVtTitulo($a)] : null;
 }
 
-/** Aviso en la campana del usuario; al tocarlo abre el caso. */
-function sgsCasosVtAvisar(PDO $pdo, ?int $usuarioId, string $titulo, string $mensaje, int $casoId): void
+/** Aviso en la campana del usuario; al tocarlo abre el caso (sin caso, la lista: el caso se borró). */
+function sgsCasosVtAvisar(PDO $pdo, ?int $usuarioId, string $titulo, string $mensaje, ?int $casoId): void
 {
     if (!$usuarioId) return;
     $pdo->prepare('INSERT INTO notificaciones (usuario_id, titulo, mensaje, url_destino) VALUES (:u, :t, :m, :url)')
-        ->execute([':u' => $usuarioId, ':t' => mb_substr($titulo, 0, 160), ':m' => mb_substr($mensaje, 0, 500), ':url' => 'index.php?page=casos_vt&caso=' . $casoId]);
+        ->execute([':u' => $usuarioId, ':t' => mb_substr($titulo, 0, 160), ':m' => mb_substr($mensaje, 0, 500), ':url' => sgsCasosVtUrl($casoId)]);
+}
+
+/** Dirección de un caso en la pantalla (la de sus avisos); null = la lista. */
+function sgsCasosVtUrl(?int $casoId): string
+{
+    return 'index.php?page=casos_vt' . ($casoId ? '&caso=' . $casoId : '');
 }
 
 // ---------- Estado de Phoenix por ticket (2026-12-29) ----------

@@ -22,12 +22,12 @@ Se instalan **42 tablas**: con sus datos actuales (usuarios, permisos, partners,
 | `08_tabla_sgs_migracion.sql` | `sgs_migracion`: Cambios de base de datos ya aplicados (los registra 07_SCRIPTS/migrar.php) | vacía |
 | `09_tabla_tipificaciones_cancelacion.sql` | `tipificaciones_cancelacion`: Motivos de cancelación (los del Excel de pendientes se agregan solos) | 35 registros |
 | `10_tabla_ubigeo.sql` | `ubigeo`: Departamentos, provincias y distritos de operación | 120 registros |
-| `11_tabla_vehiculos.sql` | `vehiculos`: Vehículos de las cuadrillas | 430 registros |
+| `11_tabla_vehiculos.sql` | `vehiculos`: Vehículos de las cuadrillas | 435 registros |
 | `12_tabla_partner_empresas.sql` | `partner_empresas`: Empresas para las que trabaja cada contrata (muchos a muchos) | 24 registros |
 | `13_tabla_perfil_asignables.sql` | `perfil_asignables`: Perfiles que puede asignar quien tiene el perfil | 50 registros |
-| `14_tabla_perfil_permisos.sql` | `perfil_permisos`: Permisos de cada perfil (Auth::permissionCatalog) | 319 registros |
+| `14_tabla_perfil_permisos.sql` | `perfil_permisos`: Permisos de cada perfil (Auth::permissionCatalog) | 321 registros |
 | `15_tabla_subopciones_observacion.sql` | `subopciones_observacion`: Tipificaciones de observación con gravedad y penalidad | 84 registros |
-| `16_tabla_usuarios.sql` | `usuarios`: Usuarios del sistema (personal WIN y de partners) | 31 registros |
+| `16_tabla_usuarios.sql` | `usuarios`: Usuarios del sistema (personal WIN y de partners) | 32 registros |
 | `17_tabla_asistencia_ajustes.sql` | `asistencia_ajustes`: Correcciones del administrador en la matriz de asistencia | vacía |
 | `18_tabla_asistencia_supervisores.sql` | `asistencia_supervisores`: Turnos de los supervisores: inicio, fin y horas | vacía |
 | `19_tabla_ausencias_supervisores.sql` | `ausencias_supervisores`: Vacaciones, descansos médicos y licencias de los supervisores (Mi turno) | vacía |
@@ -36,9 +36,9 @@ Se instalan **42 tablas**: con sus datos actuales (usuarios, permisos, partners,
 | `22_tabla_examen_convocatorias.sql` | `examen_convocatorias`: Links generales de examen (un link para un grupo de técnicos) | vacía |
 | `23_tabla_lluvias_cortes_programados.sql` | `lluvias_cortes_programados`: Horarios del corte de lluvias en Teams (Clima) | 2 registros |
 | `24_tabla_lluvias_zona.sql` | `lluvias_zona`: Lluvia avisada por los supervisores en su zona (línea de tiempo) | vacía |
-| `25_tabla_tecnicos.sql` | `tecnicos`: Técnicos por partner: líderes (T1) y de apoyo (T2) | 888 registros |
-| `26_tabla_usuario_departamentos_acceso.sql` | `usuario_departamentos_acceso`: Zonas adicionales que puede ver cada usuario | 17 registros |
-| `27_tabla_usuario_empresas.sql` | `usuario_empresas`: Empresas que puede supervisar cada usuario (por defecto WIN) | 31 registros |
+| `25_tabla_tecnicos.sql` | `tecnicos`: Técnicos por partner: líderes (T1) y de apoyo (T2) | 908 registros |
+| `26_tabla_usuario_departamentos_acceso.sql` | `usuario_departamentos_acceso`: Zonas adicionales que puede ver cada usuario | 19 registros |
+| `27_tabla_usuario_empresas.sql` | `usuario_empresas`: Empresas que puede supervisar cada usuario (por defecto WIN) | 32 registros |
 | `28_tabla_asistencia_eventos.sql` | `asistencia_eventos`: Pausas dentro del turno (almuerzo, reunión, capacitación) | vacía |
 | `29_tabla_casos_vt_atenciones.sql` | `casos_vt_atenciones`: Casos VT: cuándo el supervisor de campo atendió cada caso, para la línea de tiempo (2026-12-29) | vacía |
 | `30_tabla_casos_vt_historial.sql` | `casos_vt_historial`: Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) | vacía |

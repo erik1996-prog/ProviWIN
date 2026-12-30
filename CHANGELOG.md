@@ -4,6 +4,12 @@ Formato: [versión] — fecha. Tipos: Añadido, Cambiado, Seguridad, Eliminado.
 
 ## [0.10.1] — 2026-10-08 — Preparación para hosting (Linux)
 
+### Borrar casos de visita técnica (2026-12-30, pedido del usuario: «que el perfil del líder técnico y de los supervisores de escritorio puedan borrar los casos de repente mal subidos»)
+- **Nuevo permiso «Casos de visita técnica → Borrar casos»** (`casos_vt.delete`, pide «Ver»): en la ventana de un caso que ve sale «Borrar caso» (en celular, solo la papelera, con su nombre para lectores de pantalla). El motivo (5 a 500 caracteres) se pide en otra ventana, como «Eliminar observación»; «Cancelar» vuelve al caso.
+- **Qué hace:** borra el caso con su historial y su atención de campo (ON DELETE CASCADE) y los avisos que lo abrían; avisa una vez a quien lo registró y a los supervisores de escritorio y de campo a cargo (no a quien borra), con el motivo; deja una copia completa del caso y de su historial en el registro de auditoría (`audit_caso_vt_deleted`). Si otra persona lo cambió mientras se veía, no se borra (409). Solo los casos que el usuario ve (los demás: 404).
+- **Base:** el cambio 2026-12-30_03 da el permiso a Líder técnico (LT) y Supervisor de escritorio (SESC); el administrador lo puede dar o quitar a cualquier perfil en Usuarios y perfiles. Novedad 57 para quien lo tiene.
+- **Pruebas:** `casos_vt_borrar_test.php` (17 revisiones) y prueba de punta a punta de la pantalla en Edge oculto (15 pasos; encontró y quedó corregido que tocar «Borrar caso» mientras la ventana del caso aún se abría no hacía nada y dejaba la confirmación pendiente); catálogo de permisos y pruebas de Casos VT, permisos y novedades sin error.
+
 ### Auditoría del sistema y de la base (2026-12-30, pedido del usuario: «revisame todo el sistema y valida errores… actúa como un profesional»)
 - **Corregido — Avisos con el nombre vacío** («Te lo asignó .»): Casos VT, Asistencia y Usuarios usaban `nombre_completo`, que la sesión no trae; ahora `nombre` (26 avisos de PHP desde el 28/12).
 - **Corregido — Indicadores de Usuarios:** pedían la lista con filtros viejos (`rol`) y PHP avisaba 19 veces; ahora `UsuarioService::SIN_FILTROS`.
@@ -15,7 +21,7 @@ Formato: [versión] — fecha. Tipos: Añadido, Cambiado, Seguridad, Eliminado.
 - **Añadido — Aviso de respaldos atrasados:** si el último respaldo de la base tiene más de 30 h, la cuenta principal recibe una notificación al día (solo en el hosting). La limpieza de respaldos borra también los incompletos (`.parcial`, `.tar`) de más de 1 h.
 - **Añadido — Content-Security-Policy básica** (`base-uri`, `object-src`, `frame-ancestors`, `form-action`).
 - **Base de datos — Cambios 2026-12-30_01** (anota en `sgs_migracion` seis cambios ya aplicados en el hosting) **y 2026-12-30_02** (quita dos índices que repetían la primera columna de otro): aplicados en la PC.
-- **Pruebas — 12 pruebas al día** con perfiles propios (`05_TEST/integration/fixtures/perfil_prueba.php`, que avisa si un permiso se descarta por faltar su «Ver»): 60 de 60 sin error (688 revisiones).
+- **Pruebas — 12 pruebas al día** con perfiles propios (`05_TEST/integration/fixtures/perfil_prueba.php`, que avisa si un permiso se descarta por faltar su «Ver»): 52 de 60 sin error (688 revisiones). **Corrección del mismo día:** las otras 8 no llegaron a correr (correccion_admin, foto_perfil, importar_cancelaciones, pendientes_bolsa_zona, permisos_modulos, rescate_pendientes, supervision_remota y usuarios_service): se caen al empezar porque sus DNI de prueba chocan con cuentas de prueba copiadas del hosting, y salen con código 0, así que el corredor las contó como buenas. Arreglo pendiente, aparte.
 - **Hosting — Borradas 9 copias viejas o incompletas** de `10_RESPALDOS/base` (copia en la PC).
 - **Novedad** 56 (cuenta principal).
 

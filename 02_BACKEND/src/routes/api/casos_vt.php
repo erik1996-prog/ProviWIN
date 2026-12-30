@@ -11,6 +11,7 @@
 //   POST ?action=atencion  id, paso (iniciar | dejar) → el supervisor de campo inicia el caso o deja de atenderlo (2026-12-29)
 //   POST ?action=phoenix   id → consulta ya el estado de Phoenix del ticket del caso (botón «Actualizar», 2026-12-29). La vuelta
 //        (cada 10 minutos, de a 4 tickets) la hace index.php y, al registrar o cambiar el ticket, $escribir (las dos después de responder)
+//   POST ?action=borrar  id, version, motivo → borra un caso registrado por error (permiso «Borrar casos», 2026-12-30)
 // Reglas (prototipo del equipo VT, 2026-12-24):
 //   - Escritorio («Gestionar casos»): registra Avería, Post venta y Back Office, da el estado de escritorio, deriva a un
 //     supervisor de campo (también arrastrando en el tablero), llena la parte de campo si campo le informa por teléfono y valida
@@ -95,6 +96,7 @@ $acciones = static function (array $c) use ($perm, $uid): array {
         'mover' => $esc && ($c['estado_escritorio'] === null || ($derivado && $c['estado_campo'] === null)),
         'escritorio' => $esc && $perm['todos'],
         'cerrado' => $esCampo && $c['validacion_campo'] === 'Confirmado',
+        'borrar' => $perm['borrar'], // 2026-12-30: cualquiera de los que ve (líder técnico y escritorio)
     ];
 };
 // Lo que se muestra. A Back Office: el estado de campo sin confirmar queda «En validación», sin su detalle.
@@ -248,7 +250,7 @@ if ($action === 'tablero') {
         'casos' => array_map($publico, array_slice($filas, 0, 300)), 'hay_mas' => count($filas) > 300, 'hoy' => date('d/m/Y')]);
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['guardar', 'mover', 'receptores', 'atencion', 'phoenix'], true)) $error(400, 'Acción no válida.');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['guardar', 'mover', 'receptores', 'atencion', 'phoenix', 'borrar'], true)) $error(400, 'Acción no válida.');
 
 // ---------- Estado de Phoenix al momento (2026-12-29): «Actualizar» en el caso; lo puede pedir quien ve el caso ----------
 if ($action === 'phoenix') {
@@ -368,7 +370,7 @@ $escribir = static function (?array $c, array $n, array $entradas, ?string $cerr
     if ($otroTicket && sgsPrimerTicket((string)$n['ticket']) !== '') sgsCasosVtPhoenixTrasLaVisita([$id]);
     return $id;
 };
-$avisar = static function (?int $para, string $titulo, string $mensaje, int $casoId) use ($pdo, $uid): void {
+$avisar = static function (?int $para, string $titulo, string $mensaje, ?int $casoId) use ($pdo, $uid): void {
     if ($para && $para !== $uid) sgsCasosVtAvisar($pdo, $para, $titulo, $mensaje, $casoId);
 };
 
@@ -422,6 +424,46 @@ if ($action === 'atencion') {
         throw $e;
     }
     $salir(200, ['status' => 'success', 'message' => $dejar ? "Dejaste de atender $titulo: sigue pendiente a tu cargo." : "Iniciaste $titulo. Cuando termines, da su estado."]);
+}
+
+// ---------- Borrar un caso registrado por error (2026-12-30, pedido del usuario: «que el perfil del líder técnico y de los supervisores
+// de escritorio puedan borrar los casos mal subidos»). Permiso «Borrar casos»; solo los casos que ve y con el motivo. El historial y
+// la atención de campo se borran con el caso (ON DELETE CASCADE); también sus avisos, que ya no abrirían nada. Avisa a quien lo
+// registró y a los supervisores a cargo, y deja una copia completa en el registro de auditoría (08_LOGS/backend). ----------
+if ($action === 'borrar') {
+    if (!$perm['borrar']) $error(403, 'No tienes permiso para borrar casos.');
+    $c = $buscar((int)($_POST['id'] ?? 0));
+    if (!$c) $error(404, 'El caso no existe o no está a tu cargo.');
+    if ((int)($_POST['version'] ?? 0) !== (int)$c['version']) $error(409, 'Otra persona cambió este caso mientras lo veías. Ciérralo y vuelve a abrirlo para ver lo último.');
+    $motivo = trim((string)($_POST['motivo'] ?? ''));
+    if (mb_strlen($motivo) < 5) $error(400, 'Escribe por qué lo borras (al menos 5 caracteres).', 'motivo');
+    $motivo = mb_substr($motivo, 0, 500);
+    $id = (int)$c['id'];
+    $titulo = sgsCasoVtTitulo($c);
+    $st = $pdo->prepare('SELECT * FROM casos_vt WHERE id = :id');
+    $st->execute([':id' => $id]);
+    $copia = $st->fetch(PDO::FETCH_ASSOC);
+    $st = $pdo->prepare('SELECT usuario_id, accion, interno, fecha_registro FROM casos_vt_historial WHERE caso_id = :id ORDER BY id');
+    $st->execute([':id' => $id]);
+    $historial = $st->fetchAll(PDO::FETCH_ASSOC);
+    $pdo->beginTransaction();
+    try {
+        $st = $pdo->prepare('DELETE FROM casos_vt WHERE id = :id AND version = :version');
+        $st->execute([':id' => $id, ':version' => (int)$c['version']]);
+        if ($st->rowCount() !== 1) {
+            $pdo->rollBack();
+            $error(409, 'Otra persona cambió este caso mientras lo veías. Ciérralo y vuelve a abrirlo para ver lo último.');
+        }
+        $pdo->prepare('DELETE FROM notificaciones WHERE url_destino = :url')->execute([':url' => sgsCasosVtUrl($id)]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    win_log_error('audit_caso_vt_deleted', "Caso VT borrado: $titulo", ['caso_id' => $id, 'motivo' => $motivo, 'copia' => $copia, 'historial' => $historial]);
+    $avisados = array_unique(array_filter([(int)$c['registrado_por'], (int)$c['supervisor_id'], (int)$c['escritorio_id']]));
+    foreach ($avisados as $para) $avisar($para, "Caso VT borrado: $titulo", "{$usuario['nombre']} lo borró. Motivo: $motivo", null);
+    $salir(200, ['status' => 'success', 'message' => "$titulo borrado. Quedó una copia en el registro de auditoría."]);
 }
 
 if ($action === 'mover') {

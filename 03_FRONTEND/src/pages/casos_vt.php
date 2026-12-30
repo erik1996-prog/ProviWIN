@@ -279,6 +279,7 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
                 </fieldset>
             </div>
             <div class="modal-footer">
+                <?php if ($cvt['borrar']): ?><button type="button" class="btn btn-outline-danger me-auto" id="cvtBorrar" title="Borrar caso" aria-label="Borrar caso" hidden><i class="bi bi-trash3 me-sm-1" aria-hidden="true"></i><span class="d-none d-sm-inline">Borrar caso</span></button><?php endif; ?>
                 <div class="alert alert-danger py-2 px-3 mb-0 me-auto small" id="cvtError" hidden></div>
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
                 <button type="submit" class="btn btn-win" id="cvtGuardar">Guardar caso</button>
@@ -286,6 +287,28 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
         </form>
     </div>
 </div>
+<?php if ($cvt['borrar']): // 2026-12-30: borrar un caso registrado por error (permiso «Borrar casos»), con el motivo ?>
+<div class="modal fade" id="cvtBorrarModal" tabindex="-1" aria-labelledby="cvtBorrarTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="cvtBorrarForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="cvtBorrarTitulo"><i class="bi bi-trash3 me-2 text-danger" aria-hidden="true"></i>Borrar caso</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger small mb-3">Se borrará para siempre el caso <strong id="cvtBorrarCodigo"></strong> con su historial<span id="cvtBorrarAvance"></span>, y dejará de contar en las listas y el tablero. Se avisará a quien lo registró y a los supervisores a cargo. Queda una copia en el registro de auditoría.</div>
+                <label for="cvtBorrarMotivo" class="form-label">Motivo *</label>
+                <textarea class="form-control" id="cvtBorrarMotivo" name="motivo" rows="3" minlength="5" maxlength="500" required placeholder="Por ejemplo: registrado dos veces o con otra orden"></textarea>
+                <div class="invalid-feedback">Escribe por qué lo borras (al menos 5 caracteres).</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-danger" id="cvtBorrarConfirmar"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Borrar definitivamente</button>
+            </div>
+        </form>
+    </div>
+</div>
+<?php endif; ?>
 <?php if ($cvt['bandeja']): $cvtReceptores = sgsCasosVtReceptores($pdo); $cvtElegibles = sgsCasosVtElegiblesBandeja($pdo); // 2026-12-28: el líder elige quién recibe la bandeja ?>
 <div class="modal fade" id="cvtReceptoresModal" tabindex="-1" aria-labelledby="cvtReceptoresTitulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

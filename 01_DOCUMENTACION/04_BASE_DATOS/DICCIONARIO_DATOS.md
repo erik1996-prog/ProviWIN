@@ -14,12 +14,12 @@ Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 | 7 | [`sgs_migracion`](#sgs_migracion) | Cambios de base de datos ya aplicados (los registra 07_SCRIPTS/migrar.php) | vacía |
 | 8 | [`tipificaciones_cancelacion`](#tipificaciones_cancelacion) | Motivos de cancelación (los del Excel de pendientes se agregan solos) | 35 registros |
 | 9 | [`ubigeo`](#ubigeo) | Departamentos, provincias y distritos de operación | 120 registros |
-| 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 430 registros |
+| 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 435 registros |
 | 11 | [`partner_empresas`](#partner_empresas) | Empresas para las que trabaja cada contrata (muchos a muchos) | 24 registros |
 | 12 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 50 registros |
-| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 319 registros |
+| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 321 registros |
 | 14 | [`subopciones_observacion`](#subopciones_observacion) | Tipificaciones de observación con gravedad y penalidad | 84 registros |
-| 15 | [`usuarios`](#usuarios) | Usuarios del sistema (personal WIN y de partners) | 31 registros |
+| 15 | [`usuarios`](#usuarios) | Usuarios del sistema (personal WIN y de partners) | 32 registros |
 | 16 | [`asistencia_ajustes`](#asistencia_ajustes) | Correcciones del administrador en la matriz de asistencia | vacía |
 | 17 | [`asistencia_supervisores`](#asistencia_supervisores) | Turnos de los supervisores: inicio, fin y horas | vacía |
 | 18 | [`ausencias_supervisores`](#ausencias_supervisores) | Vacaciones, descansos médicos y licencias de los supervisores (Mi turno) | vacía |
@@ -28,9 +28,9 @@ Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 | 21 | [`examen_convocatorias`](#examen_convocatorias) | Links generales de examen (un link para un grupo de técnicos) | vacía |
 | 22 | [`lluvias_cortes_programados`](#lluvias_cortes_programados) | Horarios del corte de lluvias en Teams (Clima) | 2 registros |
 | 23 | [`lluvias_zona`](#lluvias_zona) | Lluvia avisada por los supervisores en su zona (línea de tiempo) | vacía |
-| 24 | [`tecnicos`](#tecnicos) | Técnicos por partner: líderes (T1) y de apoyo (T2) | 888 registros |
-| 25 | [`usuario_departamentos_acceso`](#usuario_departamentos_acceso) | Zonas adicionales que puede ver cada usuario | 17 registros |
-| 26 | [`usuario_empresas`](#usuario_empresas) | Empresas que puede supervisar cada usuario (por defecto WIN) | 31 registros |
+| 24 | [`tecnicos`](#tecnicos) | Técnicos por partner: líderes (T1) y de apoyo (T2) | 908 registros |
+| 25 | [`usuario_departamentos_acceso`](#usuario_departamentos_acceso) | Zonas adicionales que puede ver cada usuario | 19 registros |
+| 26 | [`usuario_empresas`](#usuario_empresas) | Empresas que puede supervisar cada usuario (por defecto WIN) | 32 registros |
 | 27 | [`asistencia_eventos`](#asistencia_eventos) | Pausas dentro del turno (almuerzo, reunión, capacitación) | vacía |
 | 28 | [`casos_vt_atenciones`](#casos_vt_atenciones) | Casos VT: cuándo el supervisor de campo atendió cada caso, para la línea de tiempo (2026-12-29) | vacía |
 | 29 | [`casos_vt_historial`](#casos_vt_historial) | Historial de cada caso de visita técnica: quién, qué y cuándo (2026-12-24) | vacía |

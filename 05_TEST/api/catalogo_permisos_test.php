@@ -49,6 +49,9 @@ $check('Avisar lluvias sin Registrar turno no se guarda', Auth::conDependencias(
 // 2026-12-29: perfil «Vista Post venta»: «Ver Post venta» cuelga del «Ver» de Casos VT
 $check('Ver Post venta pide ver Casos VT', Auth::permisoRequerido(Auth::PERM_CASOS_VT_POSTVENTA) === Auth::PERM_CASOS_VT_VIEW);
 $check('Ver Post venta sin ver Casos VT no se guarda', Auth::conDependencias(['casos_vt.postventa']) === []);
+// 2026-12-30: «Borrar casos» también cuelga del «Ver» de Casos VT
+$check('Borrar casos pide ver Casos VT', Auth::permisoRequerido(Auth::PERM_CASOS_VT_DELETE) === Auth::PERM_CASOS_VT_VIEW);
+$check('Borrar casos sin ver Casos VT no se guarda', Auth::conDependencias(['casos_vt.delete']) === []);
 
 echo "\n$ok correctas, $fail con error.\n";
 exit($fail ? 1 : 0);

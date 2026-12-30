@@ -9,6 +9,7 @@
 //   quien le toca: escritorio todo, campo su parte, Back Office su solicitud mientras siga «Por revisar».
 // - 2026-12-29: el perfil «Vista Post venta» (permiso «Ver Post venta») solo mira los casos de Post venta: sin pestañas de tipo
 //   ni botones de cambio.
+// - 2026-12-30: «Borrar caso» en la ventana del caso (permiso «Borrar casos»: líder técnico y escritorio), con el motivo.
 (() => {
     const $ = (id) => document.getElementById(id);
     if (!$('casosVt')) return;
@@ -574,6 +575,7 @@
         CAMPO.forEach((id) => { $(id).disabled = !a.campo; });
         ['cvtValidacion', 'cvtMotivoDev'].forEach((id) => { $(id).disabled = !a.validar; });
         $('cvtGuardar').hidden = !(a.editar || a.campo || a.validar);
+        if ($('cvtBorrar')) $('cvtBorrar').hidden = !actual?.puede.borrar; // 2026-12-30: permiso «Borrar casos»
         // Atención en campo (2026-12-29): campo inicia el caso para dar su estado; escritorio ve desde cuándo lo atiende
         const atiende = !!actual?.atencion_inicio;
         $('cvtAtencion').hidden = !(a.iniciar || atiende);
@@ -688,6 +690,47 @@
     };
     $('cvtIniciar').addEventListener('click', (e) => atencion(actual.id, 'iniciar', e.currentTarget));
     $('cvtDejar').addEventListener('click', (e) => atencion(actual.id, 'dejar', e.currentTarget));
+    // Borrar un caso registrado por error (2026-12-30, permiso «Borrar casos»): pide el motivo en otra ventana; Cancelar vuelve al caso
+    const borrarEl = $('cvtBorrarModal');
+    if (borrarEl) {
+        const borrarModal = () => bootstrap.Modal.getOrCreateInstance(borrarEl);
+        let borrado = false, casoAbierto = false; // Bootstrap ignora hide() mientras la ventana del caso se está abriendo
+        modalEl.addEventListener('shown.bs.modal', () => { casoAbierto = true; });
+        modalEl.addEventListener('hide.bs.modal', () => { casoAbierto = false; });
+        $('cvtBorrar').addEventListener('click', () => {
+            if (!actual || !modalEl.classList.contains('show')) return; // la ventana del caso ya se está cerrando
+            borrado = false;
+            $('cvtBorrarCodigo').textContent = actual.codigo;
+            $('cvtBorrarAvance').textContent = actual.atencion_inicio || actual.estado_campo ? ' y lo que avanzó en campo' : '';
+            $('cvtBorrarMotivo').value = '';
+            $('cvtBorrarMotivo').classList.remove('is-invalid');
+            const pasar = () => { modalEl.addEventListener('hidden.bs.modal', () => borrarModal().show(), { once: true }); modal().hide(); };
+            if (casoAbierto) pasar(); else modalEl.addEventListener('shown.bs.modal', pasar, { once: true }); // aún se está abriendo
+        });
+        borrarEl.addEventListener('shown.bs.modal', () => $('cvtBorrarMotivo').focus());
+        borrarEl.addEventListener('hidden.bs.modal', () => { if (!borrado && actual) modal().show(); });
+        $('cvtBorrarForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const motivo = $('cvtBorrarMotivo').value.trim();
+            $('cvtBorrarMotivo').classList.toggle('is-invalid', motivo.length < 5);
+            if (motivo.length < 5) { $('cvtBorrarMotivo').focus(); return; }
+            const boton = $('cvtBorrarConfirmar');
+            boton.disabled = true;
+            try {
+                const datos = new FormData();
+                datos.append('id', actual.id);
+                datos.append('version', actual.version);
+                datos.append('motivo', motivo);
+                const r = await pedir('api/casos_vt.php?action=borrar', datos);
+                borrado = true;
+                actual = null;
+                borrarModal().hide();
+                listo(r.message);
+                cargar();
+                if (vista === 'tablero') cargarTablero();
+            } catch (err) { avisar(err); } finally { boton.disabled = false; }
+        });
+    }
     $('cvtNuevo')?.addEventListener('click', () => abrir(0));
     $('cvtTipo').addEventListener('change', () => { ponEstados(val('cvtTipo')); cond(); });
     ['cvtEstado', 'cvtEstadoCampo', 'cvtValidacion', 'cvtEscritorio'].forEach((id) => $(id).addEventListener('change', cond));

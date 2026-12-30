@@ -102,6 +102,7 @@ class Auth {
     public const PERM_CASOS_VT_MAPA = 'casos_vt.mapa';             // 2026-12-28: mapa de supervisores (escritorio)
     public const PERM_CASOS_VT_BANDEJA = 'casos_vt.bandeja';       // 2026-12-28: el líder elige quién recibe Back Office
     public const PERM_CASOS_VT_POSTVENTA = 'casos_vt.postventa';   // 2026-12-29: perfil «Vista Post venta» (solo mira los de Post venta)
+    public const PERM_CASOS_VT_DELETE = 'casos_vt.delete';         // 2026-12-30: borrar casos mal registrados (líder técnico y escritorio)
 
     /** Orden de los roles (2026-10-27): un líder solo asigna roles por debajo del suyo. */
     public const NIVEL_ROL = ['Administrador' => 5, 'Gerente' => 4, 'Coordinador' => 3, 'Jefe de operaciones' => 2, 'Supervisor' => 1];
@@ -317,6 +318,7 @@ class Auth {
             self::PERM_CASOS_VT_MAPA => ['boton'=>'Mapa de supervisores','group'=>'Casos de visita técnica','label'=>'Escritorio: ver en un mapa dónde está cada supervisor de campo en turno, con su foto y su estado (en supervisión, disponible, en almuerzo…). Su ubicación llega cada 3 minutos mientras tiene el SGS abierto','requiere'=>self::PERM_CASOS_VT_GESTIONAR], // sin 'action' => 'ver': el «Ver» de la pantalla es casos_vt.view
             self::PERM_CASOS_VT_BANDEJA => ['boton'=>'Elegir quién recibe Back Office','group'=>'Casos de visita técnica','label'=>'Líder: elegir qué supervisores de escritorio reciben la bandeja (las solicitudes de Back Office y los casos que quedan sin escritorio); los demás de escritorio ven solo sus casos. Si no elige a nadie, la ven todos','requiere'=>self::PERM_CASOS_VT_TODOS],
             self::PERM_CASOS_VT_POSTVENTA => ['boton'=>'Ver Post venta','group'=>'Casos de visita técnica','label'=>'Ver todos los casos de Post venta (según su alcance) para seguir su estado y su avance: para el perfil «Vista Post venta», que solo mira'],
+            self::PERM_CASOS_VT_DELETE => ['boton'=>'Borrar casos','group'=>'Casos de visita técnica','label'=>'Borrar casos registrados por error, entre los que puede ver, con su historial: pide el motivo, avisa a quien lo registró y a los supervisores a cargo y deja una copia en el registro de auditoría (para el líder técnico y escritorio)','action'=>'eliminar'],
             // 2026-11-01: antes "reservados" (fijos del tipo Administrador); ahora se dan por perfil como los demás
             self::PERM_SUPERVISION_IMPORT => ['boton'=>'Subir pendientes','group'=>'Supervisiones','label'=>'Subir pendientes (Excel de cancelaciones), corregirlas y marcarlas con prioridad alta (con "Sus zonas y su área", solo las suyas)','action'=>'editar'],
             self::PERM_SUPERVISION_DELETE => ['group'=>'Supervisiones','label'=>'Eliminar supervisiones','action'=>'eliminar'],

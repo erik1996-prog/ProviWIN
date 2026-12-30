@@ -189,6 +189,10 @@ function sgsNovedades(): array {
         ['id' => 56, 'fecha' => '2026-12-30', 'icono' => 'bi-shield-check', 'titulo' => 'Aviso de respaldos atrasados',
          'texto' => 'Si el último respaldo de la base tiene más de 30 horas, el sistema te avisa una vez al día en tus notificaciones. Así sabrás a tiempo si la tarea programada de respaldos dejó de correr.',
          'url' => 'index.php?page=mi_informacion', 'puede' => static fn(array $u): bool => Auth::esCuentaPrincipal((int)($u['id'] ?? 0))],
+        // 2026-12-30: borrar casos de visita técnica registrados por error (líder técnico y escritorio)
+        ['id' => 57, 'fecha' => '2026-12-30', 'icono' => 'bi-trash3', 'titulo' => 'Borrar casos de visita técnica',
+         'texto' => 'Si un caso se registró por error, ábrelo en Casos VT y toca «Borrar caso». Te pide el motivo, avisa a quien lo registró y a los supervisores a cargo, y deja una copia en el registro de auditoría.',
+         'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_DELETE, $u)],
     ];
 }
 
