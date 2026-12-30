@@ -9,7 +9,9 @@
 // Provincia y Tipo trabajo de cada orden (lo hace n8n con el «grupo» que se le pasa).
 
 class WinboService {
-    private const SEGUNDOS_N8N = 50;          // Phoenix tarda; n8n además puede tener que iniciar sesión
+    private const SEGUNDOS_N8N = 50;          // después de mandar la página (Phoenix tarda; n8n además puede iniciar sesión)
+    /** true en las tareas que corren después de mandar la página; en una visita se espera solo SGS_ESPERA_EN_VISITA. */
+    public static bool $trasLaVisita = false;
     private const SEGUNDOS_CACHE = 120;
     private const CONFIG = BASE_PATH . '/09_CONFIG/phoenix_n8n.json';
     /** Grupos: GP = provincia (instalaciones y visitas técnicas) · SGI = Lima instalaciones · SGA = Lima visitas técnicas. */
@@ -68,7 +70,7 @@ class WinboService {
         $ch = curl_init($c['url']);
         curl_setopt_array($ch, sgsCurlCa() + [CURLOPT_RETURNTRANSFER => true, CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => json_encode($consulta + ['clave' => $c['clave']], JSON_UNESCAPED_UNICODE),
-            CURLOPT_TIMEOUT => self::SEGUNDOS_N8N, CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT => self::$trasLaVisita || PHP_SAPI === 'cli' ? self::SEGUNDOS_N8N : SGS_ESPERA_EN_VISITA, CURLOPT_CONNECTTIMEOUT => 8,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-SGS-Clave: ' . $c['clave']]]);
         $r = curl_exec($ch);
         $http = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);

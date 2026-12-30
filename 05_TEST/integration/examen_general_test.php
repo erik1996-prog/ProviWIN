@@ -12,6 +12,7 @@ $_SESSION = [];
 require dirname(__DIR__, 2) . '/02_BACKEND/src/config/config.php';
 require BACKEND_PATH . '/config/auth.php';
 require BACKEND_PATH . '/services/UsuarioService.php';
+require __DIR__ . '/fixtures/perfil_prueba.php';
 require BACKEND_PATH . '/config/examen_motor.php';
 $pdo = Database::getConnection();
 
@@ -30,7 +31,7 @@ $cleanup = function () use ($pdo, $jar, $u) {
     $pdo->exec("UPDATE tecnicos SET apoyo_id = NULL WHERE nombre_tecnico LIKE '%PRUEBAEXG%'");
     $pdo->exec("DELETE FROM tecnicos WHERE nombre_tecnico LIKE '%PRUEBAEXG%'");
     $pdo->exec("DELETE FROM usuarios WHERE dni = '99999931'");
-    $pdo->exec("DELETE FROM perfiles WHERE nombre = 'Prueba borrar examenes'");
+    $pdo->exec("DELETE FROM perfiles WHERE nombre = 'Prueba borrar examenes' OR codigo = 'PRUEBAEXG'");
     foreach (['::1', '127.0.0.1'] as $ip) $pdo->prepare('DELETE FROM login_attempts WHERE fingerprint = :f')->execute([':f' => hash('sha256', "$ip|$u")]);
     @unlink($jar);
 };
@@ -41,8 +42,9 @@ $check = function (string $name, bool $cond, $got = null) use (&$ok, &$fail) { e
 
 try {
     $admin = (int)$pdo->query("SELECT id FROM usuarios WHERE rol='Administrador' AND activo=1 ORDER BY id LIMIT 1")->fetchColumn();
+    // Permisos por perfil (2026-12-28): genera y cierra links, registra el DNI de sus cuadrillas y ve los exámenes de su zona.
     (new UsuarioService($pdo))->guardar(['dni' => '99999931', 'nombres' => 'Exg', 'apellidos' => 'Sup Prueba', 'email' => 'exg.sup@proviwin.test', 'usuario' => $u,
-        'rol' => 'Supervisor', 'organizacion' => 'directo', 'zonas' => ['PIURA'], 'password' => $clave], 0, $admin);
+        'perfil_id' => sgsPerfilPrueba($pdo, 'PRUEBAEXG', 'propio', ['attendance.self', 'examenes.view', 'examenes.edit', 'examenes.delete', 'cuadrillas.view', 'cuadrillas.edit']), 'organizacion' => 'directo', 'zonas' => ['PIURA'], 'password' => $clave], 0, $admin);
     $partner = (int)$pdo->query("SELECT id FROM partners WHERE estado = 1 AND UPPER(nombre_partner) NOT LIKE 'WIN%' ORDER BY id LIMIT 1")->fetchColumn();
     $ins = $pdo->prepare("INSERT INTO tecnicos (nombre_tecnico, dni, tipo_tecnico, estado_operativo, partner_id, provincia, departamento, apoyo_id, fecha_registro)
         VALUES (:n, :d, :t, 'Habilitado', :p, :prov, :dep, :a, NOW())");

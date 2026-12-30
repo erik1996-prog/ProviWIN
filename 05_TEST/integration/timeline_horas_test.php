@@ -16,6 +16,7 @@ $_SESSION = [];
 require dirname(__DIR__, 2) . '/02_BACKEND/src/config/config.php';
 require BACKEND_PATH . '/config/auth.php';
 require BACKEND_PATH . '/services/UsuarioService.php';
+require __DIR__ . '/fixtures/perfil_prueba.php';
 $pdo = Database::getConnection();
 
 $dnis = ['99999981', '99999982', '99999983'];
@@ -31,6 +32,7 @@ $cleanup = function () use ($pdo, $jar, $dnis) {
         $pdo->exec("DELETE FROM usuario_departamentos_acceso WHERE usuario_id IN ($in)");
         $pdo->exec("DELETE FROM usuarios WHERE id IN ($in)");
     }
+    $pdo->exec("DELETE FROM perfiles WHERE codigo = 'PRUEBATLH'");
     foreach (['::1', '127.0.0.1'] as $ip) $pdo->prepare('DELETE FROM login_attempts WHERE fingerprint = :f')->execute([':f' => hash('sha256', "$ip|tlh.admin")]);
     @unlink($jar);
 };
@@ -49,8 +51,11 @@ echo "Línea de tiempo por horas ($dia) — $base\n";
 
 try {
     $svc = new UsuarioService($pdo);
+    // Los supervisores registran turno y lluvias y ven el indicador de su zona: perfil de prueba con solo eso (2026-12-30).
+    $perfilSup = sgsPerfilPrueba($pdo, 'PRUEBATLH', 'propio', ['attendance.self', 'clima.edit', 'clima.view']);
     $nuevo = fn(string $dni, string $usuario, string $apellido, string $rol) => (int)$svc->guardar(['dni' => $dni, 'nombres' => 'Tlh', 'apellidos' => $apellido,
-        'email' => "$usuario@proviwin.test", 'usuario' => $usuario, 'rol' => $rol, 'organizacion' => 'directo', 'zonas' => ['AREQUIPA'], 'password' => $clave], 0, $admin)['id'];
+        'email' => "$usuario@proviwin.test", 'usuario' => $usuario, 'rol' => $rol, 'perfil_id' => $rol === 'Supervisor' ? $perfilSup : 0,
+        'organizacion' => 'directo', 'zonas' => ['AREQUIPA'], 'password' => $clave], 0, $admin)['id'];
     $nuevo('99999981', 'tlh.admin', 'Admin Prueba', 'Administrador');
     $d1 = $nuevo('99999982', 'tlh.uno', 'Supervisor Uno', 'Supervisor');
     $d2 = $nuevo('99999983', 'tlh.dos', 'Supervisor Dos', 'Supervisor');

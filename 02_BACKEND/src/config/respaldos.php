@@ -130,14 +130,37 @@ function sgsRespaldarFotos(string $motivo = 'manual'): string
     return $final;
 }
 
-/** Borra respaldos viejos: los de más de $dias (0 = sin límite de días), conservando siempre los $minimo más recientes. */
+/**
+ * Borra respaldos viejos: los de más de $dias (0 = sin límite de días), conservando siempre los $minimo más recientes.
+ * También lo que deja un respaldo cortado a la mitad (.parcial, .tar) con más de una hora (2026-12-30: quedaban 4 en el hosting).
+ */
 function sgsLimpiarRespaldos(string $dir, string $patron, int $dias, int $minimo): void
 {
     $archivos = glob("$dir/$patron") ?: [];
     usort($archivos, fn($a, $b) => filemtime($b) <=> filemtime($a));
-    foreach (array_slice($archivos, $minimo) as $i => $f) {
+    foreach (array_slice($archivos, $minimo) as $f) {
         if ($dias === 0 || filemtime($f) < time() - $dias * 86400) @unlink($f);
     }
+    foreach (array_merge(glob("$dir/*.parcial") ?: [], glob("$dir/*.tar") ?: []) as $f) {
+        if (filemtime($f) < time() - 3600) @unlink($f);
+    }
+}
+
+/**
+ * Vigila los respaldos (2026-12-30: la tarea programada no corría desde el 11/11 y nadie lo notó). Una vez al día: si la
+ * última copia completa de la base tiene más de 30 horas, avisa en la campana a la cuenta principal.
+ */
+function sgsVigilarRespaldos(PDO $pdo): void
+{
+    $ultima = 0;
+    foreach (glob(SGS_RESPALDOS_PATH . '/base/*.sql.gz') ?: [] as $f) $ultima = max($ultima, (int)filemtime($f));
+    $principal = Auth::cuentaPrincipalId();
+    if ($ultima > time() - 30 * 3600 || $principal === null) return;
+    $pdo->prepare('INSERT INTO notificaciones (usuario_id, titulo, mensaje, url_destino) VALUES (:u, :t, :m, :url)')->execute([
+        ':u' => $principal, ':t' => 'Respaldos atrasados',
+        ':m' => ($ultima ? 'La última copia de la base es del ' . date('d/m/Y H:i', $ultima) : 'No hay copias de la base')
+            . '. Revisa la tarea programada (cron) del hosting: php 07_SCRIPTS/respaldar.php automatico, cada 6 horas.',
+        ':url' => 'index.php?page=mi_informacion']);
 }
 
 /**

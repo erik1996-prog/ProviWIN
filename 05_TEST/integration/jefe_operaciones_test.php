@@ -62,7 +62,8 @@ try {
     [$pagina] = $http("$base/index.php?page=supervision_lista");
     $check('su menú dice "Órdenes del partner"', str_contains($pagina, 'Órdenes del partner'));
     preg_match('/<meta name="csrf-token" content="([^"]+)"/', $pagina, $m);
-    [, $r] = $http("$base/api/supervisiones.php?action=list&fecha_inicio=2000-01-01&limit=100");
+    // Solo las órdenes de prueba: el partner puede tener órdenes reales en la base (2026-12-30).
+    [, $r] = $http("$base/api/supervisiones.php?action=list&fecha_inicio=2000-01-01&limit=100&codigo=PRUEBA-JEFE-");
     $tickets = array_column($r['data'] ?? [], 'ticket_codigo'); sort($tickets);
     $check('ve las órdenes asignadas a su partner (pendiente y finalizada), no las sin asignar', $tickets === ['PRUEBA-JEFE-1', 'PRUEBA-JEFE-2'], $tickets);
     $id1 = (int)$pdo->query("SELECT id FROM supervisiones WHERE ticket_codigo='PRUEBA-JEFE-1'")->fetchColumn();

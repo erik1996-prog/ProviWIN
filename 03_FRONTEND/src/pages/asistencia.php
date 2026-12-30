@@ -199,8 +199,8 @@ if (!$isReadOnlyWinSupervisor && !$isAdmin) {
                             <input type="text" id="filter-admin-search" class="form-control form-control-sm" placeholder="Escriba nombre o DNI...">
                         </div>
                         <div class="col-12 col-sm-6 col-md-2 d-flex align-items-end gap-2">
-                            <button type="button" id="btn-admin-refresh" class="btn btn-outline-dark btn-sm w-100 py-1.5" title="Actualizar Datos">
-                                <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                            <button type="button" id="btn-admin-refresh" class="btn btn-outline-secondary btn-sm w-100" title="Actualizar datos">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Actualizar
                             </button>
                             <button type="button" id="btn-admin-export" class="btn btn-success btn-sm py-1.5 px-3" title="Exportar CSV">
                                 <i class="bi bi-file-earmark-excel"></i>

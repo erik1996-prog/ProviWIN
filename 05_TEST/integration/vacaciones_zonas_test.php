@@ -4,7 +4,8 @@
 //   - un supervisor de una zona con dos sí puede salir junto con el de otra zona; los dos de la misma zona, no;
 //   - las pendientes ya ocupan los días; una rechazada los libera; el descanso médico no se bloquea;
 //   - el supervisor solo registra vacaciones, descanso médico, paternidad y fallecimiento.
-// Por HTTP contra la API real. Zonas de prueba: CALLAO y NORTE CHICO (un supervisor cada una) y LIMA (dos).
+// Por HTTP contra la API real. Zonas de prueba: dos zonas sin supervisores reales (un supervisor de prueba cada una; la regla
+// cuenta a todos, 2026-12-30) y LIMA (dos de prueba). Si la base no tiene dos zonas libres, ese caso queda sin revisar.
 // Crea usuarios DNI 99999983-86; los BORRA al final (con sus solicitudes).
 // Uso (solo CLI): php 05_TEST/integration/vacaciones_zonas_test.php [url_base=http://localhost/ProviWIN]
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -26,6 +27,14 @@ $limpiar = function () use ($pdo, $usuarios, &$frascos) {
     foreach ($frascos as $f) @unlink($f);
 };
 $limpiar();
+// Zonas sin supervisores reales, igual que las cuenta la regla (sgsChoqueVacaciones).
+$reales = $pdo->query("SELECT u.id FROM usuarios u LEFT JOIN partners p ON p.id = u.partner_id WHERE u.rol = 'Supervisor' AND u.activo = 1 AND " . sgsDirectStaffSql())->fetchAll(PDO::FETCH_COLUMN);
+$ocupadas = [];
+foreach (sgsPrecargarUsuarios($reales) as $dato) foreach ($dato['zonas'] ?? [] as $z) $ocupadas[$z] = true;
+$libres = array_values(array_diff(sgsOperationalDepartments(), array_keys($ocupadas), ['LIMA']));
+$dosLibres = count($libres) >= 2;
+[$zA, $zB] = $dosLibres ? [$libres[0], $libres[1]] : ['CALLAO', $libres[0] ?? 'NORTE CHICO'];
+$usuarios['99999983'][1] = [$zA]; $usuarios['99999984'][1] = [$zB];
 $ok = 0; $fail = 0;
 $check = function (string $name, bool $cond, $got = null) use (&$ok, &$fail) { echo ($cond ? '  ✓ ' : '  ✗ ') . $name . ($cond ? '' : ' → ' . json_encode($got, JSON_UNESCAPED_UNICODE)) . "\n"; $cond ? $ok++ : $fail++; };
 echo "Vacaciones sin dejar zonas vacías — $base\n";
@@ -59,22 +68,28 @@ try {
     $ok1 = fn(array $r) => ($r['status'] ?? '') === 'success';
 
     $r = $moq('Vacaciones', $d(40), $d(45));
-    $check('CALLAO (un supervisor) pide vacaciones', $ok1($r), $r);
-    $r = $tac('Vacaciones', $d(40), $d(41));
-    $check('NORTE CHICO (un supervisor) no puede en los mismos días: quedarían dos zonas vacías', !$ok1($r) && str_contains($r['message'] ?? '', 'zonas sin supervisor'), $r);
+    $check("$zA pide vacaciones", $ok1($r), $r);
+    if ($dosLibres) {
+        $r = $tac('Vacaciones', $d(40), $d(41));
+        $check("$zB (un supervisor) no puede en los mismos días: quedarían dos zonas vacías ($zA y $zB)", !$ok1($r) && str_contains($r['message'] ?? '', 'zonas sin supervisor'), $r);
+    } else {
+        echo "  · dos zonas vacías a la vez: sin revisar (la base no tiene dos zonas sin supervisores reales)\n";
+    }
     $r = $pas1('Vacaciones', $d(40), $d(41));
-    $check('LIMA (dos supervisores) sí puede salir junto con CALLAO: su zona sigue cubierta', $ok1($r), $r);
+    $check("LIMA (varios supervisores) sí puede salir junto con $zA: su zona sigue cubierta", $ok1($r), $r);
     $r = $pas2('Vacaciones', $d(41), $d(42));
     $check('el otro de LIMA no puede coincidir con su compañero de zona', !$ok1($r) && str_contains($r['message'] ?? '', 'misma zona'), $r);
     $r = $tac('Vacaciones', $d(46), $d(48));
-    $check('NORTE CHICO sí puede en días que no se cruzan', $ok1($r), $r);
+    $check("$zB sí puede en días que no se cruzan", $ok1($r), $r);
     $r = $tac('Descanso médico', $d(50), $d(50));
     $check('el descanso médico no se bloquea (pide sustento, no choca)', !$ok1($r) && str_contains($r['message'] ?? '', 'certificado'), $r);
     $r = $tac('Licencia sin goce de haber', $d(52), $d(52));
     $check('el supervisor ya no registra licencia sin goce (ni con goce ni subsidio)', !$ok1($r) && str_contains($r['message'] ?? '', 'tipo'), $r);
     $pdo->exec("UPDATE ausencias_supervisores SET estado = 'Rechazada' WHERE supervisor_id = {$ids['vz.moq']}");
-    $r = $tac('Vacaciones', $d(40), $d(41));
-    $check('si rechazan las de CALLAO, NORTE CHICO ya puede en esos días', $ok1($r), $r);
+    if ($dosLibres) {
+        $r = $tac('Vacaciones', $d(40), $d(41));
+        $check("si rechazan las de $zA, $zB ya puede en esos días", $ok1($r), $r);
+    }
     $check('el formulario ofrece solo vacaciones, descanso médico, paternidad y fallecimiento', SGS_TIPOS_AUSENCIA === ['Vacaciones', 'Descanso médico', 'Licencia por paternidad', 'Licencia por fallecimiento'], SGS_TIPOS_AUSENCIA);
 } finally { $limpiar(); }
 echo "\n$ok correctas, $fail con error. Usuarios y solicitudes de prueba eliminados.\n";

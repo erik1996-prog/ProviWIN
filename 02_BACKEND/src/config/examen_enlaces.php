@@ -40,7 +40,7 @@ function sgsEstadoEnlace(array $e, ?int $ahora = null): string {
 function sgsUrlSistema(): string {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
     $ruta = str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/')));
-    if (basename($ruta) === 'api') $ruta = dirname($ruta);
+    if (basename($ruta) === 'api') $ruta = str_replace('\\', '/', dirname($ruta));   // en Windows, dirname('/api') da «\»
     return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim($ruta, '/');
 }
 

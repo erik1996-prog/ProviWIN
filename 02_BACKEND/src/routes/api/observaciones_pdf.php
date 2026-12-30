@@ -11,6 +11,8 @@ require_once __DIR__ . '/../../config/imprimir.php';
 Auth::requireLogin();
 $user = Auth::getLoggedInUser();
 if (empty($user['is_win_directo']) && !empty($user['partner_id'])) { http_response_code(403); exit('La descarga PDF no está habilitada para supervisores del partner.'); }
+// Mismo permiso que la pantalla Registro de observaciones (2026-12-30, auditoría: antes bastaba ser personal WIN).
+if (!Auth::can(Auth::PERM_OBSERVATION_VIEW, $user)) { http_response_code(403); exit('No tiene permiso para ver observaciones.'); }
 session_write_close();
 
 const SGS_IMP_MAX_REGISTROS = 300;          // con fotos: más que esto se vuelve pesado para imprimir

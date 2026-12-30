@@ -78,15 +78,16 @@ try {
     $obs('Penalidad Directa', '2001-01-18 11:00:00', null, 'Muy Grave');                   // vencida, penalizada
     $obs('Levantamiento rechazado', '2001-01-18 11:00:00', '2001-01-20 09:00:00');         // respondida tarde, penalizada
 
-    // Checklist validado y respondido a tiempo: 2 ítems observados (cuentan) y 1 sin observación (no cuenta)
+    // Checklist validado y respondido a tiempo: 2 ítems en falla (cuentan) y 1 conforme (no cuenta). Desde el 2026-12-22 cuenta
+    // todo ítem en falla (sgsChecklistFallaSql), tenga o no observación escrita.
     $pdo->prepare("INSERT INTO checklists_tecnicos (supervision_id, supervisor_id, tecnico_nombre, tecnico_dni, unidad_tipo, unidad_placa, estado_respuesta,
         fecha_registro, fecha_limite_respuesta, fecha_respuesta_partner) VALUES (:s, :sup, 'Técnico Prueba', '00000000', 'Moto', 'PRU-001', 'Validado',
         '2001-01-15 12:00:00', '2001-01-18 12:00:00', '2001-01-16 12:00:00')")->execute([':s' => $a, ':sup' => $admin]);
     $ck = (int)$pdo->lastInsertId();
-    $item = $pdo->prepare("INSERT INTO checklist_respuestas (checklist_id, criterio, estado, observacion) VALUES (:c, :cr, 'Malo', :obs)");
-    $item->execute([':c' => $ck, ':cr' => 'Criterio PRUEBA DASHP 1', ':obs' => 'Falta']);
-    $item->execute([':c' => $ck, ':cr' => 'Criterio PRUEBA DASHP 2', ':obs' => 'Dañado']);
-    $item->execute([':c' => $ck, ':cr' => 'Criterio PRUEBA DASHP 3', ':obs' => null]);
+    $item = $pdo->prepare("INSERT INTO checklist_respuestas (checklist_id, criterio, estado, observacion) VALUES (:c, :cr, :e, :obs)");
+    $item->execute([':c' => $ck, ':cr' => 'Criterio PRUEBA DASHP 1', ':e' => 'Malo', ':obs' => 'Falta']);
+    $item->execute([':c' => $ck, ':cr' => 'Criterio PRUEBA DASHP 2', ':e' => 'No tiene', ':obs' => 'Dañado']);
+    $item->execute([':c' => $ck, ':cr' => 'Criterio PRUEBA DASHP 3', ':e' => 'Bueno', ':obs' => null]);
 
     $http = function (string $url, array $opts = []) use ($jar): ?array {
         $ch = curl_init($url);
@@ -109,7 +110,7 @@ try {
     // Observaciones y descargos
     $o = $d['observaciones'] ?? [];
     $r = $o['resumen'] ?? [];
-    $check('8 observaciones: 6 de campo + 2 ítems de checklist observados (el ítem sin observación no cuenta)', ($r['total'] ?? 0) === 8, $o);
+    $check('8 observaciones: 6 de campo + 2 ítems de checklist en falla (el ítem conforme no cuenta)', ($r['total'] ?? 0) === 8, $o);
     $check('4 respondidas a tiempo (2 de campo + 2 del checklist)', ($r['a_tiempo'] ?? 0) === 4, $r);
     $check('2 vencidas sin respuesta, 1 pendiente en plazo, 1 por revisar', ($r['sin_respuesta_vencidas'] ?? 0) === 2 && ($r['en_plazo'] ?? 0) === 1 && ($r['en_revision'] ?? 0) === 1, $r);
     $check('3 validadas y 3 penalizadas', ($r['validadas'] ?? 0) === 3 && ($r['penalizadas'] ?? 0) === 3, $r);

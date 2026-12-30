@@ -444,7 +444,7 @@ if ($action === 'mover') {
     if ($c['escritorio_id'] === null && !$perm['todos']) { $n['escritorio_id'] = $uid; $entradas[] = ['Tomó el caso (supervisor de escritorio a cargo)', true]; }
     $id = $escribir($c, $n, $entradas, $destino ? 'Pasó a otro supervisor' : 'Quedó por asignar');
     $titulo = sgsCasoVtTitulo($c);
-    if ($destino) $avisar($destino, "Caso VT asignado: $titulo", ($c['motivo_cancelacion'] ?? $c['solicitud']) . " · {$c['distrito']}, {$c['direccion']}. Te lo asignó {$usuario['nombre_completo']}.", $id);
+    if ($destino) $avisar($destino, "Caso VT asignado: $titulo", ($c['motivo_cancelacion'] ?? $c['solicitud']) . " · {$c['distrito']}, {$c['direccion']}. Te lo asignó {$usuario['nombre']}.", $id);
     $salir(200, ['status' => 'success', 'message' => "$titulo: " . ($destino ? 'asignado a ' . $sups[$destino]['nombre'] : 'por asignar') . '.']);
 }
 
@@ -483,7 +483,7 @@ if ($ruta === 'campo') {
     if (in_array('estado_campo', $cambios, true)) $privado[] = 'Estado de campo: ' . ($ec ?? 'Pendiente de atención');
     if (in_array('detalle_campo', $cambios, true) && $n['detalle_campo'] !== null) $privado[] = 'Detalle de campo: ' . $n['detalle_campo'];
     $escribir($c, $n, [[implode('. ', $privado) ?: 'Editó los datos de campo', true]], $ec); // con estado, termina la atención
-    if ($ec !== null) $avisar($c['escritorio_id'] !== null ? (int)$c['escritorio_id'] : null, "Caso VT por validar: $titulo", "{$usuario['nombre_completo']} dio el estado «{$ec}». Falta validarlo.", $id);
+    if ($ec !== null) $avisar($c['escritorio_id'] !== null ? (int)$c['escritorio_id'] : null, "Caso VT por validar: $titulo", "{$usuario['nombre']} dio el estado «{$ec}». Falta validarlo.", $id);
     $salir(200, ['status' => 'success', 'id' => $id, 'message' => $ec !== null ? 'Guardado. Escritorio debe validar el estado.' : 'Caso guardado.']);
 }
 
@@ -614,7 +614,7 @@ if ($perm['todos'] && isset($_POST['escritorio_id']) && $_POST['escritorio_id'] 
 $n['escritorio_id'] = $escNuevo;
 if ($c && $escNuevo !== $escAntes) {
     $privadas[] = $escNuevo === null ? 'Pasó a la bandeja de escritorio'
-        : ($escNuevo === $uid && !isset($escritorios[$escNuevo]) ? 'Tomó el caso (supervisor de escritorio a cargo)' : 'Supervisor de escritorio a cargo: ' . ($escritorios[$escNuevo] ?? $usuario['nombre_completo']));
+        : ($escNuevo === $uid && !isset($escritorios[$escNuevo]) ? 'Tomó el caso (supervisor de escritorio a cargo)' : 'Supervisor de escritorio a cargo: ' . ($escritorios[$escNuevo] ?? $usuario['nombre']));
 }
 if ($c && !$publicas && !$privadas && !$confirmo && !$cambiaron($c, $n, array_keys($n))) $salir(200, ['status' => 'success', 'id' => $id, 'message' => 'No había cambios que guardar.']);
 $entradas = [];
@@ -629,9 +629,9 @@ $titulo = sgsCasoVtTitulo(['id' => $id] + $n);
 
 // Avisos en la campana
 $causa = ($n['motivo_cancelacion'] ?? $n['solicitud']) . " · {$n['distrito']}, {$n['direccion']}";
-if ($n['supervisor_id'] !== null && $n['supervisor_id'] !== $supAntes) $avisar($n['supervisor_id'], "Caso VT asignado: $titulo", "$causa. Te lo asignó {$usuario['nombre_completo']}.", $id);
+if ($n['supervisor_id'] !== null && $n['supervisor_id'] !== $supAntes) $avisar($n['supervisor_id'], "Caso VT asignado: $titulo", "$causa. Te lo asignó {$usuario['nombre']}.", $id);
 if ($devolvio !== null) $avisar($n['supervisor_id'], "Caso VT devuelto: $titulo", "Escritorio devolvió tu estado: $devolvio", $id);
-if ($c && $escNuevo !== null && $escNuevo !== $escAntes) $avisar($escNuevo, "Caso VT a tu cargo: $titulo", "$causa. Te lo pasó {$usuario['nombre_completo']}.", $id);
+if ($c && $escNuevo !== null && $escNuevo !== $escAntes) $avisar($escNuevo, "Caso VT a tu cargo: $titulo", "$causa. Te lo pasó {$usuario['nombre']}.", $id);
 if (!$av && $c && (int)$c['registrado_por'] !== $uid) {
     if ($confirmo) $avisar((int)$c['registrado_por'], "Solicitud $titulo atendida", "Estado confirmado: {$n['estado_campo']}.", $id);
     elseif ($estado !== null && !$derivado && !$mismo($c['estado_escritorio'], $estado)) $avisar((int)$c['registrado_por'], "Solicitud $titulo: $estado", "El supervisor de escritorio la marcó «{$estado}».", $id);

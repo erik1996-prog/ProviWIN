@@ -171,8 +171,24 @@ function sgsNovedades(): array {
          'url' => 'index.php?page=dashboard_lluvias', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CLIMA_VIEW, $u)],
         // 2026-12-30: menú en dos niveles, para todos en la web; en la app Android el menú es el de la app (no cambia), así que allí no se avisa
         ['id' => 52, 'fecha' => '2026-12-30', 'icono' => 'bi-layout-sidebar-inset', 'titulo' => 'Menú nuevo, con más espacio',
-         'texto' => 'El menú lateral ahora tiene dos partes: una barra naranja con las secciones y un panel blanco con las pantallas de la sección y el buscador «Buscar pantalla». Si quieres más espacio, toca «Ocultar panel» (queda solo la barra y se recuerda en tu equipo); al tocar una sección, el panel se abre encima. «Mi información» y «Cerrar sesión» siguen abajo.',
-         'url' => 'index.php', 'puede' => static fn(array $u): bool => !str_contains($_SERVER['HTTP_USER_AGENT'] ?? '', 'SGSApp/')],
+         'texto' => 'El menú lateral ahora tiene dos partes: una barra naranja con las secciones y un panel blanco con las pantallas de la sección. Si quieres más espacio, toca «Ocultar panel»: queda solo la barra y se recuerda en tu equipo.',
+         'url' => 'index.php', 'puede' => static fn(array $u): bool => !sgsEsAppAndroid()],
+        // 2026-12-30: buscador y cuenta en la barra superior; el panel se abre al pasar el mouse (solo en la web, como la 52)
+        ['id' => 53, 'fecha' => '2026-12-30', 'icono' => 'bi-search', 'titulo' => 'Buscador y tu cuenta, arriba',
+         'texto' => 'El buscador de pantallas está en la barra de arriba (atajo: Ctrl + K) y tu cuenta, en la esquina superior derecha: toca tu foto para abrir Mi información, Instalar app o Cerrar sesión. En el menú, al pasar el mouse por una sección se ven sus pantallas; con un clic, el panel se queda fijo con esa sección.',
+         'url' => 'index.php', 'puede' => static fn(array $u): bool => !sgsEsAppAndroid()],
+        // 2026-12-30: «Instalar app» descarga la app Android (APK); no dentro de la app ni en iPhone o iPad
+        ['id' => 54, 'fecha' => '2026-12-30', 'icono' => 'bi-android2', 'titulo' => 'La app SGS WIN, desde tu cuenta',
+         'texto' => 'Toca tu foto (arriba a la derecha) y elige «Instalar app»: se descarga la app SGS WIN para celular Android. Al terminar, ábrela para instalarla; si el celular lo pide, permite instalar desde el navegador.',
+         'url' => 'index.php', 'puede' => static fn(array $u): bool => sgsPuedeInstalarApk()],
+        // 2026-12-30: Supervisiones más ordenada: botones arriba con el contador, filtros en columnas iguales, «Buscar» en una caja
+        ['id' => 55, 'fecha' => '2026-12-30', 'icono' => 'bi-funnel', 'titulo' => 'Supervisiones, más ordenada',
+         'texto' => 'Los botones de la pantalla ahora están arriba, junto al contador de registros. Los filtros quedan en columnas parejas y «Buscar» es una sola caja: eliges si buscas por pedido o por orden y escribes el código. «Limpiar» queda al final de los filtros.',
+         'url' => 'index.php?page=supervision_lista', 'puede' => static fn(array $u): bool => Auth::can(Auth::PERM_SUPERVISION_VIEW, $u)],
+        // 2026-12-30 (auditoría): aviso a la cuenta principal si el último respaldo de la base tiene más de 30 horas
+        ['id' => 56, 'fecha' => '2026-12-30', 'icono' => 'bi-shield-check', 'titulo' => 'Aviso de respaldos atrasados',
+         'texto' => 'Si el último respaldo de la base tiene más de 30 horas, el sistema te avisa una vez al día en tus notificaciones. Así sabrás a tiempo si la tarea programada de respaldos dejó de correr.',
+         'url' => 'index.php?page=mi_informacion', 'puede' => static fn(array $u): bool => Auth::esCuentaPrincipal((int)($u['id'] ?? 0))],
     ];
 }
 

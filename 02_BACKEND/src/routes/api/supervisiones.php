@@ -109,6 +109,20 @@ function canAccessSupervision(array $user, array $supervision, bool $allowPendin
 
 /** Supervisiones en curso (Iniciada o En proceso) que un supervisor puede tener a la vez (2026-11-25, pedido del usuario: antes 1). */
 const SGS_MAX_EN_CURSO = 2;
+
+/** Supervisiones en curso de un supervisor, la más reciente primero (sin la de id $sin; con $bloquear, hasta guardar). */
+function sgsSupervisionesEnCurso(PDO $pdo, int $supervisorId, int $sin = 0, bool $bloquear = false): array {
+    $st = $pdo->prepare("SELECT id, codigo_supervision, ticket_codigo FROM supervisiones WHERE supervisor_id = :s AND id <> :sin
+        AND estado_supervision IN ('Iniciada', 'En proceso') ORDER BY id DESC" . ($bloquear ? ' FOR UPDATE' : ''));
+    $st->execute([':s' => $supervisorId, ':sin' => $sin]);
+    return $st->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/** Aviso cuando el supervisor ya tiene SGS_MAX_EN_CURSO supervisiones en curso. */
+function sgsMensajeEnCurso(array $activas): string {
+    $codigos = implode(' y ', array_map(static fn($o) => $o['ticket_codigo'] ?: $o['codigo_supervision'], $activas));
+    return 'Ya tienes ' . SGS_MAX_EN_CURSO . " supervisiones en curso ({$codigos}). Finaliza una antes de iniciar otra.";
+}
 /** Días que puede abarcar el filtro de fechas de la lista (2026-11-26; el administrador, sin límite). */
 const SGS_RANGO_MAX_DIAS = 31;
 
@@ -637,26 +651,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
         }
     }
 
-    if ($editId <= 0 && $supervisionOwnerId > 0) {
-        // REGLA DE NEGOCIO: Un supervisor solo puede tener UNA sola supervisión en proceso a la vez
-        $stmtCheckActive = $pdo->prepare("
-            SELECT id, codigo_supervision
-            FROM supervisiones
-            WHERE supervisor_id = :sup_id
-              AND estado_supervision IN ('Iniciada', 'En proceso')
-            LIMIT 1
-        ");
-        $stmtCheckActive->execute([':sup_id' => $supervisionOwnerId]);
-        $activeSup = $stmtCheckActive->fetch();
-
-        if ($activeSup) {
-            echo json_encode([
-                'status' => 'error',
-                'message' => 'Restricción operativa: Ya tienes una supervisión en proceso (Código: ' . htmlspecialchars($activeSup['codigo_supervision']) . '). Debes finalizarla o culminarla antes de iniciar otra.'
-            ]);
-            exit;
-        }
-
+    // Hasta SGS_MAX_EN_CURSO supervisiones en curso a la vez (2026-11-25; antes una sola). Se vuelve a revisar al guardar.
+    if ($editId <= 0 && $supervisionOwnerId > 0 && count($activas = sgsSupervisionesEnCurso($pdo, $supervisionOwnerId)) >= SGS_MAX_EN_CURSO) {
+        echo json_encode(['status' => 'error', 'message' => sgsMensajeEnCurso($activas)], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     // PASO 3: Cuadrilla y Recursos
@@ -954,26 +952,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 && in_array($estadoSupervision, ['Iniciada', 'En proceso'], true)
                 && $resultadoCancelacion !== 'En proceso de rescate') { // pasar a rescate no ocupa la supervisión en proceso
                 // 2026-11-25 (pedido del usuario): hasta SGS_MAX_EN_CURSO supervisiones en curso a la vez (antes 1).
-                $stmtOtraActiva = $pdo->prepare("
-                    SELECT codigo_supervision, ticket_codigo
-                    FROM supervisiones
-                    WHERE supervisor_id = :supervisor_id
-                      AND id <> :supervision_id
-                      AND estado_supervision IN ('Iniciada', 'En proceso')
-                    FOR UPDATE
-                ");
-                $stmtOtraActiva->execute([
-                    ':supervisor_id' => $user['id'],
-                    ':supervision_id' => $editId
-                ]);
-                $otrasActivas = $stmtOtraActiva->fetchAll();
+                $otrasActivas = sgsSupervisionesEnCurso($pdo, (int)$user['id'], $editId, true);
                 if (count($otrasActivas) >= SGS_MAX_EN_CURSO) {
                     $pdo->rollBack();
-                    $codigos = implode(' y ', array_map(static fn($o) => $o['ticket_codigo'] ?: $o['codigo_supervision'], $otrasActivas));
-                    echo json_encode([
-                        'status' => 'error',
-                        'message' => "Ya tiene " . SGS_MAX_EN_CURSO . " supervisiones en curso ({$codigos}). Finalice una antes de iniciar otra."
-                    ]);
+                    echo json_encode(['status' => 'error', 'message' => sgsMensajeEnCurso($otrasActivas)], JSON_UNESCAPED_UNICODE);
                     exit;
                 }
                 $supervisorActualizacionId = (int)$user['id'];
@@ -1025,25 +1007,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'create') {
                 $brevetePoseedor = 'Ninguno';
             }
         } else {
-            // Un supervisor operativo solo puede mantener una supervisión en proceso.
-            // Los perfiles administrativos quedan exentos para gestión y pruebas.
-            $stmtCheckActive = $pdo->prepare("
-                SELECT id, codigo_supervision, ticket_codigo 
-                FROM supervisiones 
-                WHERE supervisor_id = :sup_id 
-                  AND estado_supervision IN ('Iniciada', 'En proceso')
-                LIMIT 1
-            ");
-            $stmtCheckActive->execute([':sup_id' => $supervisionOwnerId]);
-            $activeRecord = $stmtCheckActive->fetch();
-
-            if ($activeRecord) {
+            // Supervisión nueva: hasta SGS_MAX_EN_CURSO en curso, con las filas bloqueadas hasta guardar (dos clics a la vez).
+            $activas = sgsSupervisionesEnCurso($pdo, $supervisionOwnerId, 0, true);
+            if (count($activas) >= SGS_MAX_EN_CURSO) {
                 $pdo->rollBack();
-                $codAct = !empty($activeRecord['ticket_codigo']) ? $activeRecord['ticket_codigo'] : $activeRecord['codigo_supervision'];
-                echo json_encode([
-                    'status' => 'error',
-                    'message' => "No puedes iniciar una nueva supervisión. Ya tienes una supervisión en proceso ({$codAct}). Debes finalizarla primero."
-                ]);
+                echo json_encode(['status' => 'error', 'message' => sgsMensajeEnCurso($activas)], JSON_UNESCAPED_UNICODE);
                 exit;
             }
         }
@@ -1931,7 +1899,7 @@ if ($action === 'detail') {
 // 4. Eliminar supervisión
 // Supervisión con guardado automático (2026-10-16): "Nueva supervisión" la crea al instante En proceso (sin exigir la
 // sección 1); el formulario se va guardando solo con action=create; solo hay "Cancelar" y "Finalizar".
-// Mismas reglas: supervisor directo con turno iniciado y una sola supervisión en proceso (si ya tiene una, se retoma).
+// Mismas reglas: supervisor directo con turno iniciado y hasta SGS_MAX_EN_CURSO en curso (con el máximo, se abre la última).
 $sgsPuedeTrabajar = static function () use ($pdo, $user): ?string {
     if (($user['rol'] ?? '') !== Auth::ROLE_SUPERVISOR || empty($user['is_win_directo']) || !Auth::can(Auth::PERM_SUPERVISION_CREATE, $user)) {
         return 'Las supervisiones operativas solo pueden ser registradas por un supervisor directo.';
@@ -1951,9 +1919,7 @@ $sgsBorrarArchivo = static function (?string $ruta): void {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'iniciar_nueva') {
     if ($motivo = $sgsPuedeTrabajar()) { http_response_code(403); echo json_encode(['status' => 'error', 'message' => $motivo], JSON_UNESCAPED_UNICODE); exit; }
-    $st = $pdo->prepare("SELECT id, codigo_supervision, ticket_codigo FROM supervisiones WHERE supervisor_id = :s AND estado_supervision IN ('Iniciada', 'En proceso') ORDER BY id DESC");
-    $st->execute([':s' => (int)$user['id']]);
-    $activas = $st->fetchAll(PDO::FETCH_ASSOC);
+    $activas = sgsSupervisionesEnCurso($pdo, (int)$user['id']);
     if (count($activas) >= SGS_MAX_EN_CURSO) {     // 2026-11-25: hasta 2 en curso; con 2, se abre la más reciente
         $activa = $activas[0];
         echo json_encode(['status' => 'activa', 'id' => (int)$activa['id'], 'codigo' => $activa['codigo_supervision'],

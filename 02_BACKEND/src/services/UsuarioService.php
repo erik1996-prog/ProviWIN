@@ -168,6 +168,7 @@ final class UsuarioService
 
     /** Estados de acceso para los contadores de Usuarios y perfiles (2026-10-15). */
     public const ESTADOS_ACCESO = ['con_acceso', 'por_ingresar', 'por_activar', 'sin_acceso', 'desactivados', 'bloqueados'];
+    private const SIN_FILTROS = ['q' => '', 'perfil' => 0, 'estado' => '', 'organizacion' => '']; // todo el personal, para los indicadores
 
     public function listar(array $filtros, ?array $actor = null): array
     {
@@ -201,7 +202,7 @@ final class UsuarioService
             $visibles[] = $fila;
         }
         if ($eq) {
-            $suyos = array_filter($this->filasConZonas($this->usuarios->listar(['q' => '', 'rol' => '', 'estado' => '', 'organizacion' => ''])), fn($u) => $this->enEquipo($u, $eq));
+            $suyos = array_filter($this->filasConZonas($this->usuarios->listar(self::SIN_FILTROS)), fn($u) => $this->enEquipo($u, $eq));
             $activos = array_filter($suyos, fn($u) => (int)$u['activo'] === 1);
             $resumen = ['total' => count($suyos), 'activos' => count($activos), 'partners' => count(array_filter($activos, fn($u) => !in_array(mb_strtoupper(trim((string)$u['nombre_partner'])), ['', 'WIN', 'WIN DIRECTO'], true))),
                 'administradores' => 0];
@@ -209,7 +210,7 @@ final class UsuarioService
         } elseif ($alcance === null) $resumen = array_map('intval', $this->usuarios->resumen());
         else {
             // Indicadores solo con el personal que esta persona puede ver.
-            $todos = array_filter($this->filasConZonas($this->usuarios->listar(['q' => '', 'rol' => '', 'estado' => '', 'organizacion' => ''])),
+            $todos = array_filter($this->filasConZonas($this->usuarios->listar(self::SIN_FILTROS)),
                 fn($u) => $this->dentroDelAlcance($u, $alcance));
             $activos = array_filter($todos, fn($u) => (int)$u['activo'] === 1);
             $resumen = ['total' => count($todos), 'activos' => count($activos), 'directos' => 0, 'partners' => count($activos),
@@ -270,7 +271,7 @@ final class UsuarioService
             $nuevoId = $this->usuarios->crearPersonal($d, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT));
             $nombre = $d['nombres'] . ' ' . $d['apellidos'];
             $this->usuarios->notificarAdministradores('Nuevo personal por completar',
-                $nombre . ' fue registrado por ' . ($actor['nombre_completo'] ?? 'un usuario') . '. Asígnale usuario, contraseña, rol y zonas para darle acceso.',
+                $nombre . ' fue registrado por ' . (($actor['nombre'] ?? '') ?: 'un usuario') . '. Asígnale usuario, contraseña, rol y zonas para darle acceso.',
                 'index.php?page=usuarios');
             $this->pdo->commit();
         } catch (Throwable $e) {

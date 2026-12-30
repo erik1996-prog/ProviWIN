@@ -3,7 +3,7 @@ name: sgs-diseno
 description: Sistema de diseño oficial de ProviWIN / SGS, versión 2.0 (colores WIN, tipografía única Nunito, menú por secciones, componentes, textos y verificación). Usar SIEMPRE antes de crear, modificar o revisar cualquier pantalla, sección, menú, modal, tabla, indicador, formulario, ficha o estilo en C:\xampp\htdocs\ProviWIN — también al corregir algo "que se ve tosco, grande o desordenado".
 ---
 
-# Sistema de diseño SGS v3.1 (2026-12-30: menú en dos niveles; v3.0 del 2026-10-31; v2.0 del 2026-10-15)
+# Sistema de diseño SGS v3.3 (2026-12-30: Supervisiones con acciones arriba y filtros en rejilla; v3.2 buscador y cuenta en la barra superior y panel al pasar el mouse; v3.1 menú en dos niveles; v3.0 del 2026-10-31; v2.0 del 2026-10-15)
 
 **Objetivo:** que todo el sistema se vea **profesional, limpio y liviano**, igual en cada pantalla. El usuario pidió
 expresamente: "todo lo que se vea tosco o grande, rediséñalo" y "el tipo de letra a nivel de todo el sistema".
@@ -58,6 +58,7 @@ Bootstrap ya está mapeado: `btn-*`, `badge bg-*`, `alert-*`, `text-*` funcionan
 | Encabezado de tabla, etiqueta de indicador | 10.5px / 700, mayúsculas, gris, `letter-spacing .04em` |
 | Cifra de indicador `.sgs-kpi-value` | 22px / 700, `tabular-nums` (texto largo: `.is-text` 14.5px) |
 | Menú lateral (2026-12-30) | barra: 10.5px / 600 · panel: pantallas 13px / 500 (actual 600), título de sección 15px / 700 |
+| Barra superior (2026-12-30) | buscador 13px · cuenta: nombre 14px / 600, perfil 10.5px / 600, opciones 13px / 500 con detalle 11px gris |
 
 Para comprobar en todas las pantallas: medir con JavaScript (`getComputedStyle`) que ningún texto visible pase de 700.
 
@@ -66,16 +67,19 @@ Para comprobar en todas las pantallas: medir con JavaScript (`getComputedStyle`)
 Pedido del usuario: «un estilo de menú y distribución para tener más espacio» y «más formal», **sin cambiar los colores
 de la empresa** y **solo en la web** (la app Android oculta `#sidebar` y arma su menú leyendo el panel: ver abajo).
 - **Barra naranja de 88 px** (degradado de siempre): logo WIN blanco arriba con «SGS»; una ficha por sección (ícono de 19 px
-  y nombre 10.5px/600, hasta dos líneas); la sección de la pantalla actual en **blanco con ícono naranja**. Abajo, tras una
-  línea fina: «Mi información», «Instalar app» (solo si se puede) y «Cerrar sesión».
-- **Panel blanco de 236 px**: arriba el buscador «Buscar pantalla» (todas las pantallas, sin tildes; Enter abre la primera)
-  y el botón «Ocultar panel»; luego el título y una descripción corta de la sección y sus pantallas con ícono (13px/500;
-  la actual en naranja suave `--sgs-orange-soft`, texto `--sgs-orange-dark`, 600); al pie el usuario (foto o iniciales,
-  punto de turno, nombre, **nombre de su perfil** en cápsula naranja suave y la versión).
-- **Cuándo se ve el panel:** fijo desde **1200 px** si la pantalla actual está en una sección con 2 o más pantallas
-  (`.tiene-panel`). «Ocultar panel» deja solo la barra y se recuerda en ese equipo (cookie `sgs_panel=oculto`, la lee
-  `sidebar.php`). Sin panel fijo (o en pantallas más angostas), tocar una sección **abre el panel encima** (`.is-flyout`):
-  se cierra al tocar fuera, con Esc, con la × o con la misma sección; «Dejar el panel fijo» lo vuelve a fijar.
+  y nombre 10.5px/600, hasta dos líneas); la sección de la pantalla actual en **blanco con ícono naranja**. Solo secciones:
+  la cuenta y el buscador están en la barra superior (ver abajo).
+- **Panel blanco de 236 px**: el título y una descripción corta de la sección y sus pantallas con ícono (13px/500; la
+  actual en naranja suave `--sgs-orange-soft`, texto `--sgs-orange-dark`, 600). Arriba a la derecha, botones de 30 px:
+  «Ocultar panel» (panel fijo), «Dejar el panel fijo» y la × (panel encima o celular).
+- **Mouse y clic** (2026-12-30, pedido del usuario: «mientras yo voy pasando… se vaya desplegando, y cuando le hago clic que
+  se quede… estático»): con el mouse, **pasar por una sección** muestra sus pantallas en el panel (encima de la página si
+  el panel no está fijo, `.is-flyout`) y al salir del menú vuelve lo de antes; **un clic** deja el panel fijo con esa
+  sección y se recuerda (cookie `sgs_panel=mg-…`). Las fichas sin panel (enlaces directos) no abren nada.
+- **Cuándo se ve el panel fijo:** desde **1200 px**, con la sección de la pantalla actual si tiene 2 o más pantallas o, si
+  no, con la última fijada con un clic (`.tiene-panel`; `sidebar.php` lee la cookie para no parpadear). «Ocultar panel»
+  deja solo la barra (cookie `sgs_panel=oculto`). De 992 a 1199 px o con pantalla táctil, el clic abre el panel encima:
+  se cierra al tocar fuera, con Esc o con la ×.
 - **Celular** (< 992 px): barra y panel juntos en el menú deslizable de siempre (`#sidebarToggleMobile`, `#sidebar.active`
   en `main.js`); si el usuario no tiene secciones de 2 pantallas (`.sin-secciones`), el panel lista sus enlaces.
 - **Secciones por tarea** (orden del usuario): Inicio (Mi turno) · Supervisiones (Supervisiones, Casos VT) · Seguimiento
@@ -88,9 +92,25 @@ de la empresa** y **solo en la web** (la app Android oculta `#sidebar` y arma su
   Una sección con **una sola pantalla visible** es un enlace directo desde la barra: lleva el nombre de esa pantalla (su
   "nombre suelto", si lo tiene) cuando entra en dos líneas (≤ 18 letras); si no, el nombre de la sección.
 - **La app Android lee el menú web** (WebSgs.kt): los `.sgs-menu-group` del panel en su orden, el `title` de
-  `.sgs-menu-toggle` (el encabezado de cada sección), cada `li > a[href]` con su `title` y su primer ícono `bi-…`, y
-  `.sgs-role-pill`. Al cambiar el menú, comprobar que esa lectura dé lo mismo que antes. La barra, el buscador y sus
-  resultados están fuera de los grupos a propósito.
+  `.sgs-menu-toggle` (el encabezado de cada sección), cada `li > a[href]` con su `title` y su primer ícono `bi-…`, y el
+  primer `.sgs-role-pill` de la página (el perfil, que ahora está en el menú de la cuenta de la barra superior: por eso
+  ese menú se arma siempre, también en la app). Al cambiar el menú o la barra superior, comprobar que esa lectura dé lo
+  mismo que antes.
+### Barra superior (`layouts/topbar.php`, sección 90) — 2026-12-30
+Pedido del usuario: el buscador «debería ir en esa barra superior que está a nivel general de todo el sistema» y la cuenta
+«en toda la esquina superior derecha… el icono y… una flecha… de tipo Google».
+- A la izquierda el título de la pantalla (se corta con «…» si no entra); a la derecha, en este orden: **buscador de
+  pantallas**, Phoenix (en celular solo el ícono), la fecha (desde 1400 px), la **campana** (ya no flota: va dentro de la
+  barra) y la **cuenta**.
+- **Buscador** `#sgsBuscarCampo`: todas las pantallas del menú y «Mi información» (`data-buscable`), sin tildes, por su
+  nombre o el de su sección; primero las que empiezan con lo escrito (hasta 12); flechas, Enter y Esc; Ctrl+K o «/» lo
+  enfocan. En celular es una lupa que abre el campo sobre la barra.
+- **Cuenta** `#sgsCuentaBtn`: foto o iniciales con el punto de turno y una flecha; despliega el nombre, la cápsula del
+  perfil (`.sgs-role-pill`), «Mi información», «Instalar app», «Cerrar sesión» (rojo) y la versión. En celular, solo la foto.
+  «Instalar app» descarga el APK vigente de la app Android (`api/descargar_app.php`, que lee `sgs-app/version.json`); no
+  sale en iPhone, iPad ni dentro de la app (`sgsPuedeInstalarApk()`). La versión web (PWA) ya no se ofrece.
+- **En la app Android** (`sgsEsAppAndroid()`, agente con «SGSApp/»; `body.es-app`) no se ven el buscador ni la cuenta:
+  la app tiene los suyos. Las novedades solo de la web usan `puede => !sgsEsAppAndroid()`.
 - **Dashboards**: usar las piezas comunes — `config/dashboard.php` (filtros, consultas agregadas, tabla por páginas, Excel) y
   `assets/js/sgs-dashboard.js` + clases `.dsh-*` (sección 56): gráficos de una sola serie sin librerías, con su texto.
 - Nombres de pantalla que entren en **una línea** en el panel (el más largo, «Dashboard de supervisiones», mide 166 px).
@@ -130,6 +150,13 @@ principal al final; botones de solo ícono como `.sgs-btn-icono` con `title` y `
 </div>
 ```
 Todo de 40 px y alineado abajo; todo filtro tiene "Limpiar"; máximo 3–4 botones visibles (el resto en un menú).
+**Supervisiones (2026-12-30, sección 91; modelo para la reestructura):** las acciones salen de la tarjeta y van arriba a la
+derecha con el contador a la izquierda (`<div class="sgs-page-actions sgs-lista-cabecera"><span class="sgs-counter">…</span>
+<div class="sgs-toolbar-actions">…</div></div>`); en la tarjeta, fila 1 = estados; fila 2 = `<div class="sgs-toolbar-row sgs-filtros-fila">` con
+`<div class="sgs-filtros sgs-filtros--rejilla">` (columnas iguales, hasta 4, mínimo 200 px; 2 en celular; `.sgs-filtro--ancho`
+ocupa dos) y después el botón «Limpiar», que queda a la derecha de la última fila. Búsqueda con tipo: `<div class="sgs-filtro-buscar"><select class="form-select">…</select>
+<div class="sgs-filtro-busqueda"><i class="bi bi-search"></i><input class="form-control"></div></div>`. Textos cortos en los
+desplegables («Todos», «Todas»): la etiqueta ya dice qué es. No poner la rejilla donde «Limpiar» sigue dentro de los filtros.
 **Filtros sin botón «Filtrar»** (2026-12-29, regla del usuario): cada filtro se aplica solo al elegir o al dejar de escribir
 (espera de ~0,5 s). Un desplegable con **10 opciones o más** trae buscador solo (`sgs-opciones.js`, sección 86; sin buscador:
 `data-sin-buscar`). Para elegir varias: `<select class="form-select" multiple data-sgs-multiple data-plural="estados">` (sin

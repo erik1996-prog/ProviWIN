@@ -176,7 +176,9 @@ try {
     $check('el SOAT de la placa nueva se registró desde el checklist y quedó asignado', ($j['status'] ?? '') === 'success' && $docSoat
         && (int)$docSoat['aplicado'] === 1 && (int)$docSoat['supervision_id'] === $sup2 && $docSoat['origen'] === 'Supervisión', [$j['message'] ?? $j, $docSoat]);
     $respSoat = $pdo->query("SELECT r.estado FROM checklist_respuestas r JOIN checklists_tecnicos c ON c.id = r.checklist_id WHERE c.supervision_id = $sup2 AND r.criterio = 'SOAT'")->fetchColumn();
-    $check('el checklist guardó el SOAT como "Bueno" (calculado por el servidor)', $respSoat === 'Bueno', $respSoat);
+    // Desde el 2026-12-17 el checklist guarda solo lo que no quedó conforme: si el servidor no calculara «Bueno» por las fechas,
+    // quedaría guardado el «No revisado» que mandó el formulario.
+    $check('el servidor calculó el SOAT como bueno por sus fechas (conforme: no queda como observación)', $respSoat === false, $respSoat);
     [, $j] = $http("$base/api/vencimientos.php?action=cuadrilla&lider_id=$lPiura&placa=ZZ-9994", 'venc.admin');
     $check('en la siguiente supervisión con esa placa ya aparece su SOAT vigente', $item($j, 'SOAT')['estado'] === 'bueno', $item($j, 'SOAT'));
     $check('corregir una supervisión ya finalizada no cambia la cuadrilla actual', $pdo->query("SELECT vehiculo_id FROM tecnicos WHERE id = $lPiura")->fetchColumn() === null);

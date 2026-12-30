@@ -2026,8 +2026,8 @@
     const supervisores = Array.isArray(meta.supervisores)
       ? meta.supervisores.map(item => [String(item.id), item.nombre_completo])
       : [];
-    zonaSelect.innerHTML = '<option value="">Todos los departamentos</option>' + zonas.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join('');
-    supervisorSelect.innerHTML = '<option value="">Todos los supervisores</option>' + supervisores.map(([id,nombre]) => `<option value="${id}">${escapeHtml(nombre)}</option>`).join('');
+    zonaSelect.innerHTML = '<option value="">Todos</option>' + zonas.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join('');
+    supervisorSelect.innerHTML = '<option value="">Todos</option>' + supervisores.map(([id,nombre]) => `<option value="${id}">${escapeHtml(nombre)}</option>`).join('');
     zonaSelect.value = currentZoneFilter;
     supervisorSelect.value = currentSupervisorFilter;
   }
@@ -2256,7 +2256,7 @@
     else filtroPartner.addEventListener('focus', async () => llenarPartners(await cargarListaTecnicos() || []), { once: true });
     filtroPartner.addEventListener('change', async () => {
       currentPartnerFilter = filtroPartner.value; currentCuadrillaFilter = '';
-      filtroCuadrilla.innerHTML = `<option value="">${currentPartnerFilter ? 'Todas las cuadrillas' : 'Elige un partner'}</option>`;
+      filtroCuadrilla.innerHTML = `<option value="">${currentPartnerFilter ? 'Todas' : 'Elige partner'}</option>`;
       filtroCuadrilla.disabled = !currentPartnerFilter;
       if (currentPartnerFilter) lideresEnAlcance(await cargarListaTecnicos() || []).filter(t => String(t.partner_id) === currentPartnerFilter)
         .sort((a, b) => String(a.nombre_tecnico).localeCompare(String(b.nombre_tecnico), 'es'))
@@ -2268,13 +2268,13 @@
   document.getElementById('filterEmpresa')?.addEventListener('change', e => { currentEmpresaFilter = e.target.value; loadRecords(); });
   document.getElementById('filterBuscarPor')?.addEventListener('change', e => {
     currentBuscarPor = e.target.value === 'orden' ? 'orden' : 'pedido';
-    document.getElementById('filterCodigoSup').placeholder = currentBuscarPor === 'orden' ? 'Escribe el número de orden' : 'Escribe el código de pedido o ticket';
+    document.getElementById('filterCodigoSup').placeholder = currentBuscarPor === 'orden' ? 'Escribe el número de orden' : 'Escribe el código';
     if (currentCodeFilter) loadRecords();
   });
   // Quita todos los filtros (botón Limpiar y al guardar una supervisión).
   const limpiarFiltrosSup = () => {
     ['filterCodigoSup','adminFilterZona','adminFilterSupervisor','filterPartner','filterEmpresa'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    if (filtroCuadrilla) { filtroCuadrilla.innerHTML = '<option value="">Elige un partner</option>'; filtroCuadrilla.disabled = true; }
+    if (filtroCuadrilla) { filtroCuadrilla.innerHTML = '<option value="">Elige partner</option>'; filtroCuadrilla.disabled = true; }
     calendarioFechas?.clear();
     currentZoneFilter = ''; currentSupervisorFilter = ''; currentDateFromFilter = ''; currentDateToFilter = ''; currentCodeFilter = '';
     currentPartnerFilter = ''; currentCuadrillaFilter = ''; currentEmpresaFilter = '';

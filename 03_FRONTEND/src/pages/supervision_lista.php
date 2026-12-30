@@ -109,18 +109,70 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
   </div>
 
   <!-- DATALISTS PARA AUTOCOMPLETADO Y SUGERENCIAS -->
-  <!-- MASTHEAD HEADER EJECUTIVO -->
-  <div class="masthead-bitacora">
-    <div>
-      <h1>REGISTRO DE SUPERVISIÓN</h1>
-    </div>
-    <div class="meta-bitacora" id="headerMeta">Cargando registros…</div>
-  </div>
-
   <!-- ===================== VISTA 1: LISTADO (MISMA VENTANA) ===================== -->
   <div id="view-list">
 
-    <!-- PANEL DE CONTROL: fila 1 = estados + acciones · fila 2 = filtros con etiqueta. Los id los usa el JS. -->
+    <!-- Cabecera de la lista (2026-12-30, pedido del usuario: «se ve muy desordenado»): el contador a la izquierda y las
+         acciones de la pantalla a la derecha, fuera de la tarjeta. Los id los usa el JS. -->
+    <div class="sgs-page-actions sgs-lista-cabecera">
+      <span class="sgs-counter" id="headerMeta">Cargando registros…</span>
+      <div class="sgs-toolbar-actions">
+        <?php if ($canOrdenesCercanas): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalOrdenesCercanas"><i class="bi bi-geo-alt me-1"></i>Órdenes cercanas</button><?php endif; ?>
+        <?php if ($canValidarCto): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalValidarCto"><i class="bi bi-telegram me-1"></i>Validar CTO</button><?php endif; ?>
+        <?php if ($canUsePendingMap): ?><button class="btn btn-outline-secondary" id="viewPendingRoutesBtn" type="button"><i class="bi bi-map me-1"></i>Ver rutas</button><?php endif; ?>
+        <?php if ($canChooseSupervisionColumns): ?><div class="dropdown">
+          <button type="button" class="btn btn-outline-secondary sgs-btn-icono" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="btnColumnSelector" title="Columnas visibles" aria-label="Columnas visibles"><i class="bi bi-layout-three-columns"></i></button>
+          <div class="dropdown-menu dropdown-menu-end p-3 sgs-menu-columns" id="dropdownColumnSelector">
+        <p class="sgs-kpi-label mb-2">Columnas visibles</p>
+        <div class="d-flex flex-column gap-2" id="columnCheckboxesContainer">
+          <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
+            <input type="checkbox" class="form-check-input col-toggle-chk" data-col="codigo" checked> Código / ticket
+          </label>
+          <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
+            <input type="checkbox" class="form-check-input col-toggle-chk" data-col="clasificacion" checked> Gestión / actividad
+          </label>
+          <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
+            <input type="checkbox" class="form-check-input col-toggle-chk" data-col="fecha" checked> Fecha
+          </label>
+          <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
+            <input type="checkbox" class="form-check-input col-toggle-chk" data-col="responsable" checked> Responsable
+          </label>
+          <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
+            <input type="checkbox" class="form-check-input col-toggle-chk" data-col="departamento" checked> Departamento
+          </label>
+          <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
+            <input type="checkbox" class="form-check-input col-toggle-chk" data-col="estado" checked> Estado
+          </label>
+          <?php if (!$esSupervisorPartnerVista): // el partner no ve partner, técnico ni placa de la orden (2026-10-27) ?>
+          <hr class="my-1">
+          <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
+            <input type="checkbox" class="form-check-input col-toggle-chk" data-col="partner_nombre"> Partner / contrata
+          </label>
+          <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
+            <input type="checkbox" class="form-check-input col-toggle-chk" data-col="tecnico1_nombre"> Técnico líder
+          </label>
+          <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
+            <input type="checkbox" class="form-check-input col-toggle-chk" data-col="unidad_placa"> Placa del vehículo
+          </label>
+          <?php endif; ?>
+        </div>
+        <div class="mt-2 pt-2 border-top text-end">
+          <button type="button" class="btn btn-sm btn-link p-0 text-muted text-decoration-none" id="btnResetColumns">Restablecer</button>
+        </div>
+      </div>
+        </div><?php endif; ?>
+        <?php if (Auth::can(Auth::PERM_SUPERVISION_IMPORT)): // 2026-11-01: por permiso (antes, personal administrativo) ?><div class="dropdown">
+          <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-x-octagon me-1"></i>Cancelaciones</button>
+          <div class="dropdown-menu dropdown-menu-end">
+            <a class="dropdown-item" href="03_FRONTEND/src/assets/templates/plantilla_cancelaciones_v5.xlsx?v=<?= (int)@filemtime(FRONTEND_PATH . '/assets/templates/plantilla_cancelaciones_v5.xlsx') ?>" download="plantilla_cancelaciones_v5.xlsx"><i class="bi bi-file-earmark-arrow-down me-2"></i>Descargar modelo (Excel)</a>
+            <button class="dropdown-item" id="openCancelImportBtn" type="button"><i class="bi bi-cloud-arrow-up me-2"></i>Subir cancelaciones</button>
+          </div>
+        </div><?php endif; ?>
+        <?php if ($canCreateSupervision): ?><button class="btn btn-win" id="toggleNewBtn" type="button"><i class="bi bi-plus-lg me-1"></i>Nueva supervisión</button><?php endif; ?>
+      </div>
+    </div>
+
+    <!-- PANEL DE CONTROL: fila 1 = estados · fila 2 = filtros en columnas iguales y «Limpiar» al final (sección 91 del tema). -->
     <div class="card sgs-toolbar-card p-3 mb-3">
       <div class="sgs-toolbar">
         <?php if ($esSupervisorPartnerVista): ?>
@@ -142,94 +194,44 @@ $itemsChecklist = array_merge(...array_values($checklistSecciones));
           <button type="button" class="filter-tab-btn" data-filter="rescate" title="Pendientes tomadas como rescate: seguimiento hasta cerrarlas">En rescate <span class="sgs-seg-count" id="count-rescate">0</span></button>
         </div>
         <?php endif; ?>
-        <div class="sgs-toolbar-actions">
-          <?php if ($canOrdenesCercanas): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalOrdenesCercanas"><i class="bi bi-geo-alt me-1"></i>Órdenes cercanas</button><?php endif; ?>
-          <?php if ($canValidarCto): ?><button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#modalValidarCto"><i class="bi bi-telegram me-1"></i>Validar CTO</button><?php endif; ?>
-          <?php if ($canUsePendingMap): ?><button class="btn btn-outline-secondary" id="viewPendingRoutesBtn" type="button"><i class="bi bi-map me-1"></i>Ver rutas</button><?php endif; ?>
-          <?php if ($canChooseSupervisionColumns): ?><div class="dropdown">
-            <button type="button" class="btn btn-outline-secondary sgs-btn-icono" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" id="btnColumnSelector" title="Columnas visibles" aria-label="Columnas visibles"><i class="bi bi-layout-three-columns"></i></button>
-            <div class="dropdown-menu dropdown-menu-end p-3 sgs-menu-columns" id="dropdownColumnSelector">
-          <p class="sgs-kpi-label mb-2">Columnas visibles</p>
-          <div class="d-flex flex-column gap-2" id="columnCheckboxesContainer">
-            <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
-              <input type="checkbox" class="form-check-input col-toggle-chk" data-col="codigo" checked> Código / ticket
-            </label>
-            <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
-              <input type="checkbox" class="form-check-input col-toggle-chk" data-col="clasificacion" checked> Gestión / actividad
-            </label>
-            <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
-              <input type="checkbox" class="form-check-input col-toggle-chk" data-col="fecha" checked> Fecha
-            </label>
-            <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
-              <input type="checkbox" class="form-check-input col-toggle-chk" data-col="responsable" checked> Responsable
-            </label>
-            <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
-              <input type="checkbox" class="form-check-input col-toggle-chk" data-col="departamento" checked> Departamento
-            </label>
-            <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
-              <input type="checkbox" class="form-check-input col-toggle-chk" data-col="estado" checked> Estado
-            </label>
-            <?php if (!$esSupervisorPartnerVista): // el partner no ve partner, técnico ni placa de la orden (2026-10-27) ?>
-            <hr class="my-1">
-            <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
-              <input type="checkbox" class="form-check-input col-toggle-chk" data-col="partner_nombre"> Partner / contrata
-            </label>
-            <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
-              <input type="checkbox" class="form-check-input col-toggle-chk" data-col="tecnico1_nombre"> Técnico líder
-            </label>
-            <label class="form-check-label d-flex align-items-center gap-2 style-col-check">
-              <input type="checkbox" class="form-check-input col-toggle-chk" data-col="unidad_placa"> Placa del vehículo
-            </label>
-            <?php endif; ?>
-          </div>
-          <div class="mt-2 pt-2 border-top text-end">
-            <button type="button" class="btn btn-sm btn-link p-0 text-muted text-decoration-none" id="btnResetColumns">Restablecer</button>
-          </div>
-        </div>
-          </div><?php endif; ?>
-          <?php if (Auth::can(Auth::PERM_SUPERVISION_IMPORT)): // 2026-11-01: por permiso (antes, personal administrativo) ?><div class="dropdown">
-            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-x-octagon me-1"></i>Cancelaciones</button>
-            <div class="dropdown-menu dropdown-menu-end">
-              <a class="dropdown-item" href="03_FRONTEND/src/assets/templates/plantilla_cancelaciones_v5.xlsx?v=<?= (int)@filemtime(FRONTEND_PATH . '/assets/templates/plantilla_cancelaciones_v5.xlsx') ?>" download="plantilla_cancelaciones_v5.xlsx"><i class="bi bi-file-earmark-arrow-down me-2"></i>Descargar modelo (Excel)</a>
-              <button class="dropdown-item" id="openCancelImportBtn" type="button"><i class="bi bi-cloud-arrow-up me-2"></i>Subir cancelaciones</button>
-            </div>
-          </div><?php endif; ?>
-          <?php if ($canCreateSupervision): ?><button class="btn btn-win" id="toggleNewBtn" type="button"><i class="bi bi-plus-lg me-1"></i>Nueva supervisión</button><?php endif; ?>
-        </div>
       </div>
 
       <?php $sgsAdminFilters = $canUseSupervisionFilters && Auth::puede(Auth::PERM_SUPERVISION_FILTER_PEOPLE, $effectiveViewUser); // 2026-11-11: según Permisos ?>
-      <!-- Fila 2 (2026-10-15): solo filtros, a todo el ancho; todos los controles de 40 px y alineados abajo. -->
-      <div class="sgs-toolbar-row">
-        <div class="sgs-filtros">
-          <!-- 2026-11-26: «Buscar por» número de orden o código de pedido; partner → cuadrilla; fechas en un solo campo (máx. 31 días). -->
-          <div class="sgs-filtro"><label class="form-label" for="filterBuscarPor">Buscar por</label>
-            <select class="form-select" id="filterBuscarPor"><option value="pedido">Código de pedido o ticket</option><option value="orden">Número de orden</option></select></div>
-          <div class="sgs-filtro sgs-filtro--ancho"><label class="form-label" for="filterCodigoSup">Código</label>
-            <div class="sgs-filtro-busqueda"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="filterCodigoSup" type="search" maxlength="60" placeholder="Escribe el código" autocomplete="off"></div></div>
+      <!-- Fila 2 (2026-12-30): filtros del mismo ancho, hasta 4 por fila; «Buscar» ocupa dos: qué se busca (pedido o ticket,
+           o número de orden) y el código en una sola caja. Partner → cuadrilla; fechas en un solo campo (máx. 31 días). -->
+      <div class="sgs-toolbar-row sgs-filtros-fila">
+        <div class="sgs-filtros sgs-filtros--rejilla">
+          <div class="sgs-filtro sgs-filtro--ancho"><label class="form-label" for="filterCodigoSup">Buscar</label>
+            <div class="sgs-filtro-buscar">
+              <select class="form-select" id="filterBuscarPor" aria-label="Buscar por"><option value="pedido">Pedido o ticket</option><option value="orden">N.° de orden</option></select>
+              <div class="sgs-filtro-busqueda"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="filterCodigoSup" type="search" maxlength="60" placeholder="Escribe el código" autocomplete="off"></div>
+            </div></div>
+          <?php if ($canFilterSupervisionDate): ?>
+          <div class="sgs-filtro"><label class="form-label" for="filterFechas">Fechas</label>
+            <div class="sgs-filtro-busqueda"><i class="bi bi-calendar3" aria-hidden="true"></i><input class="form-control" id="filterFechas" type="text" placeholder="Elige fechas" readonly></div></div>
+          <?php endif; ?>
+          <?php if ($sgsAdminFilters): ?>
+          <div class="sgs-filtro"><label class="form-label" for="adminFilterZona">Departamento</label>
+            <select class="form-select" id="adminFilterZona"><option value="">Todos</option></select></div>
+          <?php endif; ?>
           <?php if (!empty($effectiveViewUser['is_win_directo']) || empty($effectiveViewUser['partner_id'])): // el lado partner no filtra por partner ?>
           <div class="sgs-filtro"><label class="form-label" for="filterPartner">Partner</label>
-            <select class="form-select" id="filterPartner"><option value="">Todos los partners</option></select></div>
+            <select class="form-select" id="filterPartner"><option value="">Todos</option></select></div>
           <div class="sgs-filtro"><label class="form-label" for="filterCuadrilla">Cuadrilla</label>
-            <select class="form-select" id="filterCuadrilla" disabled><option value="">Elige un partner</option></select></div>
+            <select class="form-select" id="filterCuadrilla" disabled><option value="">Elige partner</option></select></div>
           <?php endif; ?>
           <?php if (count($empresasUsuario) > 1): ?>
           <div class="sgs-filtro"><label class="form-label" for="filterEmpresa">Empresa</label>
-            <select class="form-select" id="filterEmpresa"><option value="">Todas las empresas</option>
+            <select class="form-select" id="filterEmpresa"><option value="">Todas</option>
               <?php foreach ($empresasUsuario as $e): ?><option value="<?= $e['id'] ?>"><?= htmlspecialchars($e['nombre']) ?></option><?php endforeach; ?>
             </select></div>
           <?php endif; ?>
           <?php if ($sgsAdminFilters): ?>
-          <div class="sgs-filtro"><label class="form-label" for="adminFilterZona">Departamento</label>
-            <select class="form-select" id="adminFilterZona"><option value="">Todos los departamentos</option></select></div>
           <div class="sgs-filtro"><label class="form-label" for="adminFilterSupervisor">Supervisor</label>
-            <select class="form-select" id="adminFilterSupervisor"><option value="">Todos los supervisores</option></select></div>
+            <select class="form-select" id="adminFilterSupervisor"><option value="">Todos</option></select></div>
           <?php endif; ?>
-          <?php if ($canFilterSupervisionDate): ?>
-          <div class="sgs-filtro sgs-filtro--fecha"><label class="form-label" for="filterFechas">Fechas</label><input class="form-control" id="filterFechas" type="text" placeholder="Elige el rango" readonly></div>
-          <?php endif; ?>
-          <button type="button" class="btn btn-outline-secondary sgs-filtro-limpiar" id="btnLimpiarFiltrosSup" title="Quitar filtros"><i class="bi bi-x-lg me-1"></i>Limpiar</button>
         </div>
+        <button type="button" class="btn btn-outline-secondary sgs-filtro-limpiar" id="btnLimpiarFiltrosSup" title="Quitar filtros"><i class="bi bi-x-lg me-1"></i>Limpiar</button>
       </div>
     </div>
 

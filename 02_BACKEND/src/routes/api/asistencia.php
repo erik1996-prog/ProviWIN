@@ -357,7 +357,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'reabrir') {
     if (!$esAdmin && !sgsPuedeReabrirTurnoPropio($turno)) {
         echo json_encode(['status' => 'error', 'message' => 'Pasaron más de 15 minutos desde que finalizaste el turno. Pide al administrador que lo reabra.']); exit;
     }
-    $nota = trim(($turno['observaciones'] ?? '') . "\nTurno reabierto a las " . date('H:i') . ' por ' . ($user['nombre_completo'] ?? 'el usuario')
+    $nota = trim(($turno['observaciones'] ?? '') . "\nTurno reabierto a las " . date('H:i') . ' por ' . ($user['nombre'] ?: 'el usuario')
         . ' (se había finalizado a las ' . substr((string)$turno['fin_turno'], 11, 5) . ').');
     // La pausa que el fin de turno cortó (capacitación, reunión, almuerzo o remoto) sigue abierta, como si el error no hubiera
     // pasado: si no, la capacitación quedaría en 0 minutos y no se podría registrar otra el mismo día.

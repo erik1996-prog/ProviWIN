@@ -12,6 +12,7 @@ require dirname(__DIR__, 2) . '/02_BACKEND/src/config/config.php';
 require BACKEND_PATH . '/config/auth.php';
 require BACKEND_PATH . '/services/UsuarioService.php';
 require BACKEND_PATH . '/config/ausencias.php';
+require __DIR__ . '/fixtures/perfil_prueba.php';
 $pdo = Database::getConnection();
 
 $dnis = ['99999932', '99999933', '99999934'];
@@ -29,6 +30,7 @@ $cleanup = function () use ($pdo, $dnis, &$frascos, $pdf) {
         foreach (['notificaciones', 'usuario_departamentos_acceso'] as $t) $pdo->exec("DELETE FROM $t WHERE usuario_id IN ($in)");
         $pdo->exec("DELETE FROM usuarios WHERE id IN ($in)");
     }
+    $pdo->exec("DELETE FROM perfiles WHERE codigo IN ('PRUEBAAUJ', 'PRUEBAAUS')");
     foreach (['aus.jefe', 'aus.sup', 'aus.otro'] as $u) foreach (['::1', '127.0.0.1'] as $ip)
         $pdo->prepare('DELETE FROM login_attempts WHERE fingerprint = :f')->execute([':f' => hash('sha256', "$ip|$u")]);
     foreach ($frascos as $f) @unlink($f);
@@ -43,9 +45,12 @@ try {
     $admin = (int)$pdo->query("SELECT id FROM usuarios WHERE rol='Administrador' AND activo=1 ORDER BY id LIMIT 1")->fetchColumn();
     $clave = 'AusPrueba#' . random_int(1000, 9999);
     $svc = new UsuarioService($pdo);
-    $nuevo = function (string $dni, string $usuario, string $rol) use ($svc, $admin, $clave, $pdo): int {
+    // Permisos por perfil (2026-12-28): el jefe aprueba y ve el Monitor; los supervisores registran turno y solicitan.
+    $perfilJefe = sgsPerfilPrueba($pdo, 'PRUEBAAUJ', 'zonas', ['vacaciones.view', 'vacaciones.approve', 'turnos.monitor']);
+    $perfilSup = sgsPerfilPrueba($pdo, 'PRUEBAAUS', 'propio', ['attendance.self', 'vacaciones.view', 'vacaciones.request']);
+    $nuevo = function (string $dni, string $usuario, string $rol) use ($svc, $admin, $clave, $pdo, $perfilJefe, $perfilSup): int {
         $id = (int)$svc->guardar(['dni' => $dni, 'nombres' => 'Aus', 'apellidos' => "Prueba $usuario", 'email' => "$usuario@proviwin.test", 'usuario' => $usuario,
-            'rol' => $rol, 'organizacion' => 'directo', 'zonas' => ['PIURA'], 'password' => $clave], 0, $admin)['id'];
+            'perfil_id' => $rol === 'Supervisor' ? $perfilSup : $perfilJefe, 'organizacion' => 'directo', 'zonas' => ['PIURA'], 'password' => $clave], 0, $admin)['id'];
         $pdo->exec("UPDATE usuarios SET debe_cambiar_password = 0 WHERE id = $id");
         return $id;
     };
@@ -95,7 +100,11 @@ try {
     $archivo = (string)$pdo->query("SELECT sustento FROM ausencias_supervisores WHERE id = $medico")->fetchColumn();
     $ch = curl_init("$base/11_PRIVADO/ausencias/$archivo"); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_NOBODY => true]); curl_exec($ch);
     $web = curl_getinfo($ch, CURLINFO_HTTP_CODE); unset($ch);
-    $check('el archivo no se abre por la web (403)', $web === 403, $web);
+    // El servidor de prueba de PHP (php -S) no lee el .htaccess: ahí esta revisión no aplica (en el hosting da 403).
+    $ch = curl_init("$base/CHANGELOG.md"); curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_NOBODY => true]); curl_exec($ch);
+    $leeHtaccess = curl_getinfo($ch, CURLINFO_HTTP_CODE) === 403; unset($ch);
+    if ($leeHtaccess) $check('el archivo no se abre por la web (403)', $web === 403, $web);
+    else echo "  · el archivo no se abre por la web: sin revisar (este servidor no lee el .htaccess)\n";
     $r = $sup("$api?action=sustento&id=$medico");
     $check('el dueño lo abre por el sistema (PDF)', $r['_http'] === 200 && str_starts_with($r['_tipo'], 'application/pdf') && str_starts_with($r['_cuerpo'], '%PDF'), [$r['_http'], $r['_tipo']]);
     $check('el jefe también lo abre', $jefe("$api?action=sustento&id=$medico")['_http'] === 200);

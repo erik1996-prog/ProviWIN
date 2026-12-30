@@ -107,8 +107,13 @@ try {
     $dueñoAveria = elegirSupervisorCancelacion($pdo, 'LIMA', 'Avería');
     $dueñoHuacho = elegirSupervisorCancelacion($pdo, sgsZonaDeUbicacion('LIMA', 'HUAURA'), 'Instalación');
     $pdo->rollBack();
-    $check('una avería de Lima queda con el supervisor de VT; una instalación de Huacho, con el del Norte Chico',
-        (int)($dueñoAveria['id'] ?? 0) === $ids['zlm.ave'] && (int)($dueñoHuacho['id'] ?? 0) === $ids['zlm.norte'], [$dueñoAveria['id'] ?? null, $dueñoHuacho['id'] ?? null]);
+    // Se elige al de menos carga entre los de la zona y el área: puede ser un supervisor real (2026-12-30).
+    $candidatos = fn(string $zona, string $clase) => array_map('intval', array_column(supervisoresZonaCancelacion($pdo, $zona, false, $clase), 'id'));
+    $vtLima = $candidatos('LIMA', 'Avería'); $instNorte = $candidatos('NORTE CHICO', 'Instalación');
+    $check('una avería de Lima queda con un supervisor de VT de Lima (no el de Instalaciones); una instalación de Huacho, con uno del Norte Chico',
+        in_array((int)($dueñoAveria['id'] ?? 0), $vtLima, true) && in_array($ids['zlm.ave'], $vtLima, true) && !in_array($ids['zlm.inst'], $vtLima, true)
+        && in_array((int)($dueñoHuacho['id'] ?? 0), $instNorte, true) && in_array($ids['zlm.norte'], $instNorte, true) && !in_array($ids['zlm.inst'], $instNorte, true),
+        [$dueñoAveria['id'] ?? null, $dueñoHuacho['id'] ?? null, $vtLima, $instNorte]);
     $avisados = array_map('intval', array_column(supervisoresZonaCancelacion($pdo, 'LIMA', false, 'Instalación'), 'id'));
     $check('el aviso de una instalación de Lima llega solo al de Instalaciones de Lima', $avisados === [$ids['zlm.inst']], $avisados);
 } finally {

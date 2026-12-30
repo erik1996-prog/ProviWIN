@@ -51,7 +51,11 @@ try {
         preg_match('/<meta name="csrf-token" content="([^"]+)"/', (string)curl_exec($ch), $m); curl_close($ch);
         $csrf[$u] = $m[1] ?? '';
     }
-    $api = fn(string $accion, ?array $cuerpo = null, string $u = 'pt.admin') => $http($u, "$base/api/partners.php?action=$accion", $cuerpo);
+    // Desde el 2026-11-26 cada partner trabaja para al menos una empresa: las pruebas guardan con WIN (1) si no dicen otra.
+    $api = fn(string $accion, ?array $cuerpo = null, string $u = 'pt.admin') => $http($u, "$base/api/partners.php?action=$accion",
+        $accion === 'guardar' ? $cuerpo + ['empresas' => [1]] : $cuerpo);
+    $r = $api('guardar', ['nombre_partner' => 'PRUEBA PARTNER SIN EMPRESA', 'empresas' => []]);
+    $check('pide al menos una empresa', ($r['status'] ?? '') === 'error' && ($r['field'] ?? '') === 'empresas', $r);
     $buscar = function (string $nombre) use ($api): ?array { foreach ($api('list')['data'] ?? [] as $p) if ($p['nombre_partner'] === $nombre) return $p; return null; };
 
     echo "Partners — $base\n";

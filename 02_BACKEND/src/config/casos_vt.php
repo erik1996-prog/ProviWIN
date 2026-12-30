@@ -391,6 +391,7 @@ function sgsCasosVtPhoenixTrasLaVisita(array $ids = []): void
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); // que el usuario pueda seguir navegando mientras tanto
         if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
         elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+        WinboService::$trasLaVisita = true;
         try { sgsCasosVtPhoenixActualizar(Database::getConnection(), $ids); }
         catch (Throwable $e) { win_log_error('casos_vt_phoenix', 'No se pudo actualizar el estado de Phoenix de los casos VT', ['error' => $e->getMessage()]); }
     });

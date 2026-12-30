@@ -29,6 +29,9 @@ win_run_periodic_task('corte-lluvias', 300, static function (): void { require_o
 // (sgsCasosVtPhoenixTrasLaVisita); así cada caso abierto se revisa más o menos cada hora sin tener ocupado a Phoenix mucho rato.
 win_run_periodic_task('casos-vt-phoenix', 600, static function (): void { require_once BACKEND_PATH . '/config/casos_vt.php'; sgsCasosVtPhoenixTrasLaVisita(); });
 // Respaldos (2026-10-16): ya no se hacen en las visitas; los hace la tarea programada (07_SCRIPTS/respaldar.php automatico).
+// Una vez al día se revisa que haya una copia reciente (2026-12-30). Solo en el hosting: la PC no tiene la tarea programada
+// y su base es la del hosting, así que avisaría de más.
+if (PHP_OS_FAMILY !== 'Windows') win_run_periodic_task('vigilar-respaldos', 86400, static fn() => sgsVigilarRespaldos(Database::getConnection()));
 // Cada usuario trabaja con su propia cuenta y rol (la "vista provisional" se retiró el 2026-10-06).
 $rol = $user['rol'] ?? '';
 $isWinDirecto = !empty($user['is_win_directo']);
@@ -173,7 +176,7 @@ $needsLeaflet = $page === 'admin_dashboard'
     <link rel="stylesheet" href="<?= $assets ?>/css/sgs-theme.css?v=<?= rawurlencode(ASSET_VERSION) ?>">
     <?php $abreApp = ($_GET['origen'] ?? '') === 'app'; if ($abreApp): ?><link rel="stylesheet" href="<?= $assets ?>/css/sgs-bienvenida.css?v=<?= rawurlencode(ASSET_VERSION) ?>"><?php endif; ?>
 </head>
-<body data-page="<?= htmlspecialchars($page) ?>" data-role="<?= $isPartnerSupervisor ? 'partner' : ($isDirectSupervisorView ? 'directo' : 'gestion') ?>">
+<body data-page="<?= htmlspecialchars($page) ?>" data-role="<?= $isPartnerSupervisor ? 'partner' : ($isDirectSupervisorView ? 'directo' : 'gestion') ?>"<?= sgsEsAppAndroid() ? ' class="es-app"' : '' ?>><?php // 2026-12-30: la app Android no ve el buscador ni la cuenta de la barra superior ?>
 <?php if ($abreApp) { // App abierta desde el ícono (2026-10-26): bienvenida con el primer nombre
     $primerNombre = mb_convert_case(mb_strtolower(strtok(trim((string)($user['nombres'] ?? '')), ' ') ?: '', 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
     $bienvenidaAlAbrir = true; $bienvenidaSaludo = $primerNombre ? "¡Hola, {$primerNombre}!" : '¡Hola!';
@@ -203,7 +206,7 @@ $needsLeaflet = $page === 'admin_dashboard'
 
     <script src="<?= $assets ?>/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"></script>
     <script src="<?= $assets ?>/js/main.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
-    <script src="<?= $assets ?>/js/sgs-menu.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php // 2026-12-30: menú en dos niveles (barra y panel) ?>
+    <script src="<?= $assets ?>/js/sgs-menu.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php // 2026-12-30: menú en dos niveles, buscador de pantallas y cuenta de la barra superior ?>
     <script src="<?= $assets ?>/js/sgs-opciones.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php // 2026-12-29: listas con buscador y filtros de varias opciones ?>
     <script src="<?= $assets ?>/js/app-instalable.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script>
     <?php if ($abreApp): ?><script src="<?= $assets ?>/js/bienvenida.js?v=<?= rawurlencode(ASSET_VERSION) ?>"></script><?php endif; ?>

@@ -13,6 +13,8 @@ require_once __DIR__ . '/../../utils/XlsxWriter.php';
 Auth::requireLogin();
 $user = Auth::getLoggedInUser();
 if (empty($user['is_win_directo'])) { http_response_code(403); exit('La descarga de observaciones está disponible solo para el personal WIN.'); }
+// Mismo permiso que la pantalla Registro de observaciones (2026-12-30, auditoría: antes bastaba ser personal WIN).
+if (!Auth::can(Auth::PERM_OBSERVATION_VIEW, $user)) { http_response_code(403); exit('No tiene permiso para ver observaciones.'); }
 $formato = in_array($_GET['formato'] ?? '', ['pdf', 'penalidades'], true) ? $_GET['formato'] : 'xlsx';
 $pdo = Database::getConnection();
 

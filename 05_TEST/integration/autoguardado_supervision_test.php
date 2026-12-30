@@ -77,8 +77,19 @@ try {
     $r = $nueva ? $fila($nueva) : null;
     $check('con turno: se crea al instante En proceso con código SUP-', ($j['status'] ?? '') === 'success' && $r && $r['estado_supervision'] === 'En proceso' && str_starts_with((string)$r['codigo_supervision'], 'SUP-') && empty($r['ticket_codigo']), $j);
     $check('toma la zona del supervisor (PIURA)', ($r['departamento'] ?? '') === 'PIURA', $r['departamento'] ?? null);
+    // Hasta 2 en curso a la vez (2026-11-25): la segunda se crea; con 2, la tercera abre la más reciente.
     [, $j] = $http("$api?action=iniciar_nueva", []);
-    $check('otra "Nueva supervisión": devuelve la que está en proceso (una a la vez)', ($j['status'] ?? '') === 'activa' && (int)($j['id'] ?? 0) === $nueva, $j);
+    $segunda = (int)($j['id'] ?? 0);
+    $check('otra "Nueva supervisión" con una en curso: se crea (hasta 2 a la vez)', ($j['status'] ?? '') === 'success' && $segunda > 0 && $segunda !== $nueva, $j);
+    [, $j] = $http("$api?action=iniciar_nueva", []);
+    $check('con 2 en curso no se crea una tercera: abre la más reciente', ($j['status'] ?? '') === 'activa' && (int)($j['id'] ?? 0) === $segunda, $j);
+    // Con la información general completa y de su zona: si no, lo frenan antes esas validaciones.
+    [, $j] = $http("$api?action=create", ['action' => 'create', 'estado_supervision' => 'En proceso', 'tipo_supervision' => 'Instalación',
+        'derivacion_orden' => 'Autogestión', 'tipo_servicio' => 'Regular', 'tipo_supervision_inicial' => 'En caliente',
+        'departamento' => 'PIURA', 'provincia' => 'PIURA', 'distrito' => 'PIURA']);
+    $check('con 2 en curso tampoco se registra otra nueva al guardar', ($j['status'] ?? '') === 'error' && str_contains($j['message'] ?? '', '2 supervisiones en curso'), $j);
+    [, $j] = $http("$api?action=cancelar", ['id' => $segunda]);
+    $check('la segunda se cancela y queda solo la primera en curso', ($j['status'] ?? '') === 'success' && $fila($segunda) === null, $j);
 
     echo "Guardado automático\n";
     $parcial = fn(array $datos) => $http("$api?action=create", $datos + ['action' => 'create', 'supervision_id_edit' => $nueva, 'estado_supervision' => 'En proceso']);

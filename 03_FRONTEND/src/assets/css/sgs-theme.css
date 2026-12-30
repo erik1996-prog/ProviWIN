@@ -177,9 +177,6 @@ body {
 .modal-header.bg-dark {
     border-bottom: 2px solid var(--win-primary) !important;
 }
-body.modal-open .floating-notifications {
-    z-index: 1040 !important;
-}
 .form-control:hover:not(:disabled),
 .form-select:hover:not(:disabled) {
     border-color: #bdc9d5;
@@ -277,10 +274,6 @@ body.modal-open .floating-notifications {
 #notificationBell {
     color: #fff!important;
 }
-.floating-notifications {
-    position: fixed;
-    bottom: auto;
-}
 .floating-notification-trigger {
     display: inline-flex;
     align-items: center;
@@ -366,9 +359,6 @@ form label,
     box-shadow: 0 4px 10px rgba(255,91,11,.22)!important;
 }
 @media (max-width:575.98px) {
-    .floating-notifications {
-        bottom: auto;
-    }
     .floating-notification-trigger {
         font-size: .92rem;
     }
@@ -677,24 +667,6 @@ a {
     content: "";
     pointer-events: none;
     background: radial-gradient(circle, rgba(244, 91, 24, .11), transparent 67%);
-}
-.masthead-bitacora {
-    padding: 23px 26px !important;
-    background: linear-gradient(135deg, var(--win-navy-900), var(--win-navy-800)) !important;
-    border: 1px solid rgba(255, 255, 255, .06) !important;
-    border-radius: var(--win-radius) !important;
-    box-shadow: 0 14px 34px rgba(16, 25, 35, .16) !important;
-}
-.masthead-bitacora h1 {
-    font-size: clamp(1.25rem, 2vw, 1.65rem) !important;
-    letter-spacing: -.025em !important;
-}
-#main-content-area .masthead-bitacora h1 {
-    color: #fff !important;
-}
-.masthead-bitacora .meta-bitacora {
-    color: #d7e0ea !important;
-    background: rgba(255, 255, 255, .07) !important;
 }
 .card,
 .card-win,
@@ -1046,9 +1018,11 @@ html.win-page-transitioning #main-content-area {
        hace que todo lo "position: fixed" de la página quede atado a ella (los botones flotantes caían al final). */
     to { opacity: 1; transform: none; }
 }
+/* 2026-12-30: con translate y scale (no transform), para no pisar la posición que Bootstrap da al menú con transform:
+   antes el menú aparecía un instante encima de su botón y luego saltaba a su lugar. */
 @keyframes win-menu-in {
-    from { opacity: 0; transform: translateY(-5px) scale(.985); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; translate: 0 -5px; scale: .985; }
+    to { opacity: 1; translate: none; scale: none; }
 }
 @keyframes win-transaction-flow {
     from { transform: translateX(-105%); }
@@ -1102,14 +1076,6 @@ body:not(.modal-open) #main-content-area > * {
     }
     .attendance-page-header {
         padding: 16px !important;
-    }
-    .masthead-bitacora {
-        align-items: flex-start !important;
-        padding: 18px !important;
-    }
-    .masthead-bitacora .meta-bitacora {
-        width: 100%;
-        text-align: left !important;
     }
     .filter-tab-btn {
         flex: 1 0 auto;
@@ -1407,7 +1373,7 @@ a:hover {
     align-items: center;
     gap: 14px;
     min-height: 68px;
-    padding: 10px 84px 10px 24px;
+    padding: 10px 20px 10px 24px;
     background: rgba(255, 255, 255, .85);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--sgs-border);
@@ -1433,7 +1399,6 @@ a:hover {
     line-height: 1.15;
 }
 .sgs-topbar-date {
-    margin-left: auto;
     align-items: center;
     gap: 8px;
     padding: 6px 14px;
@@ -1460,11 +1425,6 @@ a:hover {
 .sgs-icon-btn:hover {
     border-color: var(--sgs-orange);
     color: var(--sgs-orange);
-}
-.floating-notifications {
-    top: 13px !important;
-    right: 20px !important;
-    z-index: 1030 !important;
 }
 .floating-notification-trigger {
     color: var(--sgs-ink) !important;
@@ -1510,7 +1470,6 @@ a:hover {
 }
 /* Un solo título por pantalla: vive en la barra superior. Los encabezados heredados dentro de cada
    página se convierten en una franja discreta que solo conserva sus acciones (contador, PDF, fecha...). */
-#main-content-area .masthead-bitacora,
 #main-content-area .obs-history-header {
     background: transparent !important;
     border: 0 !important;
@@ -1520,7 +1479,6 @@ a:hover {
     justify-content: flex-end !important;
     min-height: 0;
 }
-#main-content-area .masthead-bitacora > div:first-child,
 #main-content-area .obs-history-header > div:first-child {
     display: none !important;
 }
@@ -1916,7 +1874,7 @@ body:not(.modal-open) #main-content-area > [id*="toast"] {
 /* ============================== 13. RESPONSIVO ============================== */
 @media (max-width: 991.98px) {
     .sgs-topbar {
-        padding: 10px 76px 10px 14px;
+        padding: 10px 14px;
         min-height: 62px;
     }
 }
@@ -2346,8 +2304,7 @@ body {
     line-height: 1.3;
 }
 /* Contador de registros (informativo, no es una acción): píldora neutra */
-.sgs-counter,
-#main-content-area .masthead-bitacora .meta-bitacora {
+.sgs-counter {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -3695,13 +3652,13 @@ body.sgs-nov-abierto { overflow: hidden; }
 /* 74. Vínculo con Phoenix en la barra superior (2026-11-19; 2026-12-17, pedido del usuario: solo «Phoenix», sin Wincore ni
    Cobertura), a la derecha, para la cuenta principal y quien tenga «Conectar desde su laptop». Solo informa: verde =
    conectado; rojo suave = sin conexión (el detalle va en el texto al pasar el mouse). (Antes sección 75.) */
-.sgs-vinculos { margin-left: auto; display: flex; align-items: center; gap: 6px; min-width: 0; }
-.sgs-vinculos + .sgs-topbar-date { margin-left: 0; }
+.sgs-vinculos { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .sgs-phx { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 12px; border-radius: 30px;
     font: 600 12.5px/1.2 var(--sgs-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     background: var(--sgs-danger-soft); color: var(--sgs-danger-dark); }
 .sgs-phx[data-estado="ok"] { background: var(--sgs-success-soft); color: var(--sgs-success-dark); }
-@media (max-width: 575.98px) { .sgs-phx { padding: 6px 8px; font-size: 11.5px; } }
+/* En celular (2026-12-30), solo el ícono: la barra superior también lleva el buscador y la cuenta; el detalle sigue en el título. */
+@media (max-width: 575.98px) { .sgs-phx { justify-content: center; width: 30px; height: 30px; padding: 0; } .sgs-phx-texto { display: none; } }
 
 /* 75. Hora de carga de las fotos de evidencia (2026-11-25, pedido del usuario): texto pequeño arriba de cada foto. */
 .sgs-foto-hora { display: block; margin-bottom: 2px; font: 600 11.5px/1.3 var(--sgs-font); color: var(--sgs-muted); white-space: nowrap; }
@@ -4183,11 +4140,12 @@ button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-wei
 /* ============================================================
    89. Menú en dos niveles (2026-12-30, pedido del usuario: «un estilo de menú y distribución para tener más espacio» y
    «más formal», sin cambiar los colores de la empresa; solo la web). Barra naranja angosta con las secciones (ícono y
-   nombre) y panel blanco con las pantallas de la sección, el buscador y el usuario (layouts/sidebar.php y
-   assets/js/sgs-menu.js). El panel queda fijo desde 1200 px si la pantalla actual está en una sección con 2 o más
-   pantallas (.tiene-panel) y el usuario no lo ocultó (.is-panel-oculto, cookie sgs_panel); si no, se abre encima al
-   tocar una sección (.is-flyout). En celular, barra y panel van juntos en el menú deslizable (#sidebar.active, main.js).
-   Reemplaza las secciones 3, 21 (acordeón), 42, 42b, 42c y la parte del menú de la 64. La app Android oculta #sidebar.
+   nombre) y panel blanco con las pantallas de la sección (layouts/sidebar.php y assets/js/sgs-menu.js). El panel queda
+   fijo desde 1200 px con la sección de la pantalla actual o con la que se fijó con un clic (.tiene-panel, cookie
+   sgs_panel), salvo que el usuario lo oculte (.is-panel-oculto); con el mouse, pasar por una sección la muestra (encima de
+   la página si el panel no está fijo: .is-flyout). En celular, barra y panel van juntos en el menú deslizable
+   (#sidebar.active, main.js). El buscador y la cuenta están en la barra superior (sección 90). Reemplaza las secciones 3,
+   21 (acordeón), 42, 42b, 42c y la parte del menú de la 64. La app Android oculta #sidebar.
    ============================================================ */
 #sidebar.sgs-sidebar {
     --sgs-riel: 88px;
@@ -4219,8 +4177,7 @@ button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-wei
 .sgs-riel-logo span { font-size: 9.5px; font-weight: 700; letter-spacing: 1.6px; color: rgba(255, 255, 255, .85); }
 .sgs-riel-secciones { flex: 1 1 auto; min-height: 0; width: 100%; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
 .sgs-riel-secciones::-webkit-scrollbar { display: none; }
-.sgs-riel-item,
-.sgs-menu-cuenta a {
+.sgs-riel-item {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -4243,21 +4200,13 @@ button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-wei
     cursor: pointer;
     transition: background-color .15s ease, color .15s ease;
 }
-.sgs-riel-item > i,
-.sgs-menu-cuenta a > i { font-size: 19px; line-height: 1; }
-.sgs-riel-item:hover,
-.sgs-menu-cuenta a:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.sgs-riel-item > i { font-size: 19px; line-height: 1; }
+.sgs-riel-item:hover { background: rgba(255, 255, 255, .16); color: #fff; }
 .sgs-riel-item.is-open { background: rgba(255, 255, 255, .22); }
-.sgs-riel-item.is-current,
-.sgs-menu-cuenta li.active > a { background: var(--sgs-surface); color: var(--sgs-orange-dark); box-shadow: 0 6px 14px rgba(120, 30, 0, .22); }
-.sgs-riel-item.is-current > i,
-.sgs-menu-cuenta li.active > a > i { color: var(--sgs-orange); }
-.sgs-riel-item:focus-visible,
-.sgs-menu-cuenta a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.sgs-riel-item.is-current { background: var(--sgs-surface); color: var(--sgs-orange-dark); box-shadow: 0 6px 14px rgba(120, 30, 0, .22); }
+.sgs-riel-item.is-current > i { color: var(--sgs-orange); }
+.sgs-riel-item:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .sgs-riel-item.is-current:focus-visible { outline-color: var(--sgs-orange-dark); }
-.sgs-riel .sgs-menu-cuenta { position: relative; flex: none; width: 100%; margin-top: 6px; padding-top: 6px; }
-.sgs-riel .sgs-menu-cuenta::before { content: ""; position: absolute; top: 0; left: 18px; right: 18px; border-top: 1px solid rgba(255, 255, 255, .25); }
-.sgs-menu-cuenta .spinner-border { width: 18px; height: 18px; border-width: 2px; }
 /* Panel de pantallas: encima de la página al tocar una sección; fijo desde 1200 px */
 .sgs-panel {
     position: absolute;
@@ -4276,25 +4225,8 @@ button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-wei
 @media (min-width: 1200px) {
     #sidebar.tiene-panel:not(.is-panel-oculto) .sgs-panel { position: relative; left: auto; display: flex; box-shadow: none; animation: none; }
 }
-.sgs-panel-top { display: flex; flex: none; align-items: center; gap: 4px; padding: 14px 8px 8px; }
-.sgs-panel-buscar { position: relative; flex: 1 1 auto; min-width: 0; }
-.sgs-panel-buscar > i { position: absolute; top: 50%; left: 12px; transform: translateY(-50%); font-size: 13px; color: var(--sgs-muted); pointer-events: none; }
-.sgs-panel-campo {
-    width: 100%;
-    height: 36px;
-    padding: 0 8px 0 32px;
-    border: 1px solid var(--sgs-border);
-    border-radius: var(--sgs-radius-sm);
-    background: var(--sgs-surface-alt);
-    color: var(--sgs-ink);
-    font-family: var(--sgs-font);
-    font-size: 13px;
-    outline: 0;
-    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
-}
-.sgs-panel-campo::placeholder { color: var(--sgs-muted); }
-.sgs-panel-campo:focus { border-color: var(--sgs-orange); background: var(--sgs-surface); box-shadow: var(--sgs-ring); }
-.sgs-panel-btn { display: none; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--sgs-muted); font-size: 14px; }
+.sgs-panel-top { position: absolute; top: 12px; right: 8px; z-index: 1; display: flex; gap: 2px; }
+.sgs-panel-btn { display: none; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--sgs-muted); font-size: 14px; }
 .sgs-panel-btn:hover { background: var(--sgs-surface-alt); color: var(--sgs-ink); }
 .sgs-panel-btn:focus-visible { outline: 0; box-shadow: var(--sgs-ring); }
 #sidebar.is-flyout #sidebarCloseMobile { display: inline-flex; }
@@ -4302,13 +4234,12 @@ button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-wei
     #sidebar.tiene-panel:not(.is-panel-oculto) .sgs-panel-btn[data-panel="ocultar"],
     #sidebar.tiene-panel.is-panel-oculto.is-flyout .sgs-panel-btn[data-panel="fijar"] { display: inline-flex; }
 }
-.sgs-panel-lista { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 4px 8px 12px; }
+.sgs-panel-lista { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 12px 8px; }
 .sgs-panel-lista .sgs-menu-group { display: none; }
 .sgs-panel-lista .sgs-menu-seccion.is-open,
 #sidebar.sin-secciones .sgs-panel-lista .sgs-menu-directo { display: block; }
-#sidebar .sgs-panel.is-buscando .sgs-menu-group { display: none; }
-.sgs-panel-cabeza { padding: 6px 10px 10px; }
-.sgs-panel-titulo { display: block; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--sgs-ink); }
+.sgs-panel-cabeza { padding: 8px 10px 10px; }
+.sgs-panel-titulo { display: block; padding-right: 64px; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--sgs-ink); }
 .sgs-panel-desc { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.35; color: var(--sgs-muted); }
 .sgs-panel-lista li > a {
     display: flex;
@@ -4329,19 +4260,6 @@ button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-wei
 .sgs-panel-lista li > a:focus-visible { outline: 0; box-shadow: var(--sgs-ring); }
 .sgs-panel-lista li.active > a { background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-weight: 600; }
 .sgs-panel-lista li.active > a > i { color: var(--sgs-orange); }
-.sgs-panel-resultados small { display: block; margin-top: 1px; font-size: 11px; font-weight: 400; color: var(--sgs-muted); }
-.sgs-panel-vacio { margin: 0; padding: 10px; font-size: 12.5px; color: var(--sgs-muted); }
-/* Usuario al pie del panel: foto o iniciales, punto de turno, nombre, perfil y versión */
-.sgs-sidebar-usuario { display: flex; flex: none; align-items: center; gap: 10px; margin: 0 8px; padding: 10px 10px 12px; border-top: 1px solid var(--sgs-border); }
-.sgs-avatar { position: relative; flex: none; width: 34px; height: 34px; }
-.sgs-avatar img,
-.sgs-avatar span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-size: 12.5px; font-weight: 700; }
-.sgs-status-dot { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border: 2px solid var(--sgs-surface); border-radius: 50%; background: var(--sgs-border-strong); }
-.sgs-status-dot.is-on { background: var(--sgs-success); }
-.sgs-usuario-texto { flex: 1 1 auto; min-width: 0; line-height: 1.25; }
-.sgs-profile-name { font-size: 13px; font-weight: 600; color: var(--sgs-ink); }
-.sgs-role-pill { display: inline-block; max-width: 100%; margin-top: 3px; padding: 1px 8px; border-radius: 20px; background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-size: 10.5px; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
-.sgs-sidebar-foot { margin-top: 3px; font-size: 10.5px; color: var(--sgs-muted); }
 /* Celular: barra y panel juntos en el menú deslizable */
 @media (max-width: 991.98px) {
     #sidebar.sgs-sidebar {
@@ -4358,9 +4276,177 @@ button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-wei
     .sgs-riel { padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
     .sgs-panel { position: relative; left: auto; display: flex; width: min(var(--sgs-panel), calc(94vw - var(--sgs-riel))); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: none; animation: none; }
     #sidebarCloseMobile { display: inline-flex; }
+    #sidebar.sin-secciones .sgs-panel-lista { padding-top: 48px; }
     .sgs-riel-secciones, .sgs-panel-lista { overscroll-behavior-y: contain; }
 }
 @media (prefers-reduced-motion: reduce) {
     #sidebar.is-flyout .sgs-panel { animation: none; }
-    #sidebar.sgs-sidebar, .sgs-riel-item, .sgs-menu-cuenta a, .sgs-panel-lista li > a { transition: none; }
+    #sidebar.sgs-sidebar, .sgs-riel-item, .sgs-panel-lista li > a { transition: none; }
+}
+
+/* ============================================================
+   90. Barra superior con buscador y cuenta (2026-12-30, pedido del usuario: el buscador «debería ir en esa barra superior que
+   está a nivel general de todo el sistema» y la cuenta «en toda la esquina superior derecha… el icono y… una flecha… de
+   tipo Google»). A la derecha, en este orden: buscador de pantallas, Phoenix, fecha (desde 1400 px), campana y cuenta (foto
+   con flecha que despliega Mi información, Instalar app y Cerrar sesión). La campana ya no flota: va dentro de la barra. En
+   celular el buscador es una lupa que abre el campo sobre la barra. En la app Android (body.es-app) no se ven el buscador
+   ni la cuenta, que la app tiene propios (layouts/topbar.php, assets/js/sgs-menu.js).
+   ============================================================ */
+.sgs-topbar-title { flex: 1 1 auto; }
+.sgs-topbar-title h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sgs-topbar-acciones { display: flex; flex: none; align-items: center; gap: 10px; margin-left: auto; }
+.sgs-notif-menu { width: min(380px, calc(100vw - 24px)); }
+.sgs-notif-lista { max-height: 380px; overflow: auto; }
+/* Buscador de pantallas */
+.sgs-buscar { position: relative; flex: none; }
+.sgs-buscar-abrir { display: none; font-size: 1.1rem; }
+.sgs-buscar-caja { position: relative; width: clamp(180px, 18vw, 300px); }
+.sgs-buscar-caja > i { position: absolute; top: 50%; left: 13px; transform: translateY(-50%); font-size: 14px; color: var(--sgs-muted); pointer-events: none; }
+.sgs-buscar-campo {
+    width: 100%;
+    height: 42px;
+    padding: 0 40px 0 36px;
+    border: 1px solid var(--sgs-border);
+    border-radius: var(--sgs-radius-sm);
+    background: var(--sgs-surface);
+    box-shadow: var(--sgs-shadow-field);
+    color: var(--sgs-ink);
+    font-family: var(--sgs-font);
+    font-size: 13px;
+    outline: 0;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.sgs-buscar-campo::placeholder { color: var(--sgs-muted); }
+.sgs-buscar-campo::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.sgs-buscar-campo:hover { border-color: var(--sgs-border-strong); }
+.sgs-buscar-campo:focus { border-color: var(--sgs-orange); box-shadow: var(--sgs-ring); }
+.sgs-buscar-atajo { position: absolute; top: 50%; right: 10px; padding: 1px 6px; border: 1px solid var(--sgs-border); border-radius: 6px; background: var(--sgs-surface-alt); color: var(--sgs-muted); font-size: 10.5px; font-weight: 600; line-height: 1.6; transform: translateY(-50%); pointer-events: none; }
+.sgs-buscar-campo:focus ~ .sgs-buscar-atajo,
+.sgs-buscar.tiene-texto .sgs-buscar-atajo { display: none; }
+.sgs-buscar-cerrar { position: absolute; top: 50%; right: 6px; display: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--sgs-muted); font-size: 13px; transform: translateY(-50%); }
+.sgs-buscar.tiene-texto .sgs-buscar-cerrar { display: inline-flex; }
+.sgs-buscar-cerrar:hover { background: var(--sgs-surface-alt); color: var(--sgs-ink); }
+.sgs-buscar-cerrar:focus-visible { outline: 0; box-shadow: var(--sgs-ring); }
+.sgs-buscar-lista { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1040; width: max(100%, 320px); max-height: min(380px, 70vh); overflow-y: auto; padding: 6px; border: 1px solid var(--sgs-border); border-radius: var(--sgs-radius); background: var(--sgs-surface); box-shadow: 0 18px 40px rgba(48, 29, 25, .14); }
+.sgs-buscar-opcion { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--sgs-radius-sm); color: var(--sgs-ink-2); text-decoration: none; }
+.sgs-buscar-opcion > i { flex: none; width: 18px; font-size: 15px; text-align: center; color: var(--sgs-muted); }
+.sgs-buscar-texto { display: flex; flex-direction: column; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.sgs-buscar-texto small { font-size: 11px; font-weight: 400; color: var(--sgs-muted); }
+.sgs-buscar-opcion.is-activa { background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); }
+.sgs-buscar-opcion.is-activa > i { color: var(--sgs-orange); }
+.sgs-buscar-vacio { margin: 0; padding: 10px; font-size: 12.5px; color: var(--sgs-muted); }
+/* Cuenta: foto con flecha y su menú (antes el usuario iba al pie del menú lateral) */
+.sgs-cuenta { flex: none; }
+.sgs-cuenta-btn { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 10px 0 3px; border: 1px solid var(--sgs-border); border-radius: 30px; background: var(--sgs-surface); box-shadow: var(--sgs-shadow-field); color: var(--sgs-ink); cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+.sgs-cuenta-btn:hover,
+.sgs-cuenta-btn[aria-expanded="true"] { border-color: var(--sgs-orange); }
+.sgs-cuenta-btn:focus-visible { outline: 0; box-shadow: var(--sgs-ring); }
+.sgs-cuenta-flecha { font-size: 12px; color: var(--sgs-muted); transition: transform .15s ease; }
+.sgs-cuenta-btn[aria-expanded="true"] .sgs-cuenta-flecha { color: var(--sgs-orange); transform: rotate(180deg); }
+.sgs-avatar { position: relative; flex: none; width: 34px; height: 34px; }
+.sgs-avatar img,
+.sgs-avatar span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-size: 12.5px; font-weight: 700; }
+.sgs-status-dot { position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border: 2px solid var(--sgs-surface); border-radius: 50%; background: var(--sgs-border-strong); }
+.sgs-status-dot.is-on { background: var(--sgs-success); }
+.sgs-profile-name { font-size: 13px; font-weight: 600; color: var(--sgs-ink); }
+.sgs-role-pill { display: inline-block; max-width: 100%; margin-top: 3px; padding: 1px 8px; border-radius: 20px; background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-size: 10.5px; font-weight: 600; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.sgs-avatar--grande { width: 44px; height: 44px; }
+.sgs-avatar--grande span { font-size: 15px; }
+.sgs-cuenta-menu { width: 280px; padding: 6px; border: 1px solid var(--sgs-border); border-radius: var(--sgs-radius); box-shadow: 0 18px 40px rgba(48, 29, 25, .14); }
+.sgs-cuenta-cabeza { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; padding: 10px 10px 12px; border-bottom: 1px solid var(--sgs-border); }
+.sgs-cuenta-datos { min-width: 0; line-height: 1.25; }
+.sgs-cuenta-datos .sgs-profile-name { font-size: 14px; }
+.sgs-cuenta-menu .dropdown-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--sgs-radius-sm); color: var(--sgs-ink-2); font-size: 13px; font-weight: 500; line-height: 1.3; white-space: normal; }
+.sgs-cuenta-menu .dropdown-item > i { flex: none; width: 18px; font-size: 16px; text-align: center; color: var(--sgs-muted); }
+.sgs-cuenta-menu .dropdown-item small { display: block; margin-top: 1px; font-size: 11px; font-weight: 400; color: var(--sgs-muted); }
+.sgs-cuenta-menu .dropdown-item:hover,
+.sgs-cuenta-menu .dropdown-item:focus { background: var(--sgs-surface-alt); color: var(--sgs-ink); }
+.sgs-cuenta-menu .dropdown-item.is-actual { background: var(--sgs-orange-soft); color: var(--sgs-orange-dark); font-weight: 600; }
+.sgs-cuenta-menu .dropdown-item.is-actual > i { color: var(--sgs-orange); }
+.sgs-cuenta-menu .sgs-cuenta-salir,
+.sgs-cuenta-menu .sgs-cuenta-salir > i { color: var(--sgs-danger-dark); }
+.sgs-cuenta-menu .sgs-cuenta-salir:hover,
+.sgs-cuenta-menu .sgs-cuenta-salir:focus { background: var(--sgs-danger-soft); color: var(--sgs-danger-dark); }
+.sgs-cuenta-menu .dropdown-divider { margin: 6px 4px; border-color: var(--sgs-border); opacity: 1; }
+.sgs-cuenta-menu .spinner-border { width: 16px; height: 16px; border-width: 2px; }
+.sgs-cuenta-pie { padding: 8px 10px 4px; font-size: 10.5px; color: var(--sgs-muted); }
+/* App Android: tiene su propio menú, buscador y cuenta */
+body.es-app .sgs-buscar,
+body.es-app .sgs-cuenta { display: none; }
+@media (max-width: 1199.98px) {
+    .sgs-buscar-atajo { display: none; }
+}
+/* Celular: lupa que abre el campo sobre la barra; la cuenta solo con la foto */
+@media (max-width: 767.98px) {
+    .sgs-topbar-acciones { gap: 8px; }
+    .sgs-buscar { position: static; }
+    .sgs-buscar-abrir { display: grid; }
+    .sgs-buscar-caja { display: none; }
+    .sgs-topbar.is-buscando .sgs-buscar-caja { position: absolute; top: 50%; left: 10px; right: 10px; z-index: 5; display: block; width: auto; transform: translateY(-50%); }
+    .sgs-topbar.is-buscando .sgs-buscar-cerrar { display: inline-flex; }
+    .sgs-buscar-lista { left: 0; width: auto; }
+    .sgs-cuenta-btn { padding: 0 3px; }
+    .sgs-cuenta-flecha { display: none; }
+}
+/* Celular angosto: más espacio para el título (botones más juntos y la cuenta solo con la foto, sin borde) */
+@media (max-width: 575.98px) {
+    .sgs-topbar-acciones { gap: 6px; }
+    .sgs-cuenta-btn { justify-content: center; width: 36px; height: 36px; padding: 0; border-color: transparent; border-radius: 50%; box-shadow: none; }
+}
+@media (max-width: 380px) {
+    .sgs-topbar { padding-right: 10px; }
+}
+
+/* ============================================================
+   91. Barra de Supervisiones ordenada (2026-12-30, pedido del usuario: «se ve muy desordenado»)
+   Cabecera de la lista (.sgs-page-actions.sgs-lista-cabecera): el contador a la izquierda y las acciones de la pantalla
+   (.sgs-toolbar-actions) a la derecha, fuera de la tarjeta. En la tarjeta, fila 1: estados. Fila 2 (.sgs-filtros-fila):
+   la rejilla (.sgs-filtros--rejilla: columnas iguales, hasta 4 y de 200 px como mínimo; con menos espacio quedan 3 o 2
+   solas; .sgs-filtro--ancho ocupa dos) y «Limpiar» a su derecha, a la altura de la última fila (así nunca baja de línea
+   por lo que midan los estados). «Buscar» en una sola caja (.sgs-filtro-buscar:
+   qué se busca + el código). Por ahora solo Supervisiones: en las demás «Limpiar» va dentro de los filtros y la rejilla
+   les sumaría una fila.
+   ============================================================ */
+.sgs-lista-cabecera { justify-content: space-between; margin-bottom: 14px; }
+.sgs-filtros-fila { display: flex; align-items: flex-end; gap: 12px; }
+.sgs-filtros-fila > .sgs-filtros { flex: 1 1 auto; min-width: 0; }
+.sgs-filtros-fila > .sgs-filtro-limpiar { flex: 0 0 auto; height: 40px; }
+.sgs-filtros--rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(max(200px, calc((100% - 36px) / 4)), 1fr));
+    gap: 14px 12px;
+}
+.sgs-filtros--rejilla > .sgs-filtro { min-width: 0; max-width: none; }
+.sgs-filtros--rejilla > .sgs-filtro--ancho { grid-column: span 2; }
+.sgs-filtro-buscar { display: flex; }
+.sgs-filtro-buscar > .form-select { flex: 0 0 164px; background-color: var(--sgs-surface-alt); font-weight: 600; }
+.sgs-filtro-buscar > .sgs-filtro-busqueda { flex: 1 1 auto; min-width: 0; }
+@media (min-width: 768px) { /* en PC las dos partes van pegadas, como una sola caja */
+    .sgs-filtro-buscar > .form-select { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .sgs-filtro-buscar > .sgs-filtro-busqueda { margin-left: -1px; }
+    .sgs-filtro-buscar .form-control { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+}
+/* Un campo de fechas de solo lectura se toca para abrir el calendario: se ve como los demás. Un desplegable bloqueado
+   (Cuadrilla, hasta elegir el partner) va en gris cálido suave. Pisan la regla heredada de la parte A, que usa !important. */
+.sgs-filtros .form-control[readonly] {
+    color: var(--sgs-ink-2) !important;
+    background-color: var(--sgs-surface) !important;
+    border-color: var(--sgs-border-strong) !important;
+    cursor: pointer;
+}
+.sgs-filtros .form-select:disabled {
+    color: var(--sgs-muted) !important;
+    background-color: var(--sgs-surface-alt) !important;
+    border-color: var(--sgs-border) !important;
+    cursor: not-allowed;
+}
+@media (max-width: 767.98px) {
+    .sgs-lista-cabecera { flex-direction: column; align-items: stretch; }
+    .sgs-lista-cabecera > .sgs-counter { align-self: flex-start; }
+    .sgs-filtros-fila { flex-direction: column; align-items: stretch; }
+    .sgs-filtros-fila > .sgs-filtro-limpiar { justify-content: center; }
+    .sgs-filtros--rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sgs-filtros--rejilla > .sgs-filtro--ancho { grid-column: 1 / -1; }
+    .sgs-filtro-buscar { flex-direction: column; gap: 8px; } /* en celular, una debajo de la otra */
+    .sgs-filtro-buscar > .form-select { flex: 0 0 auto; }
 }

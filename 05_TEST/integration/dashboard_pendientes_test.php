@@ -10,6 +10,7 @@ $_SESSION = [];
 require dirname(__DIR__, 2) . '/02_BACKEND/src/config/config.php';
 require BACKEND_PATH . '/config/auth.php';
 require BACKEND_PATH . '/services/UsuarioService.php';
+require __DIR__ . '/fixtures/perfil_prueba.php';
 $pdo = Database::getConnection();
 
 $clave = 'DpdPrueba' . random_int(1000, 9999);
@@ -18,6 +19,7 @@ $jar = tempnam(sys_get_temp_dir(), 'sgsc');
 $cleanup = function () use ($pdo, $jar, $u) {
     $pdo->exec("DELETE FROM supervisiones WHERE codigo_supervision LIKE 'SUP-PRUEBA-DPD%'");
     $pdo->exec("DELETE FROM usuarios WHERE dni = '99999932'");
+    $pdo->exec("DELETE FROM perfiles WHERE codigo = 'PRUEBADPD'");
     foreach (['::1', '127.0.0.1'] as $ip) $pdo->prepare('DELETE FROM login_attempts WHERE fingerprint = :f')->execute([':f' => hash('sha256', "$ip|$u")]);
     @unlink($jar);
 };
@@ -28,7 +30,7 @@ $check = function (string $name, bool $cond, $got = null) use (&$ok, &$fail) { e
 try {
     $admin = (int)$pdo->query("SELECT id FROM usuarios WHERE rol='Administrador' AND activo=1 ORDER BY id LIMIT 1")->fetchColumn();
     (new UsuarioService($pdo))->guardar(['dni' => '99999932', 'nombres' => 'Dpd', 'apellidos' => 'Sup Prueba', 'email' => 'dpd.sup@proviwin.test', 'usuario' => $u,
-        'rol' => 'Supervisor', 'organizacion' => 'directo', 'zonas' => ['PIURA'], 'password' => $clave], 0, $admin);
+        'perfil_id' => sgsPerfilPrueba($pdo, 'PRUEBADPD', 'propio', ['pendientes.view', 'clima.view']), 'organizacion' => 'directo', 'zonas' => ['PIURA'], 'password' => $clave], 0, $admin);
     $sup = (int)$pdo->query("SELECT id FROM usuarios WHERE dni = '99999932'")->fetchColumn();
     $partner = (int)$pdo->query("SELECT id FROM partners WHERE estado = 1 AND UPPER(nombre_partner) NOT LIKE 'WIN%' ORDER BY id LIMIT 1")->fetchColumn();
     $tip = $pdo->query('SELECT descripcion FROM tipificaciones_cancelacion ORDER BY 1 LIMIT 1')->fetchColumn() ?: null;
@@ -90,7 +92,8 @@ try {
     [$b] = $http("$api?action=dashboard_excel&partner_id=$partner");
     $check('descarga el Excel', str_starts_with($b, 'PK'), substr($b, 0, 60));
     [$pg] = $http("$base/index.php?page=dashboard_pendientes");
-    $check('la pantalla abre y el menú tiene la sección Indicadores', str_contains($pg, 'id="dpd"') && str_contains($pg, 'Indicadores') && str_contains($pg, 'Técnicos y cuadrillas'), null);
+    // Con dos indicadores en su perfil el menú muestra la sección (con uno solo, sale como enlace directo).
+    $check('la pantalla abre y el menú la muestra en la sección Indicadores', str_contains($pg, 'id="dpd"') && str_contains($pg, 'Indicadores') && str_contains($pg, 'Pendientes y rescates'), null);
 } catch (Throwable $e) {
     $check('sin excepciones', false, $e->getMessage() . ' @' . $e->getLine());
 } finally {

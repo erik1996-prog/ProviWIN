@@ -13,6 +13,10 @@ if (!defined('WIN_REQUEST_ID')) {
 }
 if (PHP_SAPI !== 'cli' && !headers_sent()) {
     header('X-Request-Id: ' . WIN_REQUEST_ID);
+    // Política de contenido mínima (2026-12-30, auditoría): sin <base> ajeno ni plugins, sin enmarcar el sistema en otro sitio y
+    // formularios solo hacia el propio sistema. Scripts y estilos siguen como están (librerías de CDN y datos en la página).
+    // Va aquí y no en config.php porque el hosting tiene su propio config.php, que no se reemplaza.
+    header("Content-Security-Policy: base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'");
 }
 
 /** Módulo funcional de la petición actual (ver 01_DOCUMENTACION/03_ARQUITECTURA/TRAZABILIDAD.md). */
@@ -38,6 +42,20 @@ function sgs_module(): string
 function sgs_error_code(): string
 {
     return SYSTEM_CODE . '-' . sgs_module() . '-' . strtoupper(substr(WIN_REQUEST_ID, 0, 8));
+}
+
+/** La visita viene de la app Android SGS WIN (2026-12-30): su agente lleva «SGSApp/». La app tiene su propio menú, buscador
+ *  y cuenta, y oculta el menú web (WebSgs.kt): la web no le muestra los suyos (body.es-app) ni le avisa de ellos. */
+function sgsEsAppAndroid(): bool
+{
+    return str_contains((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'SGSApp/');
+}
+
+/** «Instalar app» descarga el APK de la app Android (2026-12-30, api/descargar_app.php): no se ofrece dentro de la app ni en
+ *  iPhone o iPad, que no instalan APK. */
+function sgsPuedeInstalarApk(): bool
+{
+    return !sgsEsAppAndroid() && !preg_match('/iPhone|iPad|iPod/i', (string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
 }
 
 function sgs_write_log(string $channel, array $record): void
@@ -104,6 +122,12 @@ function win_is_database_unavailable(Throwable $error): bool
 
     return false;
 }
+
+/**
+ * Segundos que una visita puede esperar a un servicio externo (n8n, el bot de Telegram). El hosting corta cada visita a los
+ * 30 s y el usuario ve un error 504 de Cloudflare (medido el 2026-12-30): lo que tarde más va después de mandar la página.
+ */
+const SGS_ESPERA_EN_VISITA = 25;
 
 /**
  * Ejecuta tareas ligeras de mantenimiento como máximo una vez por intervalo.

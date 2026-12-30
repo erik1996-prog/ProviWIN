@@ -108,15 +108,31 @@
     $('ctoResultado').classList.remove('d-none');
   }
 
-  async function consultar(codigo) {
+  // 2026-12-30: el hosting corta cada visita a los 30 s y el bot a veces tarda más. El servidor le pregunta al bot después de
+  // contestar («pendiente») y la ventana vuelve a preguntar por la respuesta: pocas veces y solo mientras espera (hasta 1 min).
+  const ESPERAS = [14, 8, 8, 10, 10, 12];   // segundos antes de cada nueva pregunta
+
+  async function pedir(codigo, seguir) {
     const datos = new FormData();
     datos.append('codigo', codigo);
+    if (seguir) datos.append('seguir', '1');
     let r;
     try {
       r = await fetch('api/validar_cto.php?action=consultar', { method: 'POST', headers: { 'X-CSRF-Token': token(), Accept: 'application/json' }, body: datos });
     } catch { throw new Error(INACTIVO); }
     const d = await r.json().catch(() => ({}));
-    if (!r.ok || d.status !== 'success') throw new Error(d.message || INACTIVO);
+    if (!r.ok || !['success', 'pendiente'].includes(d.status)) throw new Error(d.message || INACTIVO);
+    return d;
+  }
+
+  async function consultar(codigo) {
+    let d = await pedir(codigo, false);
+    for (const s of ESPERAS) {
+      if (d.status !== 'pendiente') break;
+      await new Promise(listo => setTimeout(listo, s * 1000));
+      d = await pedir(codigo, true);
+    }
+    if (d.status === 'pendiente') throw new Error(INACTIVO);
     return d;
   }
 
