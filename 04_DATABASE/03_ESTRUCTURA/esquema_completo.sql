@@ -1,6 +1,6 @@
 -- 04_DATABASE/03_ESTRUCTURA/esquema_completo.sql
 -- Estructura de SGS: 42 tablas en orden de dependencias, sin datos ni DROP.
--- Generado por 07_SCRIPTS/generar_instalacion.php el 2026-12-29. No editar a mano: los cambios van como migración en 02_CAMBIOS.
+-- Generado por 07_SCRIPTS/generar_instalacion.php el 2026-12-30. No editar a mano: los cambios van como migración en 02_CAMBIOS.
 
 SET NAMES utf8mb4;
 
@@ -283,6 +283,12 @@ CREATE TABLE IF NOT EXISTS `casos_vt` (
   `orden_id` varchar(20) DEFAULT NULL COMMENT 'Avería y Post venta: OrdenId de Phoenix',
   `tipo_trabajo` varchar(120) DEFAULT NULL,
   `ticket` varchar(60) DEFAULT NULL COMMENT 'Ticket cliente (Phoenix)',
+  `phoenix_orden` varchar(20) DEFAULT NULL COMMENT 'Última orden del ticket en Phoenix (la de número más alto)',
+  `phoenix_estado` varchar(60) DEFAULT NULL COMMENT 'Estado de esa orden en Phoenix (Agendada, Iniciada, Finalizada, Cancelada, Anulada…)',
+  `phoenix_desde` datetime DEFAULT NULL COMMENT 'Desde cuándo tiene ese estado, según el historial de Phoenix',
+  `phoenix_ordenes` smallint(6) DEFAULT NULL COMMENT 'Cuántas órdenes tiene el ticket en Phoenix (0 = no está en Phoenix)',
+  `phoenix_revisado` datetime DEFAULT NULL COMMENT 'Última consulta a Phoenix (vacío = aún no se consulta)',
+  `phoenix_intento` datetime DEFAULT NULL COMMENT 'Último intento de consulta, aunque Phoenix no respondiera: ordena la vuelta para que ningún ticket la trabe',
   `partner` varchar(120) DEFAULT NULL,
   `cuadrilla` varchar(150) DEFAULT NULL,
   `detalle_cuadrilla` text DEFAULT NULL COMMENT 'Lo que reporta el técnico',

@@ -15,7 +15,13 @@
 // línea de tiempo y ver cómo va el proceso»): el supervisor de campo inicia el caso al atenderlo y lo termina al dar su estado
 // (tabla casos_vt_atenciones, cambio 2026-12-29_01). Un caso a la vez; con un caso iniciado no cierra su turno (como con una
 // supervisión abierta) y el cierre automático de las 23:59 lo cierra sin estado. Sale en la Línea de tiempo y en el tablero.
+// 2026-12-29 (pedido del usuario: «implementa el estado de los tickets… que actualice cada hora… tiene que irse a la última orden para
+// validar el estado»): cada caso con ticket guarda el estado de Phoenix de la última orden de su ticket (columnas phoenix_*, cambio
+// 2026-12-29_03). Se consulta por n8n cada 10 minutos como mucho, de a 4 tickets (después de mandar una pantalla; cada caso abierto
+// se revisa más o menos cada hora), al registrar o cambiar el ticket y con «Actualizar» en el caso: sgsCasosVtPhoenixActualizar y
+// sgsCasosVtPhoenixTrasLaVisita.
 require_once __DIR__ . '/territorial.php';
+require_once __DIR__ . '/../services/WinboService.php'; // estado de Phoenix por ticket (2026-12-29)
 
 /** Dónde se registran casos: departamento => provincias. Por ahora solo Lima Metropolitana; para sumar Callao: 'CALLAO' => ['CALLAO']. */
 const SGS_CASOS_VT_UBICACIONES = ['LIMA' => ['LIMA']];
@@ -46,7 +52,8 @@ function sgsCasosVtEstadosCampo(string $tipo): array
     return array_values(array_diff(array_keys(sgsCasosVtEstados($tipo)), [SGS_CASOS_VT_DERIVADO]));
 }
 
-/** Qué puede hacer el usuario. solo_bo = Back Office: no ve lo interno ni el estado de campo sin confirmar. */
+/** Qué puede hacer el usuario. solo_bo = Back Office: no ve lo interno ni el estado de campo sin confirmar.
+ *  solo_postventa = perfil «Vista Post venta»: mira todo el avance de los casos de Post venta, sin cambiar nada. */
 function sgsCasosVtPermisos(array $u): array
 {
     $p = ['ver' => Auth::puede(Auth::PERM_CASOS_VT_VIEW, $u), 'todos' => Auth::puede(Auth::PERM_CASOS_VT_TODOS, $u),
@@ -55,6 +62,9 @@ function sgsCasosVtPermisos(array $u): array
     $p['mapa'] = $p['gestionar'] && Auth::puede(Auth::PERM_CASOS_VT_MAPA, $u); // 2026-12-28: mapa de supervisores
     $p['bandeja'] = Auth::puede(Auth::PERM_CASOS_VT_BANDEJA, $u); // 2026-12-28: elegir quién recibe Back Office
     $p['solo_bo'] = $p['solicitud'] && !$p['gestionar'] && !$p['todos'] && !$p['atender'];
+    // 2026-12-29: «Ver Post venta» suma todos los casos de Post venta; con solo eso (perfil «Vista Post venta») ve únicamente esos
+    $p['postventa'] = Auth::puede(Auth::PERM_CASOS_VT_POSTVENTA, $u);
+    $p['solo_postventa'] = $p['postventa'] && !$p['todos'] && !$p['gestionar'] && !$p['solicitud'] && !$p['atender'];
     return $p;
 }
 
@@ -81,10 +91,14 @@ function sgsCasosVtZonas(int $userId): ?array
 function sgsCasosVtAlcanceSql(array $u, array $perm, array &$p): string
 {
     $uid = (int)$u['id'];
-    if ($perm['todos']) return sgsCasosVtZonas($uid) !== null ? sgsZoneSql(sgsZonaSql('c'), $uid, $p, ':alcz') : '1=1';
+    // Por referencia: sgsZoneSql agrega sus marcadores a $p (una función flecha trabajaría sobre una copia)
+    $zonas = static function () use ($uid, &$p): string { return sgsCasosVtZonas($uid) !== null ? sgsZoneSql(sgsZonaSql('c'), $uid, $p, ':alcz') : '1=1'; };
+    if ($perm['todos']) return $zonas();
+    $postventa = $perm['postventa'] ? "(c.tipo = 'Post venta' AND " . $zonas() . ')' : '';
+    if ($perm['solo_postventa']) return $postventa;
     $p[':alc1'] = $p[':alc2'] = $p[':alc3'] = $uid;
     return '(c.registrado_por = :alc1 OR c.supervisor_id = :alc2 OR c.escritorio_id = :alc3'
-        . ($perm['gestionar'] && sgsCasosVtVeBandeja($uid) ? ' OR ' . sgsCasosVtBandejaSql() : '') . ')';
+        . ($perm['gestionar'] && sgsCasosVtVeBandeja($uid) ? ' OR ' . sgsCasosVtBandejaSql() : '') . ($postventa ? " OR $postventa" : '') . ')';
 }
 
 /** Zonas de trabajo (las de sgsZonaDeUbicacion) donde caen los casos: así se eligen los supervisores de campo. */
@@ -296,4 +310,88 @@ function sgsCasosVtAvisar(PDO $pdo, ?int $usuarioId, string $titulo, string $men
     if (!$usuarioId) return;
     $pdo->prepare('INSERT INTO notificaciones (usuario_id, titulo, mensaje, url_destino) VALUES (:u, :t, :m, :url)')
         ->execute([':u' => $usuarioId, ':t' => mb_substr($titulo, 0, 160), ':m' => mb_substr($mensaje, 0, 500), ':url' => 'index.php?page=casos_vt&caso=' . $casoId]);
+}
+
+// ---------- Estado de Phoenix por ticket (2026-12-29) ----------
+/** Estados de Phoenix que ya no cambian: esos casos se vuelven a revisar una vez al día; los demás, cada hora (50 min). */
+const SGS_CASOS_VT_PHOENIX_FINALES = ['FINALIZADA', 'ANULADA'];
+/** Solo se siguen los casos registrados en los últimos N días (los más viejos guardan lo último que se supo). */
+const SGS_CASOS_VT_PHOENIX_DIAS = 30;
+
+/**
+ * Casos que toca consultar: [id => TICKET]. Con ids: esos (si tienen ticket). Sin ids (la vuelta): primero los nunca intentados
+ * (los más nuevos antes) y luego los que llevan más tiempo sin intentar; los abiertos cada 50 minutos y los finalizados o anulados
+ * una vez al día. Va por el último INTENTO (phoenix_intento), no por la última respuesta: un ticket por el que Phoenix no responde
+ * espera su turno y no traba la cola. Hasta WinboService::TICKETS_POR_PEDIDO tickets distintos por vuelta.
+ */
+function sgsCasosVtPhoenixPendientes(PDO $pdo, array $ids = []): array
+{
+    if ($ids) {
+        $filas = $pdo->query('SELECT id, ticket FROM casos_vt WHERE id IN (' . implode(',', array_map('intval', $ids)) . ") AND ticket IS NOT NULL AND ticket <> ''")
+            ->fetchAll(PDO::FETCH_KEY_PAIR);
+    } else {
+        $finales = "'" . implode("','", SGS_CASOS_VT_PHOENIX_FINALES) . "'";
+        $filas = $pdo->query("SELECT id, ticket FROM casos_vt WHERE ticket IS NOT NULL AND ticket <> ''
+              AND fecha_registro >= NOW() - INTERVAL " . SGS_CASOS_VT_PHOENIX_DIAS . " DAY
+              AND (phoenix_intento IS NULL OR phoenix_intento < NOW() - INTERVAL IF(UPPER(COALESCE(phoenix_estado, '')) IN ($finales), 1440, 50) MINUTE)
+            ORDER BY phoenix_intento IS NOT NULL, phoenix_intento, id DESC LIMIT 200")->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
+    $casos = [];
+    foreach ($filas as $id => $ticket) {
+        $t = strtoupper(sgsPrimerTicket((string)$ticket)); // el campo puede traer más de uno: vale el primero
+        if (preg_match('/^[\w.\-\/]{3,40}$/', $t)) $casos[(int)$id] = $t;
+    }
+    $tickets = array_slice(array_values(array_unique($casos)), 0, WinboService::TICKETS_POR_PEDIDO);
+    return array_filter($casos, static fn(string $t): bool => in_array($t, $tickets, true));
+}
+
+/** «29/12/2026 12:54:29» (historial de Phoenix) → «2026-12-29 12:54:29»; null si no se entiende. */
+function sgsCasosVtFechaPhoenix(string $texto): ?string
+{
+    foreach (['d/m/Y H:i:s', 'd/m/Y H:i'] as $formato) {
+        $d = DateTime::createFromFormat('!' . $formato, trim($texto));
+        if ($d) return $d->format('Y-m-d H:i:s');
+    }
+    return null;
+}
+
+/**
+ * Consulta Phoenix y guarda en cada caso el estado de la última orden de su ticket. Devuelve cuántos casos se actualizaron. Si n8n o
+ * Phoenix no responden lanza la excepción; un ticket por el que Phoenix no respondió queda como estaba (se reintenta en la siguiente
+ * vuelta). No cambia la versión del caso: no choca con quien lo está editando.
+ */
+function sgsCasosVtPhoenixActualizar(PDO $pdo, array $ids = []): int
+{
+    $casos = sgsCasosVtPhoenixPendientes($pdo, $ids);
+    if (!$casos) return 0;
+    $pdo->exec('UPDATE casos_vt SET phoenix_intento = NOW() WHERE id IN (' . implode(',', array_keys($casos)) . ')'); // aunque falle: que pase su turno
+    $estados = (new WinboService())->estadosPorTicket(array_values(array_unique($casos)));
+    $st = $pdo->prepare('UPDATE casos_vt SET phoenix_orden = :o, phoenix_estado = :e, phoenix_desde = :d, phoenix_ordenes = :n, phoenix_revisado = NOW(), phoenix_intento = NOW() WHERE id = :id');
+    $n = 0;
+    foreach ($casos as $id => $ticket) {
+        if (!array_key_exists($ticket, $estados)) continue;
+        $x = $estados[$ticket]; // null = Phoenix no tiene ese ticket
+        $st->execute([':o' => $x['orden'] ?? null, ':e' => $x ? (mb_substr($x['estado'], 0, 60) ?: null) : null,
+            ':d' => $x ? sgsCasosVtFechaPhoenix($x['desde']) : null, ':n' => $x ? $x['ordenes'] : 0, ':id' => $id]);
+        $n++;
+    }
+    return $n;
+}
+
+/**
+ * Consulta Phoenix después de mandar la página o la respuesta, sin hacer esperar a nadie (modelo: sgsEnviarCortesTrasLaVisita).
+ * Sin ids: la vuelta (index.php, cada 10 minutos con win_run_periodic_task). Con ids: el caso al que le registraron o cambiaron el ticket.
+ */
+function sgsCasosVtPhoenixTrasLaVisita(array $ids = []): void
+{
+    if (PHP_SAPI === 'cli' || !WinboService::conectado()) return;
+    register_shutdown_function(static function () use ($ids): void {
+        ignore_user_abort(true);
+        @set_time_limit(120);
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); // que el usuario pueda seguir navegando mientras tanto
+        if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+        elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+        try { sgsCasosVtPhoenixActualizar(Database::getConnection(), $ids); }
+        catch (Throwable $e) { win_log_error('casos_vt_phoenix', 'No se pudo actualizar el estado de Phoenix de los casos VT', ['error' => $e->getMessage()]); }
+    });
 }

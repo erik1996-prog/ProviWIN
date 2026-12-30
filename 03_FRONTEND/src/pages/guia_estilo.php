@@ -111,6 +111,11 @@ $colores = [
         <h5 class="mb-3"><i class="bi bi-eye me-2 text-primary"></i>Franja de "Ver como"</h5>
         <div class="sgs-ver-como"><i class="bi bi-eye" aria-hidden="true"></i><span>Estás viendo como <strong>Nombre del usuario</strong> (Supervisor) · solo mirar, no se guarda nada.</span><button type="button" class="btn btn-win btn-sm" disabled>Volver a mi cuenta</button></div>
         <div class="small text-muted mt-2">Sección 63: arriba de todo mientras el administrador general ve el sistema como otro usuario.</div>
+        <hr>
+        <h5 class="mb-3"><i class="bi bi-arrow-repeat me-2 text-primary"></i>Estado OT de Phoenix (Casos VT)</h5>
+        <div class="cvt-phoenix"><span class="cvt-phoenix-texto"><b>Estado OT en Phoenix:</b> <span class="badge bg-success">Finalizada</span> desde 12:54 · orden 3727113 (la más nueva de 2 del ticket) · revisado hace 5 min</span><button type="button" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar</button></div>
+        <div class="d-flex flex-wrap gap-2 mt-2"><span class="badge bg-warning">Agendada</span><span class="badge bg-primary">Iniciada</span><span class="badge bg-success">Finalizada</span><span class="badge bg-danger">Cancelada</span><span class="badge bg-danger">Anulada</span></div>
+        <div class="small text-muted mt-2">Sección 87: estado de la última orden del ticket. En la lista es la columna «Estado OT» (con desde cuándo y la OT); en la ventana del caso, esta franja con «Actualizar». Siempre con el texto del estado.</div>
       </div>
     </div>
 

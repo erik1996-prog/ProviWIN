@@ -1,6 +1,6 @@
 # Diccionario de datos — SGS
 
-Generado por `07_SCRIPTS/generar_instalacion.php` el 2026-12-29 desde la base. **No editar a mano**: la descripción de cada tabla es su comentario en la base.
+Generado por `07_SCRIPTS/generar_instalacion.php` el 2026-12-30 desde la base. **No editar a mano**: la descripción de cada tabla es su comentario en la base.
 Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 
 | # | Tabla | Para qué sirve | En la instalación |
@@ -10,14 +10,14 @@ Diagrama de relaciones: `04_DATABASE/03_ESTRUCTURA/diagrama_relaciones.svg`.
 | 3 | [`empresas`](#empresas) | Empresas que se supervisan (WIN, Ultra, Perú Fibra); WIN = 1 | 3 registros |
 | 4 | [`login_attempts`](#login_attempts) | Intentos de ingreso (bloqueo a los 3 fallidos) | vacía |
 | 5 | [`partners`](#partners) | Contratas; WIN DIRECTO = personal propio | 24 registros |
-| 6 | [`perfiles`](#perfiles) | Perfiles de acceso: tipo base, alcance y permisos (2026-10-31) | 14 registros |
+| 6 | [`perfiles`](#perfiles) | Perfiles de acceso: tipo base, alcance y permisos (2026-10-31) | 15 registros |
 | 7 | [`sgs_migracion`](#sgs_migracion) | Cambios de base de datos ya aplicados (los registra 07_SCRIPTS/migrar.php) | vacía |
 | 8 | [`tipificaciones_cancelacion`](#tipificaciones_cancelacion) | Motivos de cancelación (los del Excel de pendientes se agregan solos) | 35 registros |
 | 9 | [`ubigeo`](#ubigeo) | Departamentos, provincias y distritos de operación | 120 registros |
 | 10 | [`vehiculos`](#vehiculos) | Vehículos de las cuadrillas | 430 registros |
 | 11 | [`partner_empresas`](#partner_empresas) | Empresas para las que trabaja cada contrata (muchos a muchos) | 24 registros |
-| 12 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 46 registros |
-| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 317 registros |
+| 12 | [`perfil_asignables`](#perfil_asignables) | Perfiles que puede asignar quien tiene el perfil | 50 registros |
+| 13 | [`perfil_permisos`](#perfil_permisos) | Permisos de cada perfil (Auth::permissionCatalog) | 319 registros |
 | 14 | [`subopciones_observacion`](#subopciones_observacion) | Tipificaciones de observación con gravedad y penalidad | 84 registros |
 | 15 | [`usuarios`](#usuarios) | Usuarios del sistema (personal WIN y de partners) | 31 registros |
 | 16 | [`asistencia_ajustes`](#asistencia_ajustes) | Correcciones del administrador en la matriz de asistencia | vacía |
@@ -309,6 +309,12 @@ Casos de visita técnica: Avería, Post venta y Back Office (2026-12-24, por aho
 | `orden_id` | varchar(20) | sí |  | Avería y Post venta: OrdenId de Phoenix |
 | `tipo_trabajo` | varchar(120) | sí |  |  |
 | `ticket` | varchar(60) | sí |  | Ticket cliente (Phoenix) |
+| `phoenix_orden` | varchar(20) | sí |  | Última orden del ticket en Phoenix (la de número más alto) |
+| `phoenix_estado` | varchar(60) | sí |  | Estado de esa orden en Phoenix (Agendada, Iniciada, Finalizada, Cancelada, Anulada…) |
+| `phoenix_desde` | datetime | sí |  | Desde cuándo tiene ese estado, según el historial de Phoenix |
+| `phoenix_ordenes` | smallint(6) | sí |  | Cuántas órdenes tiene el ticket en Phoenix (0 = no está en Phoenix) |
+| `phoenix_revisado` | datetime | sí |  | Última consulta a Phoenix (vacío = aún no se consulta) |
+| `phoenix_intento` | datetime | sí |  | Último intento de consulta, aunque Phoenix no respondiera: ordena la vuelta para que ningún ticket la trabe |
 | `partner` | varchar(120) | sí |  |  |
 | `cuadrilla` | varchar(150) | sí |  |  |
 | `detalle_cuadrilla` | text | sí |  | Lo que reporta el técnico |

@@ -9,6 +9,8 @@
 //   POST ?action=guardar         → registrar o editar; qué puede cambiar depende de quién guarda (ver abajo)
 //   POST ?action=mover  id, version, supervisor (0 = Por asignar) → tablero de escritorio
 //   POST ?action=atencion  id, paso (iniciar | dejar) → el supervisor de campo inicia el caso o deja de atenderlo (2026-12-29)
+//   POST ?action=phoenix   id → consulta ya el estado de Phoenix del ticket del caso (botón «Actualizar», 2026-12-29). La vuelta
+//        (cada 10 minutos, de a 4 tickets) la hace index.php y, al registrar o cambiar el ticket, $escribir (las dos después de responder)
 // Reglas (prototipo del equipo VT, 2026-12-24):
 //   - Escritorio («Gestionar casos»): registra Avería, Post venta y Back Office, da el estado de escritorio, deriva a un
 //     supervisor de campo (también arrastrando en el tablero), llena la parte de campo si campo le informa por teléfono y valida
@@ -54,7 +56,8 @@ $porValidarSql = "(c.estado_campo IS NOT NULL AND COALESCE(c.validacion_campo, '
 $columnasLista = 'c.id, c.tipo, c.registrado_por, c.escritorio_id, c.departamento, c.provincia, c.distrito, c.direccion, c.latitud,
     c.longitud, c.orden_id, c.ticket, c.partner, c.cuadrilla, c.motivo_cancelacion, c.solicitante_nombre, c.solicitante_dni,
     c.solicitud, c.estado_escritorio, c.fecha_visita, c.autorizacion, c.supervisor_id, c.asignado_en, c.estado_campo,
-    c.fecha_visita_campo, c.autorizacion_campo, c.validacion_campo, c.motivo_devolucion, c.version, c.fecha_registro';
+    c.fecha_visita_campo, c.autorizacion_campo, c.validacion_campo, c.motivo_devolucion, c.version, c.fecha_registro,
+    c.phoenix_orden, c.phoenix_estado, c.phoenix_desde, c.phoenix_ordenes, c.phoenix_revisado';
 $desde = 'FROM casos_vt c JOIN usuarios r ON r.id = c.registrado_por LEFT JOIN usuarios s ON s.id = c.supervisor_id
     LEFT JOIN usuarios e ON e.id = c.escritorio_id';
 $nombres = 'r.nombre_completo AS registrado_por_nombre, s.nombre_completo AS supervisor_nombre, e.nombre_completo AS escritorio_nombre,
@@ -117,6 +120,9 @@ $publico = static function (array $c, bool $detalle = false) use ($perm, $accion
         'autorizacion_campo' => $oculto ? null : $c['autorizacion_campo'],
         'devuelto' => !$perm['solo_bo'] && $c['motivo_devolucion'] !== null && $c['estado_campo'] === null,
         'atencion_inicio' => $perm['solo_bo'] ? null : $c['atencion_inicio'], // Back Office no ve el avance de campo
+        // Estado de Phoenix de la última orden del ticket (2026-12-29); null = el caso no tiene ticket
+        'phoenix' => trim((string)$c['ticket']) === '' ? null : ['orden' => $c['phoenix_orden'], 'estado' => $c['phoenix_estado'],
+            'desde' => $c['phoenix_desde'], 'ordenes' => $c['phoenix_ordenes'] === null ? null : (int)$c['phoenix_ordenes'], 'revisado' => $c['phoenix_revisado']],
         'puede' => $acciones($c),
     ];
     if ($detalle) $d += [
@@ -242,7 +248,27 @@ if ($action === 'tablero') {
         'casos' => array_map($publico, array_slice($filas, 0, 300)), 'hay_mas' => count($filas) > 300, 'hoy' => date('d/m/Y')]);
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['guardar', 'mover', 'receptores', 'atencion'], true)) $error(400, 'Acción no válida.');
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($action, ['guardar', 'mover', 'receptores', 'atencion', 'phoenix'], true)) $error(400, 'Acción no válida.');
+
+// ---------- Estado de Phoenix al momento (2026-12-29): «Actualizar» en el caso; lo puede pedir quien ve el caso ----------
+if ($action === 'phoenix') {
+    $c = $buscar((int)($_POST['id'] ?? 0));
+    if (!$c) $error(404, 'El caso no existe o no está a tu cargo.');
+    if (trim((string)$c['ticket']) === '') $error(409, 'Este caso no tiene ticket: no hay nada que buscar en Phoenix.');
+    if (!WinboService::conectado()) $error(503, 'Phoenix no está activo en el sistema.');
+    $antes = $c['phoenix_revisado'];
+    if ($antes === null || strtotime((string)$antes) < time() - 60) { // dos clics seguidos no vuelven a consultar
+        try { sgsCasosVtPhoenixActualizar($pdo, [(int)$c['id']]); }
+        catch (Throwable $e) {
+            win_log_error('casos_vt_phoenix', $e->getMessage(), ['caso' => (int)$c['id']]);
+            $error(502, 'No se pudo consultar Phoenix. Intenta de nuevo en unos minutos.');
+        }
+        $c = $buscar((int)$c['id']);
+    }
+    $sinRespuesta = $c['phoenix_revisado'] === $antes && ($antes === null || strtotime((string)$antes) < time() - 60);
+    $salir(200, ['status' => 'success', 'phoenix' => $publico($c)['phoenix'],
+        'message' => $sinRespuesta ? 'Phoenix no respondió por este ticket: queda lo último que se supo.' : 'Estado de Phoenix al día.']);
+}
 
 // ---------- Quién recibe la bandeja (2026-12-28, pedido del usuario: «el líder técnico puede poner qué usuario de escritorio va a ver
 // también los casos de Back Office»). Sin nadie elegido, la bandeja la ven todos los de escritorio. ----------
@@ -306,6 +332,10 @@ const CVT_SIN_CAMPO = ['supervisor_id' => null, 'asignado_en' => null, 'estado_c
 // Guarda el caso y su historial ([texto, interno]) en una sola transacción; con «version» no pisa el cambio de otra persona.
 // $cerrar (2026-12-29): si el caso tenía una atención de campo abierta, la termina con ese resultado.
 $escribir = static function (?array $c, array $n, array $entradas, ?string $cerrar = null) use ($pdo, $uid, $error): int {
+    // Estado de Phoenix (2026-12-29): con otro ticket, lo consultado antes ya no vale (se borra en el mismo guardado) y el nuevo se
+    // consulta después de responder
+    $otroTicket = array_key_exists('ticket', $n) && strtoupper(sgsPrimerTicket((string)$n['ticket'])) !== strtoupper(sgsPrimerTicket((string)($c['ticket'] ?? '')));
+    if ($otroTicket) $n += array_fill_keys(['phoenix_orden', 'phoenix_estado', 'phoenix_desde', 'phoenix_ordenes', 'phoenix_revisado', 'phoenix_intento'], null);
     $p = [];
     foreach ($n as $k => $v) $p[":$k"] = $v;
     $pdo->beginTransaction();
@@ -335,6 +365,7 @@ $escribir = static function (?array $c, array $n, array $entradas, ?string $cerr
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $e;
     }
+    if ($otroTicket && sgsPrimerTicket((string)$n['ticket']) !== '') sgsCasosVtPhoenixTrasLaVisita([$id]);
     return $id;
 };
 $avisar = static function (?int $para, string $titulo, string $mensaje, int $casoId) use ($pdo, $uid): void {

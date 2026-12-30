@@ -4,6 +4,7 @@
 //   - Escritorio («Gestionar casos»): Lista de casos y Tablero de supervisores (arrastrar a un supervisor = derivarlo).
 //   - Back Office («Registrar solicitudes»): sus solicitudes.  - Campo («Atender casos»): sus casos asignados.
 //   - Líderes («Ver de todos»): los de todos según su alcance.
+//   - «Vista Post venta» («Ver Post venta», 2026-12-29): todos los casos de Post venta de su alcance, solo para mirar.
 // Programa: assets/js/casos_vt.js; datos y reglas: api/casos_vt.php y config/casos_vt.php; estilos: sección 83 de sgs-theme.css.
 require_once BACKEND_PATH . '/config/casos_vt.php';
 Auth::requireLogin();
@@ -18,7 +19,10 @@ $cvtEscritorios = [];
 if ($cvt['gestionar'] && $cvt['todos']) {
     foreach (sgsCasosVtEscritorios($pdo) as $id => $nombre) $cvtEscritorios[] = ['id' => (int)$id, 'nombre' => $nombre];
 }
-$cvtEstadosFiltro = array_unique(array_merge(array_keys(sgsCasosVtEstados('Avería')), array_keys(sgsCasosVtEstados('Back Office'))));
+// 2026-12-29: quien solo ve Post venta (perfil «Vista Post venta») filtra con los estados de Post venta y no ve las pestañas de tipo
+$cvtUnTipo = $cvt['solo_bo'] || $cvt['solo_postventa'];
+$cvtEstadosFiltro = $cvt['solo_postventa'] ? array_keys(sgsCasosVtEstados('Post venta'))
+    : array_unique(array_merge(array_keys(sgsCasosVtEstados('Avería')), array_keys(sgsCasosVtEstados('Back Office'))));
 $h = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 $opciones = static fn(array $lista): string => implode('', array_map(static fn($v) => '<option value="' . $h($v) . '">' . $h($v) . '</option>', $lista));
 ?>
@@ -32,7 +36,7 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
                     <button type="button" class="filter-tab-btn" data-cvt-vista="tablero"><i class="bi bi-kanban me-1"></i>Tablero de supervisores</button>
                 </div>
                 <?php endif; ?>
-                <?php if (!$cvt['solo_bo']): ?>
+                <?php if (!$cvtUnTipo): ?>
                 <div class="sgs-segmented" role="group" aria-label="Tipo de VT" id="cvtTipos">
                     <button type="button" class="filter-tab-btn active" data-cvt-tipo="">Todos <span class="sgs-seg-count">0</span></button>
                     <?php foreach (SGS_CASOS_VT_TIPOS as $t): ?>
@@ -53,7 +57,7 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
         </div>
         <div class="sgs-toolbar-row" id="cvtFiltros"><div class="sgs-filtros">
             <div class="sgs-filtro sgs-filtro--ancho"><label class="form-label" for="cvtBuscar">Buscar</label>
-                <div class="sgs-filtro-busqueda"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="cvtBuscar" type="search" placeholder="<?= $cvt['solo_bo'] ? 'Código, solicitante, DNI o dirección' : 'Orden, ticket, BO-0001, nombre, DNI o dirección' ?>" maxlength="80"></div></div>
+                <div class="sgs-filtro-busqueda"><i class="bi bi-search" aria-hidden="true"></i><input class="form-control" id="cvtBuscar" type="search" placeholder="<?= $cvt['solo_bo'] ? 'Código, solicitante, DNI o dirección' : ($cvt['solo_postventa'] ? 'Orden, ticket, nombre, DNI o dirección' : 'Orden, ticket, BO-0001, nombre, DNI o dirección') ?>" maxlength="80"></div></div>
             <?php // 2026-12-29: filtros de varias opciones (sin elegir = todos); se aplican al marcar, sin botón «Filtrar» ?>
             <div class="sgs-filtro"><label class="form-label" for="cvtFiltroEstado">Estado</label>
                 <select class="form-select" id="cvtFiltroEstado" multiple data-sgs-multiple data-plural="estados">
@@ -81,8 +85,9 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
         <div class="card p-0 overflow-hidden">
             <div class="table-responsive">
                 <table class="table table-hover mb-0 align-middle sgs-tabla-tarjetas cvt-tabla">
-                    <thead><tr><th>Caso</th><th>Tipo de VT y motivo</th><th>Ubicación del cliente</th><th>Registro</th><th>Estado de escritorio</th><th>Supervisor de campo</th><th>Estado de campo</th></tr></thead>
-                    <tbody id="cvtLista"><tr><td colspan="7" class="text-muted">Cargando…</td></tr></tbody>
+                    <?php // 2026-12-29: «Estado OT» = estado en Phoenix de la última orden del ticket (Back Office no la tiene: sus casos no tienen ticket) ?>
+                    <thead><tr><th>Caso</th><?php if (!$cvt['solo_bo']): ?><th>Estado OT</th><?php endif; ?><th>Tipo de VT y motivo</th><th>Ubicación del cliente</th><th>Registro</th><th>Estado de escritorio</th><th>Supervisor de campo</th><th>Estado de campo</th></tr></thead>
+                    <tbody id="cvtLista"><tr><td colspan="<?= $cvt['solo_bo'] ? 7 : 8 ?>" class="text-muted">Cargando…</td></tr></tbody>
                 </table>
             </div>
             <div class="p-3 text-center d-none" id="cvtMasCaja"><button type="button" class="btn btn-outline-secondary" id="cvtMas">Cargar más</button></div>
@@ -173,6 +178,13 @@ $opciones = static fn(array $lista): string => implode('', array_map(static fn($
                         <div class="col-md-4"><label class="form-label" for="cvtTicket">Ticket cliente</label><input class="form-control" name="ticket" id="cvtTicket" maxlength="60"></div>
                         <div class="col-md-4"><label class="form-label" for="cvtPartner">Partner</label><input class="form-control" name="partner" id="cvtPartner" maxlength="120"></div>
                         <div class="col-md-4"><label class="form-label" for="cvtCuadrilla">Cuadrilla</label><input class="form-control" name="cuadrilla" id="cvtCuadrilla" maxlength="150"></div>
+                        <?php // 2026-12-29: estado de Phoenix de la última orden del ticket (programa en casos_vt.js; estilos: sección 87) ?>
+                        <div class="col-12" id="cvtPhoenix" hidden>
+                            <div class="cvt-phoenix">
+                                <span class="cvt-phoenix-texto" id="cvtPhoenixTexto"></span>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="cvtPhoenixActualizar"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Actualizar</button>
+                            </div>
+                        </div>
                         <div class="col-12"><label class="form-label" for="cvtDetCuadrilla">Detalle cuadrilla</label>
                             <textarea class="form-control" name="detalle_cuadrilla" id="cvtDetCuadrilla" rows="2" maxlength="2000" placeholder="Lo que reporta el técnico"></textarea></div>
                         <div class="col-md-6"><label class="form-label" for="cvtMotivo">Motivo de cancelación</label>

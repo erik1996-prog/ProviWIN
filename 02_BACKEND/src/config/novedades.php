@@ -150,6 +150,22 @@ function sgsNovedades(): array {
         ['id' => 48, 'fecha' => '2026-12-29', 'icono' => 'bi-funnel', 'titulo' => 'Filtros más rápidos',
          'texto' => 'Los filtros se aplican solos al elegir o al dejar de escribir, sin botón «Filtrar». Los desplegables con muchas opciones traen un buscador, y en Casos VT eliges varios estados, supervisores o personas a la vez.',
          'url' => 'index.php', 'puede' => static fn(array $u): bool => true],
+        // 2026-12-29: perfil «Vista Post venta» (cambio de base 2026-12-29_02). Lo ven el administrador y los líderes que lo pueden asignar
+        ['id' => 49, 'fecha' => '2026-12-29', 'icono' => 'bi-eye', 'titulo' => 'Nuevo perfil: Vista Post venta',
+         'texto' => 'Para quien solo sigue los casos de Post venta: en Casos VT ve todos los de Post venta (estado de escritorio y de campo, quién lo atiende y su historial) sin registrar ni cambiar nada. Se elige al registrar el usuario en Usuarios y perfiles.',
+         'url' => 'index.php?page=usuarios', 'puede' => static function (array $u): bool {
+             if (Auth::puede(Auth::PERM_USERS_MANAGE, $u)) return true;
+             if (!Auth::puede(Auth::PERM_USERS_TEAM, $u)) return false;
+             $st = Database::getConnection()->prepare("SELECT 1 FROM usuarios us JOIN perfil_asignables pa ON pa.perfil_id = us.perfil_id JOIN perfiles a ON a.id = pa.asignable_id WHERE us.id = :id AND a.codigo = 'VPV' LIMIT 1");
+             $st->execute([':id' => (int)($u['id'] ?? 0)]);
+             return (bool)$st->fetchColumn();
+         }],
+        // 2026-12-29: estado de Phoenix por ticket en Casos VT (cambio de base 2026-12-29_03). Lo ven quienes ven casos con ticket
+        // (escritorio, líder, campo y Vista Post venta); Back Office no (sus casos no tienen ticket)
+        ['id' => 50, 'fecha' => '2026-12-29', 'icono' => 'bi-arrow-repeat', 'titulo' => 'Estado de Phoenix en cada caso',
+         'texto' => 'En Casos VT, la nueva columna «Estado OT» muestra, para los casos de Avería y Post venta con ticket, el estado en Phoenix de la última orden del ticket (Agendada, Iniciada, Finalizada, Cancelada, Anulada…) y desde cuándo. Se actualiza solo cada hora; dentro del caso, «Actualizar» lo consulta al momento.',
+         'url' => 'index.php?page=casos_vt', 'puede' => static fn(array $u): bool => Auth::puede(Auth::PERM_CASOS_VT_VIEW, $u)
+             && (Auth::puede(Auth::PERM_CASOS_VT_GESTIONAR, $u) || Auth::puede(Auth::PERM_CASOS_VT_TODOS, $u) || Auth::puede(Auth::PERM_CASOS_VT_ATENDER, $u) || Auth::puede(Auth::PERM_CASOS_VT_POSTVENTA, $u))],
     ];
 }
 

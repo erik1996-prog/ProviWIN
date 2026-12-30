@@ -1,6 +1,6 @@
 <?php
 // 02_BACKEND/src/services/WinboService.php - Consultas a Phoenix (Winbo): Órdenes cercanas (2026-11-08), número de orden en Nueva
-// supervisión (2026-11-26) y cuadrillas técnicas (2026-11-30).
+// supervisión (2026-11-26), cuadrillas técnicas (2026-11-30) y estado por ticket de los casos VT (2026-12-29).
 // 2026-12-05 (pedido del usuario): el sistema ya no se conecta a Phoenix ni usa la sesión de la laptop. Todo se le pregunta al flujo
 // «Phoenix SGS» de n8n en el VPS (webhook), que tiene su propia sesión de Phoenix. Dirección y clave: 09_CONFIG/phoenix_n8n.json
 // {"url": "https://…/webhook/phoenix-sgs", "clave": "…"} o las variables N8N_PHOENIX_URL / N8N_PHOENIX_CLAVE.
@@ -18,6 +18,9 @@ class WinboService {
     public const SIN_DATOS = 'Phoenix no devolvió datos en este momento. Intenta de nuevo en unos minutos.';
     /** Órdenes por consulta de casas (cada una pesa en Phoenix). */
     public const CASAS_POR_PEDIDO = 6;
+    /** Tickets por consulta de estados (Casos VT): Phoenix atiende una búsqueda a la vez (~7 s cada ticket con su historial, medido
+     *  el 2026-12-29), así que 4 caben con holgura en los 50 s de espera. */
+    public const TICKETS_POR_PEDIDO = 4;
     /** Empresas de Phoenix que se pueden actualizar (Cuadrillas técnicas): id => nombre. */
     public const EMPRESAS_CUADRILLAS = [34 => 'Gestión provincia', 22 => 'WI-NET TELECOM SGI (Lima)', 2 => 'WI-NET TELECOM SGA (Lima)', 35 => 'Postventa (Lima)'];
 
@@ -158,6 +161,33 @@ class WinboService {
         if (!is_array($r['data'] ?? null)) return null;
         $r['data']['ticket'] = sgsPrimerTicket($r['data']['ticket'] ?? ''); // la orden puede traer varios: solo el primero
         return $r['data'];
+    }
+
+    /**
+     * Estado de Phoenix por ticket (2026-12-29, Casos VT; pedido del usuario: «cuando buscas ese ticket vas a encontrar muchas
+     * órdenes: tiene que irse a la última orden para validar el estado»). n8n (acción por_tickets) trae las órdenes del ticket
+     * (Código de seguimiento) y, de la más nueva, desde cuándo tiene su estado. La última es la de número más alto.
+     * Devuelve [TICKET => ['orden', 'estado', 'desde' (dd/mm/aaaa hh:mm:ss o vacío), 'ordenes' => cuántas] | null si Phoenix no
+     * lo tiene]. Los tickets por los que Phoenix no respondió no vienen: se vuelven a consultar en la siguiente vuelta.
+     */
+    public function estadosPorTicket(array $tickets): array {
+        $tickets = array_slice(array_values(array_unique(array_filter(array_map(static fn($t): string => strtoupper(trim((string)$t)), $tickets),
+            static fn(string $t): bool => (bool)preg_match('/^[\w.\-\/]{3,40}$/', $t)))), 0, self::TICKETS_POR_PEDIDO);
+        if (!$tickets) return [];
+        $r = (array)(self::n8n(['accion' => 'por_tickets', 'tickets' => $tickets])['tickets'] ?? []);
+        $salida = [];
+        foreach ($tickets as $t) {
+            if (!array_key_exists($t, $r)) continue;
+            $x = $r[$t];
+            if (is_array($x) && isset($x['error'])) continue;
+            $ordenes = array_values(array_filter((array)(is_array($x) ? ($x['ordenes'] ?? []) : []),
+                static fn($o): bool => is_array($o) && (bool)preg_match('/^\d{1,12}$/', (string)($o['ordenId'] ?? ''))));
+            if (!$ordenes) { $salida[$t] = null; continue; }
+            usort($ordenes, static fn(array $a, array $b): int => (int)$b['ordenId'] <=> (int)$a['ordenId']);
+            $salida[$t] = ['orden' => (string)$ordenes[0]['ordenId'], 'estado' => trim((string)($ordenes[0]['estado'] ?? '')),
+                'desde' => trim((string)($ordenes[0]['desde'] ?? '')), 'ordenes' => count($ordenes)];
+        }
+        return $salida;
     }
 
     /**

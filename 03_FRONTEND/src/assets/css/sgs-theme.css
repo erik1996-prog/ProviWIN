@@ -4657,3 +4657,11 @@ body.sgs-nov-abierto { overflow: hidden; }
 .sgs-opc-pie .btn-link { color: var(--sgs-orange-dark); font-size: 12.5px; font-weight: 600; text-decoration: none; }
 button.form-select.sgs-opc-multiple { overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 button.form-select.sgs-opc-multiple.is-elegido { color: var(--sgs-ink); font-weight: 600; }
+
+/* 87. Casos VT: estado de Phoenix por ticket (2026-12-29, pedido del usuario: «implementa el estado de los tickets… tiene que irse a
+   la última orden para validar el estado»). Caja neutra en «Datos de la orden» con el estado (insignia con su texto), desde cuándo,
+   la orden y cuándo se revisó, y «Actualizar». En la lista, la insignia va bajo el ticket. */
+.cvt-phoenix { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 10px; border: 1px solid var(--sgs-border);
+    border-radius: var(--sgs-radius-sm); background: var(--sgs-surface-alt); color: var(--sgs-ink-2); font-size: 12.5px; line-height: 1.5; }
+.cvt-phoenix-texto { flex: 1 1 240px; }
+.cvt-phoenix .btn { margin-left: auto; }

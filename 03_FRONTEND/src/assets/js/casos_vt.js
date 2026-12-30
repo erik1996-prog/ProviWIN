@@ -7,6 +7,8 @@
 //   (permiso «Mapa de supervisores»): su foto en el mapa con el color de su estado y, al costado, la leyenda y la lista.
 // - Ventana del caso: muestra cada bloque según lo elegido (como el prototipo del equipo VT) y deja editar solo lo que a cada
 //   quien le toca: escritorio todo, campo su parte, Back Office su solicitud mientras siga «Por revisar».
+// - 2026-12-29: el perfil «Vista Post venta» (permiso «Ver Post venta») solo mira los casos de Post venta: sin pestañas de tipo
+//   ni botones de cambio.
 (() => {
     const $ = (id) => document.getElementById(id);
     if (!$('casosVt')) return;
@@ -30,6 +32,12 @@
     // 2026-12-29: el supervisor de campo inicia el caso (sale en la Línea de tiempo) y escritorio ve desde cuándo lo atiende
     const desde = (v) => (String(v).slice(0, 10) === D.hoy ? String(v).slice(11, 16) : fechaHora(v)); // hora de hoy, o fecha y hora
     const enAtencion = '<span class="badge sgs-badge-caso"><i class="bi bi-house-door me-1" aria-hidden="true"></i>En atención</span>';
+    // Estado OT: estado en Phoenix de la última orden del ticket (2026-12-29): verde finalizada, rojo cancelada o anulada, amarillo
+    // agendada o pendiente, naranja iniciada; siempre con el texto del estado
+    const phoenixColor = (e) => { const x = String(e || '').toUpperCase();
+        return x.startsWith('FINALIZ') ? 'success' : /CANCEL|ANUL/.test(x) ? 'danger' : x.startsWith('INICI') ? 'primary' : /AGEND|PENDIENT|REGEST|REPROG/.test(x) ? 'warning' : 'secondary'; };
+    const phoenixInsignia = (ph) => insignia(ph.estado || 'Sin estado', phoenixColor(ph.estado));
+    const haceDesde = (v) => { const m = Math.max(0, Math.round((Date.now() - new Date(String(v).replace(' ', 'T'))) / 60000)); return m < 1 ? 'recién' : m >= 1440 ? `el ${fechaHora(v)}` : hace(m); };
     const elegidos = (id) => [...($(id)?.selectedOptions || [])].map((o) => o.value); // filtros de varias opciones (2026-12-29)
 
     // Supervisores de campo (escritorio y líderes): turno de hoy, último registro y casos pendientes
@@ -47,10 +55,19 @@
         + (c.tipo === 'Back Office'
             ? `<small class="d-block">${esc(c.solicitante_nombre)}</small><small class="d-block text-muted">DNI ${esc(c.solicitante_dni)}</small>`
             : `<small class="d-block">${esc(c.ticket || 'Sin ticket')}</small><small class="d-block text-muted">${esc([c.partner, c.cuadrilla].filter(Boolean).join(', ') || '—')}</small>`);
+    // Columna «Estado OT» (2026-12-29, pedido del usuario: «que parezca una columna más como estado OT»): estado, desde cuándo y la OT
+    const celdaOt = (c) => {
+        const ph = c.phoenix;
+        if (!ph) return `<span class="text-muted">${c.tipo === 'Back Office' ? '—' : 'Sin ticket'}</span>`;
+        if (!ph.revisado) return '<span class="text-muted">Por consultar</span>';
+        if (!ph.ordenes) return '<span class="text-muted">No está en Phoenix</span>';
+        return phoenixInsignia(ph) + (ph.desde ? `<small class="d-block">Desde ${desde(ph.desde)}</small>` : '')
+            + `<small class="d-block text-muted">OT ${esc(ph.orden)}${ph.ordenes > 1 ? ` · ${ph.ordenes} órdenes` : ''}</small>`;
+    };
     const celdaEscritorio = (c) => (c.estado_escritorio ? insignia(c.estado_escritorio, COLOR[c.estado_escritorio] || 'primary') : insignia('Por revisar', 'warning'))
         + (c.fecha_visita ? `<small class="d-block">Visita: ${fecha(c.fecha_visita)}</small>` : '')
         + (c.autorizacion ? `<small class="d-block text-muted">${esc(c.autorizacion)}</small>` : '')
-        + (P.todos ? `<small class="d-block text-muted">${c.escritorio ? 'A cargo: ' + esc(c.escritorio) : 'En la bandeja de escritorio'}</small>` : '');
+        + (P.todos || P.postventa ? `<small class="d-block text-muted">${c.escritorio ? 'A cargo: ' + esc(c.escritorio) : 'En la bandeja de escritorio'}</small>` : '');
     const celdaSupervisor = (c) => {
         if (!c.supervisor) return '<span class="text-muted">Sin asignar</span>';
         const s = supervisor(c.supervisor_id);
@@ -71,8 +88,10 @@
         if (c.puede.iniciar) h += `<button type="button" class="btn btn-win btn-sm d-block mt-1" data-cvt-iniciar="${c.id}"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>Iniciar caso</button>`;
         return h;
     };
+    const COLUMNAS = P.solo_bo ? 7 : 8; // Back Office no tiene «Estado OT» (sus casos no tienen ticket)
     const fila = (c) => `<tr>
         <td data-label="Caso">${celdaCaso(c)}</td>
+        ${P.solo_bo ? '' : `<td data-label="Estado OT">${celdaOt(c)}</td>`}
         <td data-label="Tipo y motivo"><div class="fw-bold">${esc(c.tipo)}</div><small>${esc(causa(c))}</small></td>
         <td data-label="Cliente"><div class="fw-bold">${esc(c.distrito)}</div><small class="d-block text-muted">${esc(c.direccion)}</small>${mapa(c.coordenada)}</td>
         <td data-label="Registro"><div>${esc(c.registrado_por)}</div><small class="text-muted">${fechaHora(c.fecha_registro)}</small></td>
@@ -83,7 +102,7 @@
     const FILTROS = [['estado', 'cvtFiltroEstado'], ['supervisor', 'cvtFiltroSup'], ['registrado', 'cvtFiltroReg']];
     const hayFiltros = () => !!($('cvtBuscar').value.trim() || FILTROS.some(([, id]) => elegidos(id).length));
     const vacio = () => (hayFiltros() ? 'Ningún caso coincide con los filtros.' : P.solo_bo ? 'Aún no registras solicitudes.'
-        : !P.gestionar && !P.todos ? 'No tienes casos asignados.' : 'No hay casos.');
+        : P.solo_postventa ? 'No hay casos de Post venta.' : !P.gestionar && !P.todos ? 'No tienes casos asignados.' : 'No hay casos.');
     const cargar = async (mas = false) => {
         filtro.offset = mas ? filtro.offset + 50 : 0;
         const yo = ++turno;
@@ -94,7 +113,7 @@
             if (yo !== turno) return; // llegó una respuesta más nueva
             const html = r.data.map(fila).join('');
             if (mas) $('cvtLista').insertAdjacentHTML('beforeend', html);
-            else $('cvtLista').innerHTML = html || `<tr><td colspan="7" class="text-muted"><i class="bi bi-inbox me-1"></i>${vacio()}</td></tr>`;
+            else $('cvtLista').innerHTML = html || `<tr><td colspan="${COLUMNAS}" class="text-muted"><i class="bi bi-inbox me-1"></i>${vacio()}</td></tr>`;
             $('cvtMasCaja').classList.toggle('d-none', !r.hay_mas);
             const total = Object.values(r.por_tipo).reduce((a, b) => a + b, 0);
             document.querySelectorAll('[data-cvt-tipo]').forEach((b) => { b.querySelector('.sgs-seg-count').textContent = b.dataset.cvtTipo ? r.por_tipo[b.dataset.cvtTipo] ?? 0 : total; });
@@ -563,7 +582,8 @@
         const aviso = actual && P.gestionar && !a.editar ? 'Este caso está a cargo de otro supervisor de escritorio: solo puedes consultarlo.'
             : actual?.puede.cerrado ? 'Escritorio ya confirmó este estado y no se puede cambiar.'
             : actual?.devuelto && actual.motivo_devolucion ? `Devuelto por escritorio: ${actual.motivo_devolucion}`
-                : actual && !P.gestionar && actual.tipo === 'Back Office' && !a.editar && !a.campo ? 'Solicitud en manos del supervisor de escritorio. Solo puedes consultarla.' : '';
+                : actual && !P.gestionar && actual.tipo === 'Back Office' && !a.editar && !a.campo ? 'Solicitud en manos del supervisor de escritorio. Solo puedes consultarla.'
+                    : actual && P.solo_postventa ? 'Solo puedes consultar este caso: ves su estado y su avance.' : '';
         $('cvtAvisoCaso').textContent = aviso;
         $('cvtAvisoCaso').hidden = !aviso;
         $('cvtEstadoLabel').textContent = w.bo ? 'Estado supervisor escritorio-Back Office' : 'Estado del supervisor de escritorio';
@@ -620,9 +640,37 @@
             <div><b>${esc(h.usuario)}</b> · ${fechaHora(h.fecha_registro)}<br>${esc(h.accion)}</div></li>`).join('') || '<li class="text-muted">Sin movimientos.</li>';
         $('cvtOrdenInfo').textContent = det ? '' : 'Escribe la orden: al salir del campo (o con Enter) se traen los datos de Phoenix.';
         $('cvtOrdenInfo').classList.remove('text-danger');
+        pintarPhoenix();
         cond();
         modal().show();
     };
+    // Estado de Phoenix en la ventana del caso (2026-12-29): se actualiza solo cada hora; «Actualizar» lo consulta ya
+    const pintarPhoenix = () => {
+        const ph = actual?.phoenix;
+        $('cvtPhoenix').hidden = !ph;
+        if (!ph) return;
+        const otro = val('cvtTicket').toUpperCase() !== String(actual.ticket || '').trim().toUpperCase();
+        $('cvtPhoenixActualizar').hidden = otro;
+        $('cvtPhoenixTexto').innerHTML = '<b>Estado OT en Phoenix:</b> ' + (otro ? 'cambiaste el ticket; se consulta al guardar.'
+            : !ph.revisado ? 'aún no se consulta (se hace solo; tarda hasta una hora).'
+            : !ph.ordenes ? `Phoenix no tiene este ticket · revisado ${haceDesde(ph.revisado)}`
+            : `${phoenixInsignia(ph)} desde ${ph.desde ? desde(ph.desde) : '—'} · orden ${esc(ph.orden)}${ph.ordenes > 1 ? ` (la más nueva de ${ph.ordenes} del ticket)` : ''} · revisado ${haceDesde(ph.revisado)}`);
+    };
+    $('cvtTicket').addEventListener('input', () => { if (actual) pintarPhoenix(); });
+    $('cvtPhoenixActualizar').addEventListener('click', async (e) => {
+        const boton = e.currentTarget, antes = boton.innerHTML;
+        boton.disabled = true;
+        boton.textContent = 'Consultando…'; // Phoenix tarda unos segundos
+        try {
+            const datos = new FormData();
+            datos.append('id', actual.id);
+            const r = await pedir('api/casos_vt.php?action=phoenix', datos);
+            actual.phoenix = r.phoenix;
+            pintarPhoenix();
+            listo(r.message);
+            cargar(); // la fila de la lista también muestra lo nuevo
+        } catch (err) { avisar(err); } finally { boton.disabled = false; boton.innerHTML = antes; }
+    });
     // Iniciar el caso o dejar de atenderlo (desde la lista o desde la ventana del caso)
     const atencion = async (id, paso, boton) => {
         if (paso === 'dejar' && !confirm('¿Dejar de atender este caso? Sigue pendiente a tu cargo y lo puedes iniciar otra vez.')) return;

@@ -46,6 +46,9 @@ $check('Avisar lluvias no pide ver el indicador Clima (pide Registrar turno)', A
 $check('Generar links no pide ver los resultados de Exámenes (pide Técnicos y cuadrillas)', Auth::permisoRequerido(Auth::PERM_EXAMENES_EDIT) === Auth::PERM_CUADRILLAS_VIEW);
 $check('se puede dar Avisar lluvias sin el indicador Clima', Auth::conDependencias(['attendance.self', 'clima.edit']) === ['attendance.self', 'clima.edit']);
 $check('Avisar lluvias sin Registrar turno no se guarda', Auth::conDependencias(['clima.edit']) === []);
+// 2026-12-29: perfil «Vista Post venta»: «Ver Post venta» cuelga del «Ver» de Casos VT
+$check('Ver Post venta pide ver Casos VT', Auth::permisoRequerido(Auth::PERM_CASOS_VT_POSTVENTA) === Auth::PERM_CASOS_VT_VIEW);
+$check('Ver Post venta sin ver Casos VT no se guarda', Auth::conDependencias(['casos_vt.postventa']) === []);
 
 echo "\n$ok correctas, $fail con error.\n";
 exit($fail ? 1 : 0);
